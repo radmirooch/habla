@@ -5,6 +5,8 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--bind',default='127.0.0.1',type=ipaddress.IPv4Address)
 parser.add_argument('--cert',type=lambda path: Path(path).resolve())
 parser.add_argument('--key',type=lambda path: Path(path).resolve())
+parser.add_argument('--root',default='.build/mobile',help='Built site directory (Tools/web/site.py)')
+parser.add_argument('--port',type=int)
 args=parser.parse_args()
 tls=None
 if args.cert or args.key:
@@ -14,16 +16,18 @@ if args.cert or args.key:
     tls.load_cert_chain(args.cert,args.key)
 if not args.bind.is_loopback and not (tls and any(args.bind in ipaddress.ip_network(net) for net in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))):
     parser.error('Use loopback or a private LAN IP with a trusted certificate and key')
-root=Path(__file__).resolve().parents[2]/'.build/mobile'
-from assets import ASSETS as allowed, TYPES
-os.chdir(root)
+root=(Path(__file__).resolve().parents[2]/args.root).resolve()
+from assets import TYPES
 class Handler(SimpleHTTPRequestHandler):
+    def __init__(self,*a,**k):
+        super().__init__(*a,directory=str(root),**k)
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,**TYPES}
     def send_head(self):
         file=Path(self.translate_path(self.path)).resolve()
         if file==root:
             file=(root/'index.html').resolve()
-        if file.parent!=root or file.name not in allowed or file in (args.cert,args.key):
+        # Only regular files inside the site, no dot files, no listings.
+        if root not in file.parents or not file.is_file() or any(part.startswith('.') for part in file.relative_to(root).parts) or file in (args.cert,args.key):
             self.send_error(404)
             return None
         return super().send_head()
@@ -37,7 +41,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
     def log_message(self,*args):
         pass
-port=8443 if tls else 8765
+port=args.port or (8443 if tls else 8765)
 server=ThreadingHTTPServer((str(args.bind),port),Handler)
 if tls:
     server.socket=tls.wrap_socket(server.socket,server_side=True)

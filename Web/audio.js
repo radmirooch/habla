@@ -1,75 +1,3 @@
-export const packName='habla-es-2'
-const files={
-  'engine.wasm':null,
-  'en-es-it-pt.tzf':'93d31b5893148bc52012611ad0075fd84d1b51eee5b32bac8fca39fa1c8afdf3',
-  'silero_vad.onnx':'f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31'
-}
-export async function installed(){
-  if(!globalThis.caches)return false
-  const cache=await caches.open(packName)
-  return (await Promise.all(Object.keys(files).map(f=>cache.match(f)))).every(Boolean)
-}
-const priorName='habla-es-1'
-const sizes={'en-es-it-pt.tzf':36923569,'silero_vad.onnx':2204103}
-export async function partialInstall(){
-  if(!globalThis.caches)return false
-  const cache=await caches.open(packName)
-  return (await cache.keys()).length>0||await caches.has(priorName)
-}
-export async function uninstall(){
-  discardWarm()
-  for(const name of [packName,priorName])await caches.delete(name)
-}
-async function bytesFor(name,res,show){
-  if(!res.ok)throw Error('Не удалось получить пакет. Проверь соединение.')
-  const expected=sizes[name]
-  if(!expected||!res.body?.getReader)return res.arrayBuffer()
-  const data=new Uint8Array(expected)
-  const reader=res.body.getReader()
-  let amount=0,last=-1
-  try{
-    while(true){
-      const {value,done}=await reader.read()
-      if(done)break
-      if(amount+value.byteLength>expected)throw Error('Размер пакета не совпал.')
-      data.set(value,amount)
-      amount+=value.byteLength
-      const percent=Math.floor(100*amount/expected)
-      if(percent!==last){show((name.endsWith('tzf')?'Испанский':'Детектор речи')+' · '+percent+' %');last=percent}
-    }
-    if(amount!==expected)throw Error('Загрузка не завершена. Попробуй снова.')
-    return data.buffer
-  }finally{reader.releaseLock()}
-}
-export async function download(show,signal){
-  if(!globalThis.caches||!crypto.subtle)throw Error('Для установки открой Habla по HTTPS или на localhost.')
-  const cache=await caches.open(packName)
-  const old=await caches.has(priorName)?await caches.open(priorName):null
-  for(const [name,hash] of Object.entries(files)){
-    signal?.throwIfAborted()
-    show(name.endsWith('wasm')?'Движок…':name.endsWith('tzf')?'Испанский · 37 МБ…':'Детектор речи…')
-    // Resume an interrupted install. Never reuse an unverified model. A new
-    // binary can reuse both weights without a second 39 MB transfer.
-    const reused=hash&&((await cache.match(name))||(await old?.match(name)))
-    const get=()=>fetch(name,{credentials:'omit',cache:'no-store',signal})
-    async function verified(res){
-      const bytes=await bytesFor(name,res,show)
-      if(hash){
-        const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
-        if(actual!==hash)throw Error('Файл повреждён. Попробуй загрузить пакет снова.')
-      }else if(!WebAssembly.validate(bytes))throw Error('Браузер не поддерживает этот движок.')
-      return bytes
-    }
-    let bytes
-    if(reused){
-      try{bytes=await verified(reused)}
-      catch{signal?.throwIfAborted();await cache.delete(name);bytes=await verified(await get())}
-    }else bytes=await verified(await get())
-    signal?.throwIfAborted()
-    await cache.put(name,new Response(bytes))
-  }
-  if(old)await caches.delete(priorName)
-}
 // Bounded, in-memory round-trip timing. It describes the worker queue only.
 // Never store a sample, text, or a microphone level in these measurements.
 export class WorkerTiming{
@@ -110,6 +38,7 @@ export class WorkerTiming{
 }
 // Load weights while the user is looking at the dialogue screen. No media
 // devices are opened until start(). A used worker never returns to the pool.
+// A recogniser is {key, files:{engine,model,vad}, lang}; files are [cache, URL].
 let warm=null
 export function discardWarm(){
   if(!warm)return
@@ -117,21 +46,23 @@ export function discardWarm(){
   clearTimeout(warm.timer)
   warm=null
 }
-export function preheat(){
-  if(warm||document.hidden||!globalThis.Worker)return
+export function preheat(spec){
+  if(warm?.key===spec?.key)return
+  discardWarm()
+  if(!spec||document.hidden||!globalThis.Worker)return
   try{
     const worker=new Worker('./engine.js',{type:'module'})
-    const item=warm={worker,loaded:false,timer:setTimeout(discardWarm,90000)}
-    worker.onmessage=({data})=>{if(item===warm){if(data==='loaded')item.loaded=true;else discardWarm()}}
+    const item=warm={key:spec.key,worker,loaded:false,timer:setTimeout(discardWarm,90000)}
+    worker.onmessage=({data})=>{if(item===warm){if(data?.loaded)item.loaded=true;else discardWarm()}}
     worker.onerror=()=>{if(item===warm)discardWarm()}
-    worker.postMessage('load')
+    worker.postMessage({type:'load',files:spec.files})
   }catch{discardWarm()}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)discardWarm()})
 
 export class Capture {
-  constructor(receive,ready,done,error,level,timing){
-    Object.assign(this,{receive,ready,done,error,level,timing,pending:0})
+  constructor(spec,receive,ready,done,error,level,timing){
+    Object.assign(this,{spec,receive,ready,done,error,level,timing,pending:0})
   }
   fail(message){
     if(this.dead)return
@@ -154,16 +85,16 @@ export class Capture {
       })
       const setup=Promise.all([resume,access,ctx.audioWorklet.addModule('./mic.js')])
       setup.catch(()=>{}) // A synchronous worker error may end startup first.
-      const cached=warm
-      warm=null
+      const cached=warm?.key===this.spec.key?warm:null
+      if(cached)warm=null
       if(cached)clearTimeout(cached.timer)
       const worker=this.worker=cached?.worker||new Worker('./engine.js',{type:'module'})
       worker.onerror=()=>this.fail('Не удалось запустить TinyASR. Переустанови пакет.')
       worker.onmessage=({data})=>{
         if(this.dead)return
-        if(data==='failed')return this.fail('Ошибка модели. Попробуй загрузить пакет снова.')
-        if(data==='loaded'){
-          worker.postMessage('start');return
+        if(data?.failed)return this.fail(data.failed)
+        if(data?.loaded){
+          worker.postMessage({type:'start',lang:this.spec.lang});return
         }
         if(data==='ready'){
           clearTimeout(this.timer)
@@ -181,8 +112,8 @@ export class Capture {
         }
       }
       this.timer=setTimeout(()=>this.fail('Движок не ответил. Попробуй снова.'),30000)
-      if(!cached)worker.postMessage('load')
-      else if(cached.loaded)worker.postMessage('start')
+      if(!cached)worker.postMessage({type:'load',files:this.spec.files})
+      else if(cached.loaded)worker.postMessage({type:'start',lang:this.spec.lang})
       await setup
       this.prepared=true
       this.attach()

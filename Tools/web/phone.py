@@ -3,7 +3,7 @@ import argparse, datetime, time, mimetypes, re, secrets, signal, subprocess, thr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from assets import ASSETS, TYPES
+from assets import TYPES
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--until',type=datetime.datetime.fromisoformat)
@@ -16,7 +16,8 @@ if deadline<=time.time():
 build = Path(__file__).resolve().parents[2]/'.build'
 prefix = '/' + secrets.token_urlsafe(20) + '/'
 with zipfile.ZipFile(build/'Habla-Web.zip') as bundle:
-    files = {name:bundle.read(name) for name in ASSETS}
+    files = {name:bundle.read(name) for name in bundle.namelist() if not name.endswith('/') and not name.startswith(('source/','.'))}
+ASSETS = sorted(files)
 class Preview(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_GET(self):

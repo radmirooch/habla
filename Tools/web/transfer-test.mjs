@@ -20,7 +20,9 @@ gradeWord(db.words[0],'easy',1730053300123)
 db.lessons[0].due=1730053300123
 db.lessons[0].streak=3
 const json=studyFile(db,true,true)
-writeFileSync('.build/phone-transfer.json',json)
+writeFileSync(process.env.HABLA_TRANSFER_OUT||'.build/phone-transfer.json',json)
+assert.equal(JSON.parse(json).version,2)
+assert(JSON.parse(json).entries.every(e=>e.language==='es')&&JSON.parse(json).lessons.every(l=>l.language==='es'))
 assert(!json.includes('private'))
 assert(!studyFile(db,true,false).includes('Yo no'))
 assert.equal(JSON.parse(studyFile(db,false,true)).entries.length,0)

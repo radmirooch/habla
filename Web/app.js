@@ -1,8 +1,11 @@
 import {center,rounds,prompts,control,VoiceEngine,installVoice,readyVoice,owner,saveOwner,removeVoice,identify,collect} from './voices.js'
 import {categories,replies,translation} from './phrases.js'
 import {studyFile,previewStudy,withStudy} from './transfer.js'
-import {Capture,preheat,uninstall,installed,partialInstall,download,WorkerTiming} from './audio.js'
-import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,splitLine,ask,parseLesson,endpoint,tutor,inspect} from './model.js'
+import {Capture,preheat,discardWarm,WorkerTiming} from './audio.js'
+import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,splitLine,parseLesson} from './model.js'
+import * as storage from './storage.js'
+import * as packs from './packs.js'
+import {provider,presets,configure as aiSettings,teacherPrompt,inspectPrompt} from './provider.js'
 const $=s=>document.querySelector(s), app=$('#app'), sheet=$('#sheet'), panel=$('#panel')
 const h=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
@@ -46,21 +49,51 @@ function modal(name,content){
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0
 }
-let db, blocked=false, invalidStorage=false
-const storage='habla-v1'
-try{db=JSON.parse(localStorage.getItem(storage)||'null')||empty();if(db.version!==1)throw Error()}catch{db=empty();blocked=true;invalidStorage=true}
+// Learning data: IndexedDB schema 2 with migrations (storage.js).
+let db=await storage.load()
+let blocked=storage.status.readOnly
 let partialPack=false
-let personal=new Map(), dict={}, pack=false, offline=false, downloading=null
-function index(){personal=new Map(db.words.map(w=>[w.key,w]))}
+let personal=new Map(), dict={}, dictState='loading', pack=false, offline=false, downloading=null
+let catalog=null, build=null, lang=db.language||'es', recogniser=null, needed=[], noModel=false, engineStale=false
+// Words, chats and lessons carry lang. Views below show the current language.
+const myWords=()=>db.words.filter(w=>(w.lang||'es')===lang)
+const myLessons=()=>db.lessons.filter(l=>(l.lang||'es')===lang)
+const myChats=()=>db.chats.filter(c=>(c.lang||'es')===lang)
+function index(){personal=new Map(myWords().map(w=>[w.key,w]))}
 index()
+const failedSave='Не удалось сохранить данные. Проверь место и доступ к хранилищу.'
+function banner(){const el=$('#storage');el.textContent=storage.status.message||failedSave;el.hidden=!blocked}
 function save(){
  index()
- try{if(invalidStorage)throw Error();localStorage.setItem(storage,JSON.stringify(db));blocked=false;$('#storage').hidden=true}
- catch{blocked=true;$('#storage').hidden=false}
+ if(storage.status.readOnly){blocked=true;banner();return}
+ storage.save(db).then(()=>{if(blocked){blocked=false;banner()}}).catch(()=>{blocked=true;banner()})
 }
-document.body.insertAdjacentHTML('afterbegin','<div id="storage" role="alert" hidden>Не удалось сохранить данные. Проверь место и доступ к хранилищу.</div>')
-$('#storage').hidden=!blocked
-const sections={dialog:'Диалог',history:'История',words:'Словарь',study:'Практика',ai:'С ИИ'}
+document.body.insertAdjacentHTML('afterbegin','<div id="storage" role="alert" hidden></div>')
+document.body.insertAdjacentHTML('beforeend','<div id="update" role="status" hidden><span>Доступна новая версия</span><button data-a="applyUpdate">Обновить</button></div>')
+banner()
+// Phrases for demo and the welcome screen. Languages without them still work.
+const LANG_UI={
+ es:{accents:'áéíóúüñ',sample:'Me di cuenta de que tenías razón.',hello:'¿Hablamos?',watch:'¿Vemos algo?',topic:'¿De qué hablamos hoy?',
+   demo:['Hola, ¿cómo estás?','¿Podés hablar un poco más despacio?','Me di cuenta de que tenías razón.','¿Tenés tiempo para tomar un café?'],
+   topics:['Закажем кофе в Буэнос-Айресе','Собеседование на испанском','Потренируем формы с vos'],manual:'Yo no sabe dónde está.'},
+ en:{accents:'',sample:'I realized that you were right.',hello:'Shall we talk?',watch:'Shall we watch something?',topic:'What shall we talk about today?',
+   demo:['Hello, how are you?','Could you speak a little more slowly?','I realized that you were right.','Do you have time for a coffee?'],
+   topics:['Закажем кофе в Лондоне','Собеседование на английском','Расскажу о своём дне'],manual:'She don\'t know where it is.'},
+ it:{accents:'àèéìòù',sample:'Mi sono reso conto che avevi ragione.',hello:'Parliamo?',watch:'Guardiamo qualcosa?',topic:'Di cosa parliamo oggi?',
+   demo:['Ciao, come stai?','Puoi parlare un po\' più lentamente?','Mi sono reso conto che avevi ragione.','Hai tempo per un caffè?'],
+   topics:['Закажем кофе в Риме','Собеседование на итальянском','Расскажу о своём дне'],manual:'Io non sa dove è.'},
+ pt:{accents:'áâãàçéêíóôõú',sample:'Percebi que você tinha razão.',hello:'Vamos conversar?',watch:'Vamos assistir algo?',topic:'Sobre o que vamos falar hoje?',
+   demo:['Olá, tudo bem?','Você pode falar um pouco mais devagar?','Percebi que você tinha razão.','Você tem tempo para um café?'],
+   topics:['Закажем кофе в Лиссабоне','Собеседование на португальском','Расскажу о своём дне'],manual:'Eu não sabe onde está.'}
+}
+const ui=()=>LANG_UI[lang]||{accents:'',sample:'',hello:'',watch:'',topic:'',demo:[],topics:['Расскажу о своём дне'],manual:''}
+const allLanguages=()=>packs.languages(catalog,db.packs)
+const langInfo=(code=lang)=>allLanguages().find(l=>l.code===code)||{code,name:packs.languageName(code),native:code,features:[]}
+const has=feature=>(langInfo().features||[]).includes(feature)
+const pair=()=>lang.toUpperCase()+' → RU'
+const ai=()=>provider(db.ai)
+const allSections={dialog:'Диалог',history:'История',words:'Словарь',study:'Практика',ai:'С ИИ'}
+const sections=()=>Object.entries(allSections).filter(([k])=>k!=='ai'||ai().ready)
 const modes=['Под словами','По одному слову','Незнакомые','Из словаря','По фразам','Оригинал']
 let page='dialog',movie=db.movie===true,active=null,capture=null,state='idle',draft='',demoTimer,actingDemo=false,follow=true,detail,selected,role,lessonSelected,task,tab='Сегодня',key='',chat=[],request,aiDraft='',aiSource,wordFilter='',favorites=false,query=''
 $('#gear').innerHTML=icon('gear')
@@ -74,19 +107,21 @@ function status(){
  document.documentElement.classList.toggle('cinema',here&&movie)
  $('body').classList.toggle('listening',here&&!!active)
  $('meta[name=theme-color]').content=here&&movie?'#09121d':matchMedia('(prefers-color-scheme: dark)').matches?'#17212b':'#f0f4f8'
+ $('#lang').textContent=pair()
  $('#lang').hidden=!!active
  $('#status').hidden=!active||here
  $('#status').textContent=label()
 }
 function navigate(to){
  $('#toast').hidden=true
+ if(to==='ai'&&!ai().ready)to='dialog'
  if(page==='dialog'&&active)follow=true
  sheet.close();page=to;detail=null;wordFilter='';query='';task=null;render();window.scrollTo(0,0)
 }
 function render(){
  status()
  document.documentElement.style.setProperty('--font',db.font+'px')
- $('nav').innerHTML='<div>'+Object.entries(sections).map(([k,v])=>btn(k,k==='dialog'&&movie?'Кино':v,k===page?'active':'',k==='dialog'&&movie?'film':k)).join('')+'</div>'
+ $('nav').innerHTML='<div>'+sections().map(([k,v])=>btn(k,k==='dialog'&&movie?'Кино':v,k===page?'active':'',k==='dialog'&&movie?'film':k)).join('')+'</div>'
  app.innerHTML=({dialog:dialogPage,history:historyPage,words:wordsPage,study:studyPage,ai:aiPage})[page]()
  if(page==='dialog'&&active){
    const f=$('#feed')
@@ -114,28 +149,38 @@ function token(g){
 }
 function phraseHint(text){
  if(db.mode!=='По фразам')return ''
- const line=saved(normalize(text))?.meaning||translation(text)||dict[normalize(text)]?.[1]
+ const line=saved(normalize(text))?.meaning||phrase(text)||dict[normalize(text)]?.[1]
  return line?'<span class="phraseHint" lang="ru">'+h(line)+'</span>':''
 }
+const phrase=text=>has('phrasebook')?translation(text):undefined
 function speech(text){
- return '<div class="speech" lang="es">'+blocks(text,dict,personal,db.mode).map(token).join('')+phraseHint(text)+'</div>'
+ return '<div class="speech" lang="'+h(lang)+'">'+blocks(text,dict,personal,db.mode).map(token).join('')+phraseHint(text)+'</div>'
 }
 function toolbar(){
  return '<div class="toolbar"><select aria-label="Вид перевода" id="mode">'+options(modes,db.mode)+'</select>'+btn('font','Размер и показ','icon','type')+'</div>'
+}
+function languageSelect(id='language'){
+ return '<select aria-label="Изучаемый язык" id="'+id+'" '+(active||dictation?'disabled':'')+'>'+allLanguages().map(l=>'<option value="'+h(l.code)+'" '+(l.code===lang?'selected':'')+'>'+h(l.name+' · '+l.code.toUpperCase())+'</option>').join('')+'</select>'
+}
+function speechLabel(){
+ if(pack)return movie?'Начать просмотр':'Начать разговор'
+ if(noModel)return 'Нет модели речи для языка'
+ const total=needed.reduce((a,s)=>a+(s.bytes||0),0)
+ return (engineStale&&needed.length===1?'Обновить движок':'Загрузить речь')+(total?' · '+packs.size(total):'')
 }
 function dialogPage(){
  const wave=[15,28,50,22,38,65,43,25,48,32,15].map(x=>'<i style="height:'+x+'px"></i>').join('')
  const name=movie?'Кино':'Диалог'
  const sub={idle:voiceAI&&voiceMatch&&!movie?'Голоса · микрофон выключен':'Микрофон выключен',live:'Микрофон включён',demo:'Демо без микрофона',loading:'Подготовка…',paused:'На паузе',ending:'Завершаю…'}[state]
- const top='<div class="dialogTop spread"><div><h1>'+name+'</h1><div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div><div class="row">'+(!active?btn(movie?'talk':'cinema',movie?'Диалог':'Кино','switch',movie?'dialog':'film'):'')+btn('settings','Настройки','icon','gear')+'</div></div>'+toolbar()
+ const top='<div class="dialogTop spread"><div><h1>'+name+'</h1><div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div><div class="row">'+(!active?btn(movie?'talk':'cinema',movie?'Диалог':'Кино','switch',movie?'dialog':'film'):'')+btn('settings','Настройки','icon','gear')+'</div></div>'+(!active?'<div class="toolbar languageBar">'+languageSelect()+'</div>':'')+toolbar()
  const controls=active?
    (state==='live'?btn('pause','Пауза','secondary','pause'):state==='paused'?btn('resume','Продолжить','primary','play'):'')+
    (state==='ending'?'<p class="muted">Завершаю…</p>':btn('stop',actingDemo?'Закрыть демо':'Стоп',actingDemo?'primary':'danger','stop')):
-   btn(pack?'start':'prepare',pack?(movie?'Начать просмотр':'Начать разговор'):'Загрузить речь · 39 МБ','primary wide',pack?'mic':'down')
- const dock='<div class="dock">'+(active?btn('return','К текущей реплике','link','down'):'')+'<div class="shortcuts">'+btn('say','Как сказать?','link','reply')+(!active&&!movie?btn('manual','Своя фраза','link','pen'):'')+'</div><div class="controls">'+controls+'</div></div>'
- const latest=db.chats.find(c=>!c.studyPhrase&&c.movie===movie)
+   btn(pack?'start':noModel?'packs':'prepare',speechLabel(),'primary wide',pack?'mic':noModel?'gear':'down')
+ const dock='<div class="dock">'+(active?btn('return','К текущей реплике','link','down'):'')+'<div class="shortcuts">'+(has('phrasebook')?btn('say','Как сказать?','link','reply'):'')+(!active&&!movie?btn('manual','Своя фраза','link','pen'):'')+'</div><div class="controls">'+controls+'</div></div>'
+ const latest=myChats().find(c=>!c.studyPhrase&&c.movie===movie)
  const recent=latest?item('latest',movie?'Последний просмотр':'Разобрать последний диалог',date(latest.date)+' · '+latest.rows.length+' репл.',movie?'film':'history',latest.id):''
- const welcome='<section class="welcome"><div class="wave" aria-hidden="true">'+wave+'</div><h2>'+(movie?'¿Vemos algo?':'¿Hablamos?')+'</h2><p>'+(movie?'Положи телефон рядом с телевизором. Звук поступает через микрофон.':'Запусти субтитры и коснись слова, чтобы увидеть перевод.')+'</p><div class="privacy">'+icon('lock')+'Аудио не сохраняется</div>'+btn('demo','Демо без микрофона','link','play')+(recent||'<div class="try">Попробуй перевод</div>'+speech('Me di cuenta de que tenías razón.'))+'</section>'
+ const welcome='<section class="welcome"><div class="wave" aria-hidden="true">'+wave+'</div><h2 lang="'+h(lang)+'">'+h((movie?ui().watch:ui().hello)||langInfo().name)+'</h2><p>'+(movie?'Положи телефон рядом с телевизором. Звук поступает через микрофон.':'Запусти субтитры и коснись слова, чтобы увидеть перевод.')+'</p><div class="privacy">'+icon('lock')+'Аудио не сохраняется</div>'+(ui().demo.length?btn('demo','Демо без микрофона','link','play'):'')+(recent||(ui().sample?'<div class="try">Попробуй перевод</div>'+speech(ui().sample):''))+dictNote()+'</section>'
  return '<div class="dialogScreen">'+top+(active?'<section tabindex="0" aria-label="Субтитры" id="feed"></section>':welcome)+dock+'</div>'
 }
 function meter(level,pending){
@@ -171,7 +216,7 @@ function updateFeed(force=false){
  const drafts=db.timing?[]:splitLine(draft)
  const count=lines.length+drafts.length
  if(!count){
-   const hint=state==='loading'?'Запускаю движок…':state==='paused'?'Микрофон выключен':db.timing&&draft?'Жду подтверждения…':'Жду испанскую речь…'
+   const hint=state==='loading'?'Запускаю движок…':state==='paused'?'Микрофон выключен':db.timing&&draft?'Жду подтверждения…':'Жду речь · '+langInfo().name+'…'
    if(f.textContent!==hint)f.innerHTML='<p class="waiting">'+hint+'</p>'
    f.firstRow=undefined
  }else{
@@ -190,7 +235,7 @@ function updateFeed(force=false){
    const first=force?0:Math.max(0,Math.min(f.children.length,lines.length,f.committed||0)-1)
    for(let i=first;i<count;i++){
      let node=f.children[i]
-     if(!node){node=document.createElement('div');node.lang='es';f.append(node)}
+     if(!node){node=document.createElement('div');node.lang=lang;f.append(node)}
      const partial=i>=lines.length
      const style='speech'+(partial?' draft':'')+(i===count-1?' current':'')
      if(node.className!==style)node.className=style
@@ -231,7 +276,7 @@ function closeSetup(){
  voiceSetup?.abort();voiceSetup=null;enroller?.close();enroller=null;vectors=[];replacing=passed=false;lengthChoice=6
 }
 async function voicePanel(){
- if(active||dictation)return
+ if(active||dictation||!db.experiments.voice)return
  const saved=owner()
  modal('Мой голос','<p id="voiceProgress">Проверяю пакет…</p>')
  voiceReady=await readyVoice().catch(()=>false)
@@ -311,17 +356,17 @@ function commit(c,lines,spans=[]){
  }
  if(c.rows.length&&!actingDemo){if(!db.chats.includes(c))db.chats.unshift(c);save()}
 }
-function newChat(isMovie){return {id:id(),date:Date.now(),movie:isMovie,rows:[]}}
+function newChat(isMovie){return {id:id(),date:Date.now(),movie:isMovie,lang,rows:[]}}
 let timing
 function start(){
  if(capture||actingDemo)return
  if(!active){
    active=newChat(movie);timing=new WorkerTiming()
-   if(!movie&&voiceAI&&voiceMatch&&voiceReady&&owner())voiceRun=new VoiceEngine()
+   if(!movie&&db.experiments.voice&&voiceAI&&voiceMatch&&voiceReady&&owner())voiceRun=new VoiceEngine()
  }
  voiceRun?.reset()
  follow=true;state='loading';render()
- const run=new Capture(result=>{
+ const run=new Capture(recogniser,result=>{
    if(capture!==run)return
    if(result.lines.length)commit(active,result.lines,result.spans)
    if(result.lines.length||draft!==result.draft){
@@ -338,7 +383,7 @@ let pauseAfter=false
 function finished(){
  const c=active
  capture=null;draft='';follow=true
- if(pack&&page==='dialog'&&!actingDemo)preheat()
+ if(pack&&page==='dialog'&&!actingDemo)preheat(recogniser)
  if(pauseAfter&&c){voiceRun?.reset();state='paused';pauseAfter=false}
  else{endVoices();active=null;state='idle'}
  render()
@@ -352,9 +397,10 @@ function stop(pause=false){
  else{finished();actingDemo=false}
 }
 function demo(){
- if(active)return
+ if(active||!ui().demo.length)return
  active=newChat(movie);state='demo';actingDemo=true;follow=true;render()
- const samples=['Hola, ¿cómo estás?', '¿Podés hablar un poco más despacio?', 'Me di cuenta de que tenías razón.', '¿Tenés tiempo para tomar un café?']
+ const samples=ui().demo
+ if(!samples.length)return
  let i=0,n=0
  function tick(){
    if(!actingDemo)return
@@ -368,14 +414,14 @@ function demo(){
 let category=categories[0],replyQuery=''
 function replyResults(){
  const result=replies(replyQuery,category)
- return result.map(({es,ru})=>'<div class="phrase"><p class="muted">'+h(ru)+'</p><p lang="es">'+h(es)+'</p><div class="row">'+btn('copyReply','Копировать','link','copy',es)+btn('saveReply',saved(normalize(es))?'В словаре':'В словарь','link','save',es)+'</div></div>').join('')||
+ return result.map(({es,ru})=>'<div class="phrase"><p class="muted">'+h(ru)+'</p><p lang="'+h(lang)+'">'+h(es)+'</p><div class="row">'+btn('copyReply','Копировать','link','copy',es)+btn('saveReply',saved(normalize(es))?'В словаре':'В словарь','link','save',es)+'</div></div>').join('')||
  '<p class="muted">В разговорнике нет такой фразы. Попробуй одно слово или подготовь запрос к ИИ.</p>'
 }
 function replyBook(){
  replyQuery=''
  modal('Как сказать?', '<input type="search" id="replyInput" placeholder="Например, счёт или повтори" aria-label="Поиск по разговорнику">'+
  '<div class="categories">'+categories.map(c=>btn('category',c,c===category?'selected':'','',c)).join('')+'</div>'+
- '<div class="spread"><span class="help">Аргентина · без сети</span>'+btn('askReply','Спросить ИИ','link','ai')+'</div>'+
+ '<div class="spread"><span class="help">'+(has('regions')?'Аргентина · ':'')+'без сети</span>'+(ai().ready?btn('askReply','Спросить ИИ','link','ai'):'')+'</div>'+
  '<div class="replyList" id="replies">'+replyResults()+'</div>')
 }
 // Snapshot the visible clause so ASR revisions cannot change a selection.
@@ -390,7 +436,7 @@ function selectFrom(el){
 }
 function chooseEnd(){
  const {words,start}=selection
- modal('Выбрать выражение','<p class="muted">Коснись второго края фразы. Можно выбрать до шести слов в одну или другую сторону.</p><div lang="es" class="categories range">'+words.map((w,i)=>{
+ modal('Выбрать выражение','<p class="muted">Коснись второго края фразы. Можно выбрать до шести слов в одну или другую сторону.</p><div lang="'+h(lang)+'" class="categories range">'+words.map((w,i)=>{
    const part=words.slice(Math.min(i,start),Math.max(i,start)+1)
    if(part.length>6||part.slice(0,-1).some(x=>/[.:,?!;]$/.test(x)))return '<span>'+h(w)+'</span>'
    return btn('endAt',w,i===start?'selected':'','',i)
@@ -400,10 +446,10 @@ function lookup(term,group=term,record=false,origin=null){
  selection=origin
  let word=saved(term)
  const pair=Object.hasOwn(dict,term)?dict[term]:null
- const meaning=word?.meaning||pair?.[1]||translation(term)||''
+ const meaning=word?.meaning||pair?.[1]||phrase(term)||''
  if(record&&term&&meaning&&term.length<=120){
    if(!word){
-     word={key:term,lemma:pair?.[0]||term,level:0,meaning,due:0,favorite:false,scheduled:false}
+     word={key:term,lang,lemma:pair?.[0]||term,level:0,meaning,due:0,favorite:false,scheduled:false}
      db.words.unshift(word)
    }
    word.hits=(word.hits||0)+1
@@ -420,7 +466,7 @@ function lookup(term,group=term,record=false,origin=null){
    btn('saveWord',scheduled?'Готово':'Повторять «'+term+'»','primary','study',term)+
    (scheduled?'':btn('saveOnly','Оставить только в словаре','secondary','save',term)):''
  const star='<button class="icon star" data-a="star" data-v="'+h(term)+'" aria-label="Избранное" aria-pressed="'+!!word?.favorite+'">'+(word?.favorite?'★':'☆')+'</button>'
- modal(term,'<div class="spread"><div class="grow"><p class="muted">'+h(pair?.[0]&&pair[0]!==term?'Начальная форма · '+pair[0]:'ES → RU')+'</p>'+(simple?'<p class="definition">'+h(meaning)+'</p>':'')+'</div>'+(word?star:'')+'</div>'+
+ modal(term,'<div class="spread"><div class="grow"><p class="muted">'+h(pair?.[0]&&pair[0]!==term?'Начальная форма · '+pair[0]:pairLabel())+'</p>'+(simple?'<p class="definition">'+h(meaning)+'</p>':'')+(!meaning&&dictState!=='ready'?'<p class="help">'+h(dictMessage())+'</p>':'')+'</div>'+(word?star:'')+'</div>'+
   filmActions+
   (group&&group!==term?item('expression',group,saved(group)?.meaning||dict[group]?.[1]||'Выражение','words',group):'')+
   (selection?btn('chooseEnd','Выбрать выражение','link','words'):'')+
@@ -488,18 +534,18 @@ function historyPage(){
  '<input type="search" id="query" placeholder="Найти фразу" aria-label="Найти фразу" value="'+h(query)+'"><div class="stack gap" id="historyList">'+historyList()+'</div>'
 }
 function historyList(){
- return db.chats.filter(inScope).map(c=>{
+ return myChats().filter(inScope).map(c=>{
    const hits=matches(c)
    if(!hits.length&&(fold(query)||historyScope==='Мои фразы'))return ''
    const found=c.rows[hits[0]||0]
    const text=found?.role==='me'&&found.spoken?found.spoken:found?.text
    return text?item('openHistory',text,date(c.date)+' · '+chatName(c)+(hits.length?' · Найдено '+hits.length:' · '+c.rows.length),c.movie?'film':'dialog',c.id):''
- }).join('')||'<div class="card muted">'+(query||historyScope!=='Все'?'Совпадений нет.':'Здесь появятся подтверждённые фразы. Аудио не сохраняется.')+'</div>'
+ }).join('')||'<div class="card muted">'+(query||historyScope!=='Все'?'Совпадений нет.':'Здесь появятся подтверждённые фразы. Аудио не сохраняется.')+'</div>'+(db.chats.length>myChats().length?'<p class="help">Показаны записи · '+h(langInfo().name)+'. Другие языки видны после смены языка.</p>':'')
 }
 function editRow(){
  const r=row();role=r.role
  modal('Автор и текст','<p class="muted">'+h(r.text)+'</p><div class="segs" id="roles">'+[['me','Я'],['other','Собеседник'],['unknown','Не знаю']].map(([k,v])=>btn('role',v,k===role?'active':'','',k)).join('')+'</div>'+
- '<div class="stack" id="own"><label>Как я сказал<textarea id="spoken" rows="3" maxlength="500">'+h(r.spoken||r.text)+'</textarea></label><p class="help">Исправь только расшифровку. Оставь свои настоящие ошибки.</p>'+btn('suggest','Проверить на устройстве','primary','check')+btn('analyse','Разобрать с ИИ','secondary','ai')+btn('custom','Своё исправление','secondary','pen')+'</div>'+btn('mark','Сохранить автора','link')+'<p class="help">Смена автора или текста удалит предыдущее задание этой реплики.</p>')
+ '<div class="stack" id="own"><label>Как я сказал<textarea id="spoken" lang="'+h(lang)+'" rows="3" maxlength="500">'+h(r.spoken||r.text)+'</textarea></label><p class="help">Исправь только расшифровку. Оставь свои настоящие ошибки.</p>'+(has('grammar')?btn('suggest','Проверить на устройстве','primary','check'):'')+(ai().ready?btn('analyse','Разобрать с ИИ','secondary','ai'):'')+btn('custom','Своё исправление',has('grammar')?'secondary':'primary','pen')+'</div>'+btn('mark','Сохранить автора','link')+'<p class="help">Смена автора или текста удалит предыдущее задание этой реплики.</p>')
  $('#own').hidden=role!=='me'
 }
 function propose(lesson){
@@ -511,48 +557,48 @@ const subsets=['Все слова','В колоде','Выражения','Ещ�
 const ordering=['Недавние','Частые','По алфавиту']
 function wordsPage(){
  return title('Словарь',btn('newWord','Новое слово','icon','plus'))+
- '<div class="row"><input type="search" id="wordFilter" value="'+h(wordFilter)+'" placeholder="Испанский или русский" aria-label="Поиск"><button class="icon star" data-a="favorites" aria-pressed="'+favorites+'" aria-label="Избранное">'+(favorites?'★':'☆')+'</button></div>'+
+ '<div class="row"><input type="search" id="wordFilter" value="'+h(wordFilter)+'" placeholder="'+h(langInfo().name)+' или русский" aria-label="Поиск"><button class="icon star" data-a="favorites" aria-pressed="'+favorites+'" aria-label="Избранное">'+(favorites?'★':'☆')+'</button></div>'+
  '<div class="row gap"><select aria-label="Какие слова" id="subset">'+options(subsets,subset)+'</select><select aria-label="Сортировка" id="order">'+options(ordering,order)+'</select></div>'+
  '<div class="spread">'+btn('import','Импорт JSON','link','down')+btn('export','Экспорт списка','link')+'</div><div id="wordsList" class="stack tight">'+wordsList()+'</div>'
 }
-function matchingWords(){return wordResults(db.words,wordFilter,favorites,subset,order)}
+function matchingWords(){return wordResults(myWords(),wordFilter,favorites,subset,order,lang)}
 function wordsList(){
  const list=matchingWords()
- if(!list.length)return '<p class="card muted">'+(!db.words.length?'Коснись субтитров или добавь слово через «+».':'Совпадений нет. Проверь фильтры.')+'</p>'
+ if(!list.length)return '<p class="card muted">'+(!myWords().length?'Коснись субтитров или добавь слово через «+».':'Совпадений нет. Проверь фильтры.')+'</p>'
  return '<p class="help">Найдено · '+list.length+'</p>'+list.slice(0,wordLimit).map(w=>item('lookup',w.key,w.meaning,w.favorite?'save':w.scheduled===false?'words':'study',w.key)).join('')+
  (list.length>wordLimit?btn('moreWords','Ещё слова','secondary'):'')
 }
 function cardOptions(){
- modal('Карточки слов','<label>Что показывать сначала<select id="reverse">'+options(['Испанский','Русский'],db.reverse?'Русский':'Испанский')+'</select></label>'+
+ modal('Карточки слов','<label>Что показывать сначала<select id="reverse">'+options([langInfo().name,'Русский'],db.reverse?'Русский':langInfo().name)+'</select></label>'+
  '<label class="row"><input type="checkbox" id="written" '+(db.written?'checked':'')+'>Вводить ответ</label>'+
- '<p class="help">После проверки оцени, как легко вспомнилось слово. Грамматические задания всегда на испанском.</p>'+btn('cardApply','Готово','primary'))
+ '<p class="help">После проверки оцени, как легко вспомнилось слово. Грамматические задания всегда на изучаемом языке.</p>'+btn('cardApply','Готово','primary'))
 }
 function studyPage(){
  if(task)return exercise()
- const today=daily(db)
+ const today=daily({words:myWords(),lessons:myLessons()})
  const tabs=['Сегодня','Правила','Прогресс']
  let s=title('Практика',btn('transfer','Перенос занятий','icon','down'))+'<div class="segs">'+tabs.map(t=>btn('tab',t,tab===t?'active':'','',t)).join('')+'</div><div class="stack gap">'
  if(tab==='Сегодня'){
-   const deck=[...db.lessons,...db.words.filter(w=>w.scheduled!==false)]
+   const deck=[...myLessons(),...myWords().filter(w=>w.scheduled!==false)]
    const next=deck.filter(x=>x.due>Date.now()).sort((a,b)=>a.due-b.due)[0]
    const batch=today.slice(0,5),grammar=batch.filter(x=>x.questions).length
    s+='<section class="card stack daily"><div class="label">К повторению</div>'+
     (today.length?'<div class="spread"><strong class="count">'+today.length+'</strong><p class="muted">В этом занятии<br>Грамматика · '+grammar+'　Слова · '+(batch.length-grammar)+'</p></div>'+btn('practice','Начать занятие · '+batch.length,'primary','play'):
      '<h2>'+(next?'На сегодня всё':'С чего начать?')+'</h2><p class="muted">'+(next?'Следующее повторение · '+date(next.due):'Введи свою фразу или выбери реплику после разговора. Тогда здесь появится личное задание.')+'</p>'+
      (next?btn('free','Потренироваться без изменения сроков','secondary','play'):btn('manual','Разобрать свою фразу','primary','pen')))+'</section>'
-   if(db.words.length)s+=btn('cardOptions',(db.reverse?'RU → ES':'ES → RU')+' · '+(db.written?'Ввод ответа':'Карточки'),'link','gear')
-   if(db.lessons.length){
-     const focus=db.lessons.find(l=>l.due&&l.streak===0)||db.lessons[0]
+   if(myWords().length)s+=btn('cardOptions',(db.reverse?'RU → '+lang.toUpperCase():pair())+' · '+(db.written?'Ввод ответа':'Карточки'),'link','gear')
+   if(myLessons().length){
+     const focus=myLessons().find(l=>l.due&&l.streak===0)||myLessons()[0]
      s+='<div class="spread"><h2>Моя грамматика</h2>'+btn('tab','Все правила','link','next','Правила')+'</div>'+
         item('lesson',focus.topic,focus.source,'study',focus.id)
    }
    if(deck.length)s+=item('manual','Разобрать свою фразу','Проверить грамматику и добавить задание','pen')
-   s+=item('ai','Разговор с ИИ','Практика испанского с твоей моделью','ai')
-   const recent=db.words.filter(w=>w.scheduled===false&&w.level<3).slice(0,4)
+   if(ai().ready)s+=item('ai','Разговор с ИИ','Практика с твоей моделью · '+langInfo().name,'ai')
+   const recent=myWords().filter(w=>w.scheduled===false&&w.level<3).slice(0,4)
    if(recent.length)s+='<h2>Из словаря</h2>'+recent.map(w=>item('enroll',w.key,'В повторение · '+w.meaning,'plus',w.key)).join('')
  }else if(tab==='Правила'){
    const groups=new Map()
-   for(const l of db.lessons){
+   for(const l of myLessons()){
      if(!groups.has(l.topic))groups.set(l.topic,[])
      groups.get(l.topic).push(l)
    }
@@ -560,14 +606,14 @@ function studyPage(){
      '<div class="spread"><h2>'+h(topic)+'</h2><span class="badge">'+lessons.length+'</span></div>'+
      lessons.map(l=>'<article class="card stack tight"><p class="muted">'+h(l.source)+'</p><h2 class="good">'+h(l.correction)+'</h2><p>'+h(l.note)+'</p>'+
       '<p class="help">'+(l.due>Date.now()?'Повторить '+date(l.due):'Пора повторить')+'</p><div class="spread">'+btn('lesson','Повторить','link','study',l.id)+
-      btn('coach','С ИИ','link','ai',l.id)+btn('removeLesson','Убрать','link','',l.id)+'</div></article>').join('')
+      (ai().ready?btn('coach','С ИИ','link','ai',l.id):'')+btn('removeLesson','Убрать','link','',l.id)+'</div></article>').join('')
    ).join('')||'<p class="card muted">Здесь соберутся подтверждённые исправления твоих реплик.</p>'
  }else{
-   const items=[...db.words,...db.lessons]
-   s+='<div class="stats">'+[[db.words.length,'Слов'],[db.lessons.length,'Правок'],[items.reduce((a,v)=>a+(v.attempts||0),0),'Повторов']].map(([n,t])=>'<div><b>'+n+'</b><small>'+t+'</small></div>').join('')+'</div>'
-   const tricky=db.lessons.filter(l=>l.attempts&&l.streak===0)
+   const items=[...myWords(),...myLessons()]
+   s+='<div class="stats">'+[[myWords().length,'Слов'],[myLessons().length,'Правок'],[items.reduce((a,v)=>a+(v.attempts||0),0),'Повторов']].map(([n,t])=>'<div><b>'+n+'</b><small>'+t+'</small></div>').join('')+'</div>'
+   const tricky=myLessons().filter(l=>l.attempts&&l.streak===0)
    if(tricky.length)s+=item('tricky','Повторить сложные · '+tricky.length,'Ошибки последнего подхода. Расписание сохранится.','study')
-   s+='<h2>Уровни слов</h2>'+levels.map((v,i)=>'<div class="spread card">'+h(v)+'<b>'+db.words.filter(w=>w.level===i).length+'</b></div>').join('')
+   s+='<h2>Уровни слов</h2>'+levels.map((v,i)=>'<div class="spread card">'+h(v)+'<b>'+myWords().filter(w=>w.level===i).length+'</b></div>').join('')
  }
  return s+'</div>'
 }
@@ -584,14 +630,14 @@ function exercise(){
  const q=item.questions?.[t.q]
  const typing=!!q||db.written
  const spanish=!!q||db.reverse
- const answer='<input id="answer" lang="'+(spanish?'es':'ru')+'" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="800" placeholder="'+(!q?'Твой перевод':q[0].includes('___')?'Пропущенное слово':'Исправленная фраза')+'" aria-label="Ответ">'+
- (spanish?'<div class="accents">'+Array.from('áéíóúüñ').map(c=>btn('accent',c,'',null,c)).join('')+'</div>':'')
+ const answer='<input id="answer" lang="'+(spanish?h(lang):'ru')+'" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="800" placeholder="'+(!q?'Твой перевод':q[0].includes('___')?'Пропущенное слово':'Исправленная фраза')+'" aria-label="Ответ">'+
+ (spanish&&ui().accents?'<div class="accents">'+Array.from(ui().accents).map(c=>btn('accent',c,'',null,c)).join('')+'</div>':'')
  return '<div class="spread"><span class="label">'+(t.i+1)+' из '+t.queue.length+(t.free?' · Тренировка':'')+'</span>'+btn('endPractice','Завершить','link')+'</div>'+
  '<progress value="'+(t.i+(t.q+(t.shown?1:0))/(item.questions?.length||1))+'" max="'+t.queue.length+'" aria-label="Прогресс занятия"></progress>'+
- '<section class="card stack gap"><div class="label">'+h(item.topic||'Вспомни перевод')+'</div><p class="big" lang="'+(q||!db.reverse?'es':'ru')+'">'+h(q?q[0]:db.reverse?item.meaning:item.key)+'</p>'+
+ '<section class="card stack gap"><div class="label">'+h(item.topic||'Вспомни перевод')+'</div><p class="big" lang="'+(q||!db.reverse?h(lang):'ru')+'">'+h(q?q[0]:db.reverse?item.meaning:item.key)+'</p>'+
   (!t.shown?(typing?answer:'')+btn('check',typing?'Проверить':'Показать ответ','primary')+(typing?btn('reveal','Не помню','link'):''):
   (q?'<p>'+h(t.answer?answerFeedback(t.answer,q[1]):'Правильный ответ')+'</p>'+(!t.correct&&t.answer?'<p class="muted">'+h(t.answer)+'</p>':'')+
-  '<h2 class="good" lang="es">'+h(t.q===0?item.correction:q[0].replace('___',()=>q[1]))+'</h2><p>'+h(item.note)+'</p>'+btn('next',item.questions[t.q+1]?'Новый пример':'Дальше','primary'):
+  '<h2 class="good" lang="'+h(lang)+'">'+h(t.q===0?item.correction:q[0].replace('___',()=>q[1]))+'</h2><p>'+h(item.note)+'</p>'+btn('next',item.questions[t.q+1]?'Новый пример':'Дальше','primary'):
   (db.written?'<p>'+h(recallFeedback(t.answer,item,db.reverse))+'</p><p class="muted">'+h(t.answer)+'</p>':'')+'<h2>'+h(db.reverse?item.key:item.meaning)+'</h2><div class="grades">'+btn('again','Ещё раз','secondary')+btn('difficult','Трудно','secondary')+btn('remember','Помню','primary')+btn('easy','Легко','secondary')+'</div>'))+'</section>'
 }
 function advance(ok,grade){
@@ -621,7 +667,7 @@ function dictate(){
  function show(){
    const el=$('#voiceText')
    if(!el)return
-   el.textContent=[confirmed,partial].filter(Boolean).join(' ')||'Жду испанскую речь…'
+   el.textContent=[confirmed,partial].filter(Boolean).join(' ')||'Жду речь · '+langInfo().name+'…'
  }
  function finish(message){
    clearTimeout(timer)
@@ -635,10 +681,10 @@ function dictate(){
    $('#question')?.scrollIntoView({block:'center'})
    notify(message||(combined.length>2000?'Ответ слишком длинный. Попробуй короче.':text?'Проверь текст перед отправкой.':'Не расслышал фразу. Попробуй ещё раз.'))
  }
- modal('Ответ по-испански','<p class="micState" id="voiceStatus">Готовлю микрофон…</p><p id="voiceText" class="big" lang="es"></p>'+
-  '<p class="help">До 30 секунд. Распознавание на устройстве. После остановки проверь текст. В ИИ ничего не уйдёт без нажатия «Отправить».</p>'+
+ modal('Ответ голосом','<p class="micState" id="voiceStatus">Готовлю микрофон…</p><p id="voiceText" class="big" lang="'+h(lang)+'"></p>'+
+  '<p class="help">До 30 секунд · '+h(langInfo().name)+'. Распознавание на устройстве. После остановки проверь текст. В ИИ ничего не уйдёт без нажатия «Отправить».</p>'+
   btn('stopVoice','Остановить и вставить','primary','stop')+btn('close','Отмена','link'))
- const run=dictation=new Capture(data=>{
+ const run=dictation=new Capture(recogniser,data=>{
    if(dictation!==run)return
    if(data.lines.length)confirmed=[confirmed,...data.lines].filter(Boolean).join(' ')
    partial=data.draft
@@ -666,61 +712,124 @@ function discardVoice(){
 }
 function aiPage(){
  const history=chat.map((m,i)=>'<div class="bubble '+(m.role==='user'?'me':'')+'">'+h(m.content)+(m.role==='user'&&!request?'<br>'+btn('fromChat','Разобрать фразу','link','pen',i):'')+'</div>').join('')
- return title('Занятие с ИИ',btn('configure','Подключение ИИ','icon','gear'))+
- '<div class="stack">'+(!db.ai?item('configure','Подключить модель','Свой сервер или API Chat Completions','ai'):
- '<div class="spread"><span class="muted grow">'+h(db.ai.model)+' · '+h(new URL(db.ai.url).host)+'</span>'+btn('clearAi','Очистить','link')+'</div>')+
- (history||'<section class="card stack"><span class="label">Разговорная практика</span><h2>¿De qué hablamos hoy?</h2><p class="muted">Выбери тему или напиши свой вопрос. Преподаватель может объяснять ошибки по-русски.</p>'+['Закажем кофе в Буэнос-Айресе','Собеседование на испанском','Потренируем формы с vos'].map(x=>btn('topic',x,'secondary','',x)).join('')+'</section>')+
- '<textarea id="question" '+(request?'disabled':'')+' maxlength="2000" rows="3" placeholder="Напиши по-испански или по-русски">'+h(aiDraft)+'</textarea>'+
- (!request&&!active?'<div class="spread voiceActions">'+(pack?btn('dictate','Сказать по-испански','link','mic'):btn('prepare','Загрузить речь','link','down'))+btn('reviewDraft','Разобрать','link','pen')+'</div>':'')+
- '<p class="help">Модель получит текст и до 10 предыдущих сообщений занятия. Аудио и история разговоров остаются здесь. Чат хранится до перезагрузки.</p>'+
- (request?btn('cancel','Отменить запрос','secondary'):btn('send',db.ai?'Отправить':'Настроить ИИ','primary','send'))+'</div>'
+ return title('Занятие с ИИ',btn('configure','ИИ-помощник','icon','gear'))+
+ '<div class="stack"><div class="spread"><span class="muted grow">'+h(ai().label)+' · '+h(langInfo().name)+'</span>'+btn('clearAi','Очистить','link')+'</div>'+
+ (history||'<section class="card stack"><span class="label">Разговорная практика</span><h2 lang="'+h(lang)+'">'+h(ui().topic||langInfo().name)+'</h2><p class="muted">Выбери тему или напиши свой вопрос. Преподаватель может объяснять ошибки по-русски.</p>'+ui().topics.map(x=>btn('topic',x,'secondary','',x)).join('')+'</section>')+
+ '<textarea id="question" '+(request?'disabled':'')+' maxlength="2000" rows="3" placeholder="Напиши на изучаемом языке или по-русски">'+h(aiDraft)+'</textarea>'+
+ (!request&&!active?'<div class="spread voiceActions">'+(pack?btn('dictate','Сказать голосом','link','mic'):noModel?'':btn('prepare','Загрузить речь','link','down'))+btn('reviewDraft','Разобрать','link','pen')+'</div>':'')+
+ '<p class="help">Получатель · '+h(ai().recipient)+'. Модель получит текст, до 10 предыдущих сообщений занятия и инструкцию преподавателя. Аудио и история разговоров остаются здесь. Чат хранится до перезагрузки.</p>'+
+ (request?btn('cancel','Отменить запрос','secondary'):btn('send','Отправить','primary','send'))+'</div>'
 }
+let aiPreset='ollama'
 function configure(){
- modal('Подключить ИИ','<p class="muted">Укажи полный адрес своего совместимого API Chat Completions. Для браузера серверу нужно разрешить CORS.</p>'+
- input('url','HTTPS-адрес',db.ai?.url||'','url')+input('model','Имя модели',db.ai?.model||'')+
+ const c=db.ai||{}
+ aiPreset=c.preset||aiPreset
+ const preset=presets[aiPreset]
+ modal('ИИ-помощник','<p class="muted">Выключен по умолчанию. Habla не переходит в облако сама: запросы уходят только на выбранный тобой адрес и только по кнопке.</p>'+
+ '<div class="segs" id="presets">'+Object.entries(presets).map(([k,v])=>btn('aiPreset',v.title,k===aiPreset?'active':'','',k)).join('')+'</div>'+
+ '<p class="help" id="presetHint">'+h(preset.hint)+'</p>'+
+ input('url','Адрес API Chat Completions',c.preset===aiPreset&&c.url?c.url:preset.url,'url')+input('model','Имя модели',c.model||'')+
  input('secret','Токен на сеанс (если нужен)','','password')+
- '<p class="help">Используй свой прокси или временный токен с ограничениями. Не вводи постоянный секрет поставщика. Адрес и модель сохраняются, токен стирается при перезагрузке. Смена подключения очищает чат.</p>'+
- btn('connect','Сохранить подключение','primary')+(db.ai?btn('disconnect','Отключить ИИ','danger'):''))
+ '<p class="help">HTTP разрешён только для localhost. Адрес и модель сохраняются, токен стирается при перезагрузке. Перед первой отправкой покажем получателя и состав данных. Смена подключения очищает чат.</p>'+
+ btn('connect',ai().ready?'Сохранить':'Включить ИИ-помощник','primary')+(db.ai?btn('disconnect','Выключить ИИ-помощник','danger'):''))
  $('#url').placeholder='https://example.org/v1/chat/completions'
 }
 function settings(){
  const first=timing?.starts.length?'<h3>До первого текста</h3><p>Медиана · '+timing.firstText(.5)+' мс'+(timing.starts.length>=20?'<br>95-й процентиль · '+timing.firstText(.95)+' мс':'')+'</p><p class="help">Замеров · '+timing.starts.length+'. Оценка от начала первого слова по разметке модели до обновления субтитров. Учитываем до 100 последних фрагментов с черновиком.</p>':''
  const stats=timing?.count?'<details><summary>Скорость обработки</summary>'+first+'<h3>Ответ движка</h3><p>Медиана · '+timing.percentile(.5)+' мс<br>95-й процентиль · '+timing.percentile(.95)+' мс</p><p class="help">Время от отправки 40 мс звука до ответа движка, включая очередь. Это не задержка появления фразы. Только текущий или последний сеанс, без записи на диск.</p></details>':''
- modal('Настройки','<h3>Испанская речь</h3><p class="muted">'+(pack?'TinyASR · пакет установлен на устройстве':'Для микрофона нужен пакет около 39 МБ.')+'</p>'+
- (!active?(pack?btn('uninstall','Удалить пакет речи','secondary'):btn('prepare','Загрузить речь','secondary','down')):'')+
+ const version=build?.version?'Habla '+build.version+' ('+build.build+')':'Habla · сборка разработчика'
+ modal('Настройки','<h3>Изучаемый язык</h3>'+languageSelect('settingsLanguage')+
+ '<p class="muted">Речь · '+h(langInfo().name)+' · '+(pack?'модель установлена на устройстве':noModel?'нет модели распознавания':'нужна загрузка'+(needed.length?' · '+packs.size(needed.reduce((a,x)=>a+(x.bytes||0),0)):''))+'<br>Словарь · '+h(dictMessage())+'</p>'+
+ (!active?(pack?btn('uninstall','Удалить модель речи','secondary'):noModel?'':btn('prepare',speechLabel(),'secondary','down')):'')+
  (!active&&partialPack&&!pack?btn('uninstall','Удалить файлы незавершённой загрузки','link'):'')+
- '<p class="help">'+(offline?'Интерфейс и словарь доступны без сети.':'Офлайн-кеш ещё не подтверждён.')+' Браузер может освобождать место. Сделай экспорт важных слов.</p>'+
- item('configure','Модель ИИ',db.ai?db.ai.model:'Не подключена','ai')+
- (!active?item('voicePanel','Мой голос',owner()?'Профиль на этом устройстве':'Знакомство и определение собеседников','mic'):'')+
- '<a class="link" href="roadmap.html" target="_blank" rel="noopener">Карта развития · Mac и iPhone ↗</a>'+
+ item('packs','Языки и пакеты','Модели речи, словари и свои файлы','down')+
+ '<p class="help">'+(offline?'Интерфейс и встроенный словарь доступны без сети.':offlineError||'Офлайн-кеш ещё не подтверждён.')+' Браузер может освобождать место. Сделай экспорт важных слов.</p>'+
+ item('configure','ИИ-помощник',ai().ready?ai().label:'Выключен','ai')+
+ item('experiments','Эксперименты',db.experiments.voice?'Определение своего голоса · включено':'Всё выключено','study')+
+ (!active&&db.experiments.voice?item('voicePanel','Мой голос',owner()?'Профиль на этом устройстве':'Знакомство и определение собеседников','mic'):'')+
  stats+item('transfer','Перенос занятий','Слова, задания и сроки повторений','down')+
  item('font','Вид субтитров','Размер и момент показа','type')+
- '<p class="muted">Habla Web 1.4 · Личная версия. Аудио обрабатывается локально. Данные хранятся в браузере без синхронизации с Mac.</p>'+
- '<div class="row wrap"><a href="Credits.txt" target="_blank" rel="noopener">Источники</a><a href="TinyASR-GPL.txt">GPL</a><a href="Silero-MIT.txt">MIT</a></div>'+
+ '<label>Хранить историю разговоров<select id="retention">'+retentionOptions.map(([k,v])=>'<option value="'+k+'" '+(db.retention===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ '<p class="help">Удаляются реплики старше срока. Слова в словаре и фразы с заданиями сохраняются.</p>'+
+ '<p class="muted">'+h(version)+' · Web. Аудио обрабатывается локально. Данные хранятся в браузере ('+(storage.status.backend==='indexeddb'?'IndexedDB':'localStorage')+') без синхронизации с Mac.</p>'+
+ '<div class="row wrap"><a href="Credits.txt" target="_blank" rel="noopener">Источники</a><a href="TinyASR-GPL.txt">GPL</a><a href="Silero-MIT.txt">MIT</a><a href="source/README.txt" target="_blank" rel="noopener">Исходный код</a></div>'+
  (!active?btn('wipe','Стереть данные Habla на устройстве','danger'):''))
 }
+function experiments(){
+ modal('Эксперименты','<p class="muted">Незавершённые функции. Всё выключено по умолчанию.</p>'+
+ '<label class="row"><input type="checkbox" id="expVoice" '+(db.experiments.voice?'checked':'')+'>Определение своего голоса</label>'+
+ '<p class="help">Отдельная модель 38 МБ и знакомство с голосом. Числовой профиль хранится только в этом браузере. После перезагрузки определение выключено, пока не включишь его в «Мой голос».</p>'+
+ btn('close','Готово','primary'))
+}
+function packsPanel(){
+ const models=(catalog?.models||[]).filter(m=>m.engine==='tinyasr')
+ const names=codes=>codes.map(c=>langInfo(c).name).join(', ')
+ const vad=packs.vadSpec(catalog),engine=packs.engineSpec(build)
+ const base=[engine,vad].filter(Boolean).reduce((a,x)=>a+(x.bytes||0),0)
+ const row=(title,desc,actions)=>'<article class="card stack tight"><strong>'+h(title)+'</strong><small>'+h(desc)+'</small><div class="row wrap">'+actions+'</div></article>'
+ let out='<p class="muted">Размер и состав видны до загрузки. Файлы проверяются по SHA-256 из манифеста. Каждый пакет удаляется отдельно.</p><h3>Распознавание речи</h3>'
+ for(const m of models){
+   const st=packState.get('m:'+m.id)
+   out+=row('TinyASR · '+m.languages.join('-'),'Языки · '+names(m.languages)+' · '+packs.size(m.bytes)+(base?' + движок и детектор речи '+packs.size(base):'')+' · '+m.license,
+     st?btn('packRemove','Удалить','link','', 'm:'+m.id):btn('packGet','Загрузить · '+packs.size(m.bytes+(packState.get('base')?0:base)),'secondary','down','m:'+m.id))
+ }
+ if(!models.length)out+='<p class="help">Каталог пакетов недоступен.</p>'
+ out+='<h3>Словари</h3>'
+ for(const d of catalog?.dictionaries||[]){
+   const sp=packs.dictionaryFor(d.from,catalog)
+   const builtIn=packs.bundled(sp,build)
+   const st=builtIn||packState.get('d:'+d.id)
+   out+=row(langInfo(d.from).name+' → русский',(d.entries?d.entries.toLocaleString('ru')+' статей · ':'')+packs.size(d.bytes)+' · '+(d.license||'')+(builtIn?' · встроен в приложение':''),
+     builtIn?'':st?btn('packRemove','Удалить','link','','d:'+d.id):btn('packGet','Загрузить · '+packs.size(d.bytes),'secondary','down','d:'+d.id))
+ }
+ out+='<h3>Свои пакеты</h3>'
+ for(const m of db.packs.models)out+=row(m.name,'Модель TinyASR · '+names(m.languages)+' · '+packs.size(m.bytes),btn('userRemove','Удалить','link','','m:'+m.id))
+ for(const d of db.packs.dictionaries)out+=row(d.name,'Словарь '+d.from.toUpperCase()+' → '+d.to.toUpperCase()+' · '+d.entries.toLocaleString('ru')+' статей · '+packs.size(d.bytes)+(d.license?' · '+d.license:''),btn('userRemove','Удалить','link','','d:'+d.id))
+ out+='<label class="upload secondary">Импорт модели .tzf<input type="file" id="modelFile" accept=".tzf" hidden></label>'+
+  '<label class="upload secondary">Импорт словаря JSON<input type="file" id="dictFile" accept=".json,application/json" hidden></label>'+
+  '<p class="help">Модель TinyASR: языки читаются из файла, нужен движок и детектор речи. Словарь: JSON {"habla_dictionary": 1, "from", "to": "ru", "name", "license", "entries"} до 30 МБ. Язык без словаря работает без перевода слов.</p>'+
+  '<p role="status" class="help" id="packProgress"></p>'
+ modal('Языки и пакеты',out)
+}
+const retentionOptions=[['session','До закрытия'],['7','7 дней'],['30','30 дней'],['forever','Бессрочно']]
+// Remove expired conversations. Words stay; phrases with lessons stay.
+function expire(all=false){
+ const days=Number(db.retention)
+ if(db.retention==='forever'||(!all&&db.retention==='session'))return 0
+ const cutoff=db.retention==='session'?started:Date.now()-days*86400000
+ const linked=new Set(db.lessons.map(l=>l.chat))
+ const old=db.chats.filter(c=>c!==active&&c.date<cutoff&&!linked.has(c.id))
+ for(const c of old)removeChat(db,c)
+ if(old.length)save()
+ return old.length
+}
+const started=Date.now()
 function askToAnalyse(){
  const r=row()
  if(!r||current()?.movie||role!=='me'||!field('spoken'))throw Error('Подтверди свою фразу')
  aiSource={row:r.id,chat:current().id,text:field('spoken')}
- if(!db.ai){configure();return}
+ if(!ai().ready){configure();return}
  confirmAnalysis()
 }
 function confirmAnalysis(){
- modal('Отправить на проверку?','<p class="muted">'+h(db.ai.model)+' · '+h(new URL(db.ai.url).host)+'</p><p class="big">'+h(aiSource.text)+'</p><p>Модель получит только эту реплику и инструкцию по проверке грамматики.</p>'+btn('confirmAI','Отправить эту реплику','primary','ai')+btn('close','Отмена','link'))
+ modal('Отправить на проверку?','<p class="muted">Получатель · '+h(ai().label)+'</p><p class="big" lang="'+h(lang)+'">'+h(aiSource.text)+'</p><p>Модель получит только эту реплику и инструкцию по проверке грамматики.</p>'+btn('confirmAI','Отправить эту реплику','primary','ai')+btn('close','Отмена','link'))
+}
+function confirmSend(){
+ modal('Отправить в '+ai().recipient+'?','<p>Получатель · '+h(ai().label)+'</p><p>Будет отправлено: твоё сообщение, до 10 предыдущих сообщений этого занятия и инструкция преподавателя ('+h(langInfo().name)+').</p><p class="help">Аудио, история разговоров и словарь не отправляются. Обработка подчиняется правилам этого сервера.</p>'+btn('confirmSend','Отправить','primary','send')+btn('close','Отмена','link'))
 }
 async function runAI(grammar){
  if(request)throw Error('Дождись ответа или отмени предыдущий запрос')
  const input=grammar?aiSource?.text:field('question')
  if(!input)throw Error('Введи текст')
  const msg={role:'user',content:input}
- const messages=[{role:'system',content:grammar?inspect:tutor},...(grammar?[]:chat.slice(-10)),msg]
+ const system=grammar?await inspectPrompt(lang,langInfo().name):await teacherPrompt(lang,langInfo().name)
+ const messages=[{role:'system',content:system},...(grammar?[]:chat.slice(-10)),msg]
  const ctrl=new AbortController();request=ctrl
  const timeout=setTimeout(()=>ctrl.abort(),45000)
  if(grammar)modal('Проверяю фразу…',btn('cancel','Отменить','secondary'))
  else{aiDraft=input;render()}
  try{
-   const content=await ask(db.ai,key,messages,ctrl.signal)
+   const content=await ai().send(messages,key,ctrl.signal)
    if(request!==ctrl||ctrl.signal.aborted)return
    if(grammar){
      if(row()?.id!==aiSource.row||current()?.id!==aiSource.chat||!sheet.open)return
@@ -733,7 +842,7 @@ async function runAI(grammar){
    }
  }catch(e){
    if(request===ctrl){
-     const message=ctrl.signal.aborted?'Время ожидания истекло':e instanceof TypeError?'Нет ответа. Проверь HTTPS, CORS и адрес сервера.':e.message
+     const message=ctrl.signal.aborted?'Время ожидания истекло':e instanceof TypeError?'Нет ответа. Проверь адрес, CORS и что сервер запущен.':e.message
      if(grammar)modal('Не удалось проверить','<p>'+h(message)+'</p>'+btn('close','Закрыть'))
      else notify(message)
    }
@@ -744,13 +853,14 @@ async function runAI(grammar){
 }
 function cancel(){request?.abort();request=null}
 function wordEditor(){
- modal('Новое слово',input('newKey','Испанский')+'<label>Перевод<textarea id="newMeaning" maxlength="600"></textarea></label>'+btn('insert','Добавить','primary'))
+ modal('Новое слово',input('newKey',langInfo().name)+'<label>Перевод<textarea id="newMeaning" maxlength="600"></textarea></label>'+btn('insert','Добавить','primary'))
 }
 let pendingImport
 function transfer(){
  modal('Перенос занятий','<p class="muted">Сохрани файл в «Файлы» или передай через AirDrop. При смене адреса Habla импортируй его в новую версию.</p>'+
  '<label class="row"><input type="checkbox" id="withWords" checked>Словарь и прогресс · '+db.words.length+'</label>'+
  '<label class="row"><input type="checkbox" id="withLessons">Мои исправления · '+db.lessons.length+'</label>'+
+ '<p class="help">Все языки в одном файле (формат 2, у каждой записи язык). Файлы формата 1 читаются как испанский.</p>'+
  '<p class="help">Исправления включают проверенные тобой фразы и задания. Остальные реплики, чат и подключение ИИ остаются здесь.</p>'+
  btn('exportStudy','Сохранить JSON занятий','primary','down')+
  btn('import','Выбрать файл для импорта','secondary'))
@@ -758,7 +868,7 @@ function transfer(){
 function exportStudy(words,grammar,list=db.words){
  const json=studyFile({...db,words:list},words,grammar)
  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
- const a=document.createElement('a');a.href=url;a.download=grammar?'Habla-study.json':'habla-es-ru.json'
+ const a=document.createElement('a');a.href=url;a.download=grammar?'Habla-study.json':'habla-'+lang+'-ru.json'
  document.body.append(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
@@ -777,7 +887,7 @@ async function previewImport(x){
  btn('confirmImport',added.lessons.length?'Это мои фразы · Добавить':'Добавить слова','primary')+btn('close','Отмена','link'))
 }
 async function act(action,v,el){
- if(Object.hasOwn(sections,action)){navigate(action);return}
+ if(Object.hasOwn(allSections,action)){navigate(action);return}
  switch(action){
  case 'author':
    freeze()
@@ -796,29 +906,39 @@ async function act(action,v,el){
      closeSetup();voiceAI=voiceMatch=voiceReady=false;await removeVoice();if(page==='dialog')render();sheet.close();notify('Профиль и пакет удалены.')
    }break
  case 'close':closeSetup();downloading?.abort();discardVoice();sheet.close();break
+ case 'packs':packsPanel();break
+ case 'experiments':experiments();break
+ case 'packGet':await packGet(v);break
+ case 'packRemove':await packRemove(v);break
+ case 'userRemove':await userRemove(v);break
+ case 'applyUpdate':applyUpdate();break
+ case 'aiPreset':{
+   aiPreset=v
+   for(const b of $('#presets').children)b.classList.toggle('active',b.dataset.v===v)
+   $('#presetHint').textContent=presets[v].hint
+   $('#url').value=db.ai?.preset===v&&db.ai.url?db.ai.url:presets[v].url
+   break
+ }
+ case 'confirmSend':if(db.ai){db.ai.acknowledged=ai().recipient;save()}sheet.close();await runAI(false);break
  case 'settings':settings();break
  case 'talk':case 'cinema':movie=action==='cinema';db.movie=movie;save();render();break
  case 'font':
    modal('Субтитры','<label>Размер испанского текста<input type="range" min="17" max="34" id="font" value="'+db.font+'"></label><div id="preview">'+speech('¿Cómo estás?')+'</div><label class="row"><input style="width:22px" type="checkbox" id="timing" '+(db.timing?'checked':'')+'>Только подтверждённые фразы</label>'+btn('close','Готово','primary'));break
  case 'prepare':
    if(downloading||active)return
-   const install=downloading=new AbortController()
-   modal('Загрузка речи','<p id="loading">Подготовка…</p><p class="muted">Оставь вкладку открытой. Микрофон включается отдельно. При отмене уже загруженные файлы останутся до продолжения или удаления пакета.</p>'+btn('close','Отменить загрузку'))
-   try{
-     await download(msg=>{if($('#loading'))$('#loading').textContent=msg},install.signal)
-     pack=await installed();partialPack=!pack;if(pack)preheat()
-     if($('#loading'))sheet.close()
-     render();notify('Пакет речи установлен')
-   }catch(e){
-     if(install.signal.aborted)return
-     modal('Загрузка прервана',btn('prepare','Повторить','primary','down')+btn('uninstall','Удалить файлы пакета','link'))
-     if(e.name==='QuotaExceededError')throw Error('Не хватает места для пакета речи.')
-     if(e instanceof TypeError)throw Error('Проверь соединение и попробуй ещё раз.')
-     throw e
-   }
-   finally{downloading=null;if(!pack)partialPack=true}
+   if(!needed.length&&!pack)await resolveSpeech()
+   await install(needed,'Загрузка речи','Пакет речи установлен')
    break
- case 'uninstall':if(!active&&confirm('Удалить локальную модель распознавания?')){await uninstall();partialPack=pack=false;settings();render()}break
+ case 'uninstall':{
+   if(active)break
+   const model=recogniser?.model
+   const shared=model?.item?.languages?.length>1?' Модель общая для языков: '+model.item.languages.join(', ')+'.':''
+   if(!confirm('Удалить локальную модель распознавания?'+shared))break
+   if(model)await packs.remove(model)
+   else await packs.removeAll()
+   await cleanupBase();await refreshPacks();settings();render()
+   break
+ }
  case 'start':case 'resume':if(pack)start();break
  case 'pause':stop(true);break
  case 'stop':stop();break
@@ -829,7 +949,7 @@ async function act(action,v,el){
  case 'reviewDraft':case 'fromChat':case 'manual':
    if(actingDemo)stop()
    if(active)throw Error('Сначала заверши разговор')
-   modal('Своя фраза','<label>Что ты сказал по-испански?<textarea id="manual" rows="4" maxlength="500" placeholder="Yo no sabe dónde está."></textarea></label><p class="help">Сохранится как отдельная реплика в истории.</p>'+btn('addManual','Сохранить и разобрать','primary'))
+   modal('Своя фраза','<label>Что ты сказал · '+h(langInfo().name)+'?<textarea id="manual" lang="'+h(lang)+'" rows="4" maxlength="500" placeholder="'+h(ui().manual)+'"></textarea></label><p class="help">Сохранится как отдельная реплика в истории.</p>'+btn('addManual','Сохранить и разобрать','primary'))
    if(action==='reviewDraft'||(action==='fromChat'&&chat[v]?.role==='user')){
      const text=action==='reviewDraft'?aiDraft:chat[v].content
      $('#manual').value=text
@@ -867,7 +987,7 @@ async function act(action,v,el){
    if(!k||!meaning||k.length>120)throw Error('Нужны слово и перевод')
    const existing=saved(k)
    if(fresh&&existing)throw Error('Уже есть в словаре')
-   const record=existing||{key:k,level:0,due:0,favorite:false}
+   const record=existing||{key:k,lang,level:0,due:0,favorite:false}
    if(!fresh){record.level=$('#level').selectedIndex;record.scheduled=action==='saveOnly'?false:($('#schedule')?.checked??true)}
    record.meaning=meaning
    if(!record.lemma)record.lemma=dict[k]?.[0]||k
@@ -876,7 +996,7 @@ async function act(action,v,el){
    save();sheet.close();if(follow||!active||page!=='dialog')refresh();if(!blocked)notify(movie&&page==='dialog'&&record.scheduled?'В словаре и повторении · '+k:'Сохранено в словаре');break
  }
  case 'deleteWord':
-   if(confirm('Удалить слово и прогресс?')){db.words=db.words.filter(w=>w.key!==v);save();sheet.close();refresh()}break
+   if(confirm('Удалить слово и прогресс?')){db.words=db.words.filter(w=>!(w.key===v&&(w.lang||'es')===lang));save();sheet.close();refresh()}break
  case 'favorites':favorites=!favorites;wordLimit=50;render();break
  case 'moreWords':wordLimit+=50;$('#wordsList').innerHTML=wordsList();break
  case 'cardOptions':cardOptions();break
@@ -889,7 +1009,7 @@ async function act(action,v,el){
    if(blocked||!pendingImport)throw Error('Не удалось добавить данные')
    const added=previewStudy(db,pendingImport)
    const candidate=withStudy(db,added)
-   try{localStorage.setItem(storage,JSON.stringify(candidate))}
+   try{await storage.save(candidate)}
    catch{throw Error('Недостаточно места. Данные не изменены.')}
    db=candidate;index();pendingImport=null;sheet.close();refresh()
    notify('Добавлено слов · '+added.words.length+', заданий · '+added.lessons.length)
@@ -949,7 +1069,7 @@ async function act(action,v,el){
    const same=db.lessons.find(l=>l.row===r.id&&l.correction===lessonSelected.correction&&l.note===lessonSelected.note&&JSON.stringify(l.questions)===JSON.stringify(lessonSelected.questions))
    if(!same){
      db.lessons=db.lessons.filter(l=>l.row!==r.id)
-     db.lessons.unshift({...lessonSelected,id:id(),row:r.id,chat:c.id,due:0})
+     db.lessons.unshift({...lessonSelected,id:id(),row:r.id,chat:c.id,lang:c.lang||lang,due:0})
    }
    save();tab='Сегодня';navigate('study');break
  }
@@ -957,8 +1077,8 @@ async function act(action,v,el){
  case 'tab':tab=v;render();break
  case 'practice':begin(daily(db));break
  case 'retry':begin(task.difficult,true);break
- case 'tricky':begin(db.lessons.filter(l=>l.attempts&&l.streak===0),true);break
- case 'free':begin([...db.lessons,...db.words.filter(w=>w.scheduled!==false)].sort((a,b)=>a.due-b.due),true);break
+ case 'tricky':begin(myLessons().filter(l=>l.attempts&&l.streak===0),true);break
+ case 'free':begin([...myLessons(),...myWords().filter(w=>w.scheduled!==false)].sort((a,b)=>a.due-b.due),true);break
  case 'enroll':{
    const entry=saved(v)
    if(entry){entry.scheduled=true;entry.due=0;save();render()}
@@ -968,7 +1088,7 @@ async function act(action,v,el){
    if(request)throw Error('Сначала дождись ответа ИИ.')
    const l=db.lessons.find(x=>x.id===v)
    if(!l)break
-   aiDraft='Дай новый пример на тему «'+l.topic+'». Задай один вопрос по-испански, дождись моего ответа и объясни ошибку по-русски.'
+   aiDraft='Дай новый пример на тему «'+l.topic+'». Задай один вопрос на языке «'+langInfo().name+'», дождись моего ответа и объясни ошибку по-русски.'
    navigate('ai');$('#question').focus();break
  }
  case 'accent':{
@@ -992,15 +1112,13 @@ async function act(action,v,el){
  case 'endPractice':task=null;render();break
  case 'configure':configure();break
  case 'connect':{
-   const model=field('model')
-   if(model.length>200)throw Error('Имя модели слишком длинное')
-   if(!model)throw Error('Укажи модель')
-   const url=endpoint(field('url'))
-   cancel();db.ai={url,model};key=field('secret');chat=[];save()
+   const config=aiSettings(aiPreset,field('url'),field('model'))
+   if(db.ai?.url===config.url)config.acknowledged=db.ai.acknowledged||''
+   cancel();db.ai=config;key=field('secret');chat=[];save()
    if(aiSource&&aiSource.row===row()?.id){confirmAnalysis();break}
    sheet.close();refresh();notify('Настройки сохранены. Проверка при первом запросе.');break
  }
- case 'disconnect':cancel();db.ai=null;chat=[];key='';save();sheet.close();refresh();break
+ case 'disconnect':cancel();db.ai=null;chat=[];key='';save();sheet.close();if(page==='ai')navigate('dialog');else refresh();break
  case 'say':replyBook();break
  case 'category':
    category=v;replyQuery='';$('#replyInput').value=''
@@ -1013,7 +1131,7 @@ async function act(action,v,el){
  case 'saveReply':{
    const term=normalize(v),meaning=translation(v)
    if(!term||!meaning)break
-   if(!saved(term)){db.words.unshift({key:term,meaning,favorite:false,scheduled:true,level:0,due:0});save()}
+   if(!saved(term)){db.words.unshift({key:term,lang,meaning,favorite:false,scheduled:true,level:0,due:0});save()}
    if(!blocked)el.textContent='В словаре'
    break
  }
@@ -1022,14 +1140,23 @@ async function act(action,v,el){
    aiDraft='Переведи на аргентинский испанский, дай только готовую фразу. '+field('replyInput')
    navigate('ai');$('#question').focus();break
  case 'topic':aiDraft=v;$('#question').value=v;$('#question').focus();break
- case 'send':if(!db.ai)configure();else await runAI(false);break
+ case 'send':
+   if(!ai().ready)configure()
+   else if(!field('question'))throw Error('Введи текст')
+   else if(db.ai.acknowledged!==ai().recipient)confirmSend()
+   else await runAI(false)
+   break
  case 'analyse':askToAnalyse();break
- case 'confirmAI':await runAI(true);break
+ case 'confirmAI':if(db.ai){db.ai.acknowledged=ai().recipient;save()}await runAI(true);break
  case 'clearAi':cancel();chat=[];aiDraft='';render();break
  case 'cancel':cancel();sheet.close();refresh();break
  case 'wipe':
    if(!active&&confirm('Удалить все записи, слова, задания и настройки Habla?')){
-     closeSetup();endVoices(true);voiceAI=voiceMatch=voiceReady=false;await removeVoice();cancel();db=empty();timing=null;movie=false;blocked=false;invalidStorage=false;$('#storage').hidden=true;chat=[];key='';aiDraft='';favorites=false;subset='Все слова';order='Недавние';historyScope='Все';aiSource=lessonSelected=null;save();navigate('dialog')
+     closeSetup();endVoices(true);voiceAI=voiceMatch=voiceReady=false;await removeVoice();cancel()
+     for(const m of db.packs.models)await packs.removeUser('model',m)
+     for(const d of db.packs.dictionaries)await packs.removeUser('dictionary',d)
+     await storage.wipe();db=empty();lang=db.language;timing=null;movie=false;blocked=false;banner();chat=[];key='';aiDraft='';favorites=false;subset='Все слова';order='Недавние';historyScope='Все';aiSource=lessonSelected=null;save()
+     await refreshPacks();navigate('dialog')
    }break
  }
 }
@@ -1063,6 +1190,28 @@ document.addEventListener('change',async e=>{
  if(x.id==='file'&&x.files[0]){
    try{await previewImport(x)}catch(e){notify(e.message)}
  }
+ if((x.id==='language'||x.id==='settingsLanguage')&&x.value!==lang){
+   try{await setLanguage(x.value)}catch(e){notify(e.message)}
+   if(x.id==='settingsLanguage'&&sheet.open)settings()
+ }
+ if(x.id==='expVoice'){
+   db.experiments={...db.experiments,voice:x.checked};save()
+   if(!x.checked){voiceAI=voiceMatch=false;closeSetup()}
+   if(!active&&page==='dialog')render()
+ }
+ if(x.id==='retention'){
+   const before=db.retention
+   db.retention=x.value
+   const days=Number(x.value),cutoff=Date.now()-days*86400000,linked=new Set(db.lessons.map(l=>l.chat))
+   const count=days?db.chats.filter(c=>c!==active&&c.date<cutoff&&!linked.has(c.id)).length:0
+   if(count&&!confirm('Удалить записей старше срока · '+count+'? Слова в словаре и фразы с заданиями сохранятся.')){db.retention=before;x.value=before;return}
+   expire(true);save();if(!sheet.open)render()
+ }
+ if((x.id==='modelFile'||x.id==='dictFile')&&x.files[0]){
+   try{await importPack(x.id==='modelFile'?'model':'dictionary',x.files[0])}
+   catch(e){if($('#packProgress'))$('#packProgress').textContent='';notify(e.message)}
+   finally{x.value=''}
+ }
 })
 sheet.addEventListener('close',()=>{if(sheet.open)return;closeSetup();downloading?.abort();discardVoice(); if($('#panel [data-a=cancel]'))cancel(); selection=pendingImport=aiSource=lessonSelected=null;panel.replaceChildren();if(page==='dialog'&&follow)updateFeed()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(voiceSetup){closeSetup();sheet.close()}if(capture)stop(true);if(dictation)stopVoice()}})
@@ -1073,7 +1222,195 @@ window.addEventListener('pagehide',()=>{
  }
  cancel();key=''
 })
+// Packs: the catalog and build manifest decide files, sizes and hashes.
+const packState=new Map()
+const pairLabel=()=>pair()
+function dictMessage(){
+ return {ready:'установлен',loading:'загружается…',missing:'не загружен · «Языки и пакеты»',none:'словаря нет · перевод слов недоступен',error:'не удалось открыть'}[dictState]||''
+}
+function dictNote(){
+ return dictState==='missing'||dictState==='none'?'<p class="help">Словарь '+h(pair())+' · '+h(dictMessage())+'</p>':''
+}
+async function loadDictionary(code=lang){
+ dictState='loading';dict={}
+ let base=null,missing=false
+ try{
+   const d=packs.dictionaryFor(code,catalog)
+   if(d){
+     if(packs.bundled(d,build)||await packs.installed(d))base=await packs.readDictionary(d,build)
+     if(!base)missing=true
+   }
+   for(const u of db.packs.dictionaries.filter(x=>x.from===code)){
+     const entries=await packs.userDictionary(u)
+     if(entries)base=Object.assign(base||{},entries)
+   }
+ }catch{
+   if(code===lang){dictState='error';notify('Словарь не загружен. Перезагрузи страницу с подключением.')}
+   return
+ }
+ if(code!==lang)return
+ dict=base||{}
+ dictState=base?'ready':missing?'missing':'none'
+ refresh()
+}
+// Which recogniser serves the current language, and what is still missing.
+async function resolveSpeech(){
+ const code=lang
+ const models=packs.modelsFor(code,catalog,db.packs)
+ const vad=packs.vadSpec(catalog),engine=packs.engineSpec(build)
+ const ok=async s=>!!s&&(await packs.installed(s)||await packs.adopt(s))
+ let model=null
+ for(const m of models)if(await ok(m)){model=m;break}
+ const vadOk=await ok(vad),engineOk=await ok(engine)
+ for(const m of (catalog?.models||[]).filter(x=>x.engine==='tinyasr'))packState.set('m:'+m.id,await packs.installed(packs.catalogModel(catalog,m.id)))
+ for(const d of catalog?.dictionaries||[])packState.set('d:'+d.id,await packs.installed(packs.dictionaryFor(d.from,catalog)))
+ packState.set('base',vadOk&&engineOk)
+ if(code!==lang)return
+ noModel=!models.length||!vad
+ pack=!!model&&vadOk&&engineOk
+ engineStale=!!model&&vadOk&&!engineOk
+ needed=pack||noModel?[]:[engineOk?null:engine,vadOk?null:vad,model?null:models[0]].filter(Boolean)
+ recogniser=pack?{key:[engine.sha256,engine.url,model.cache,model.url,vad.url].join('|'),lang:code,model,
+   files:{engine:[engine.cache,engine.url],model:[model.cache,model.url],vad:[vad.cache,vad.url]}}:null
+ partialPack=!pack&&await packs.anyStored()
+ // 0.14 kept packs in a flat cache. Drop it once the new caches hold them.
+ if(packState.get('base')&&[...packState].some(([k,v])=>k.startsWith('m:')&&v)&&await packs.legacyPresent())await packs.dropLegacy()
+}
+async function refreshPacks(){
+ await resolveSpeech()
+ await loadDictionary()
+ if(pack&&!active&&!dictation&&page==='dialog')preheat(recogniser);else if(!pack)discardWarm()
+ if(!active)render()
+ // A new release can change only the engine (under 1 MB). Fetch it quietly.
+ if(engineStale&&navigator.onLine&&!downloading&&!active)install(needed,null,null).catch(()=>{})
+}
+async function install(list,heading,done){
+ if(downloading||active||!list.length)return
+ const ctl=downloading=new AbortController()
+ const show=msg=>{if($('#loading'))$('#loading').textContent=msg;else if($('#packProgress'))$('#packProgress').textContent=msg}
+ if(heading)modal(heading,'<p id="loading">Подготовка…</p><p class="muted">'+h(list.map(x=>x.name+(x.bytes?' · '+packs.size(x.bytes):'')).join(' · '))+'</p><p class="help">Оставь вкладку открытой. Микрофон включается отдельно. При отмене проверенные файлы останутся до продолжения или удаления пакета.</p>'+btn('close','Отменить загрузку'))
+ try{
+   await packs.download(list,show,ctl.signal)
+   storage.persist()
+   await resolveSpeech()
+   if(heading&&$('#loading'))sheet.close()
+   await refreshPacks()
+   if(done)notify(done)
+ }catch(e){
+   if(ctl.signal.aborted)return
+   if(heading)modal('Загрузка прервана',btn('prepare','Повторить','primary','down')+btn('uninstall','Удалить файлы пакета','link'))
+   if(e.name==='QuotaExceededError')throw Error('Не хватает места для пакета.')
+   if(e instanceof TypeError)throw Error('Проверь соединение и попробуй ещё раз.')
+   throw e
+ }finally{
+   if(downloading===ctl)downloading=null
+   if(!pack)partialPack=await packs.anyStored()
+ }
+}
+async function cleanupBase(){
+ // The engine and VAD serve every model. Remove them with the last model.
+ const left=[...(catalog?.models||[]).filter(m=>m.engine==='tinyasr').map(m=>packs.catalogModel(catalog,m.id)),...db.packs.models.map(packs.userModel)]
+ for(const m of left)if(await packs.installed(m))return
+ for(const s of [packs.vadSpec(catalog),packs.engineSpec(build)])if(s)await packs.remove(s)
+}
+async function packGet(v){
+ const [kind,pid]=[v.slice(0,1),v.slice(2)]
+ let list
+ if(kind==='m')list=[packs.engineSpec(build),packs.vadSpec(catalog),packs.catalogModel(catalog,pid)]
+ else{const d=(catalog?.dictionaries||[]).find(x=>x.id===pid);list=[d&&packs.dictionaryFor(d.from,catalog)]}
+ list=list.filter(Boolean)
+ if(!list.length)throw Error('Пакет не найден в каталоге')
+ try{await install(list,null,'Пакет установлен')}
+ finally{if(sheet.open&&$('#packProgress'))packsPanel()}
+}
+async function packRemove(v){
+ if(active)throw Error('Сначала заверши разговор')
+ const [kind,pid]=[v.slice(0,1),v.slice(2)]
+ if(kind==='m'){
+   const m=packs.catalogModel(catalog,pid)
+   if(!m||!confirm('Удалить модель речи? Языки: '+(m.item.languages||[]).join(', ')+'.'))return
+   await packs.remove(m);await cleanupBase()
+ }else{
+   const d=(catalog?.dictionaries||[]).find(x=>x.id===pid)
+   if(!d||!confirm('Удалить словарь '+d.from.toUpperCase()+' → RU? Твои слова останутся.'))return
+   await packs.remove(packs.dictionaryFor(d.from,catalog))
+ }
+ await refreshPacks();packsPanel()
+}
+async function userRemove(v){
+ if(active)throw Error('Сначала заверши разговор')
+ const [kind,pid]=[v.slice(0,1),v.slice(2)]
+ const list=kind==='m'?db.packs.models:db.packs.dictionaries
+ const entry=list.find(x=>x.id===pid)
+ if(!entry||!confirm('Удалить «'+entry.name+'»? Твои слова и история останутся.'))return
+ await packs.removeUser(kind==='m'?'model':'dictionary',entry)
+ if(kind==='m'){db.packs.models=db.packs.models.filter(x=>x!==entry);await cleanupBase()}
+ else db.packs.dictionaries=db.packs.dictionaries.filter(x=>x!==entry)
+ save()
+ if(!allLanguages().some(l=>l.code===lang))await setLanguage('es')
+ await refreshPacks();packsPanel()
+}
+async function importPack(kind,file){
+ if(active||downloading)throw Error('Сначала заверши разговор или загрузку')
+ const show=msg=>{if($('#packProgress'))$('#packProgress').textContent=msg}
+ if(kind==='dictionary'){
+   show('Проверяю словарь…')
+   const d=await packs.importDictionary(file,id())
+   db.packs.dictionaries.push(d)
+ }else{
+   const base=[packs.engineSpec(build),packs.vadSpec(catalog)].filter(Boolean)
+   if(base.length<2)throw Error('Каталог пакетов недоступен. Открой Habla с подключением.')
+   show('Готовлю движок и детектор речи…')
+   const ctl=downloading=new AbortController()
+   try{await packs.download(base,show,ctl.signal)}finally{if(downloading===ctl)downloading=null}
+   show('Проверяю модель…')
+   const m=await packs.importModel(file,id(),{engine:[base[0].cache,base[0].url],vad:[base[1].cache,base[1].url]})
+   db.packs.models.push(m)
+ }
+ save()
+ storage.persist()
+ show('')
+ await refreshPacks()
+ packsPanel()
+ notify(kind==='model'?'Модель добавлена':'Словарь добавлен')
+}
+async function setLanguage(code){
+ if(active||dictation||capture)throw Error('Сначала заверши разговор')
+ if(!allLanguages().some(l=>l.code===code))throw Error('Язык недоступен')
+ lang=code;db.language=code;save();index()
+ pack=false;recogniser=null;dict={};dictState='loading'
+ discardWarm()
+ render()
+ await refreshPacks()
+}
+// Updates: a new version waits until the user taps «Обновить».
+let registration=null,updating=false,offlineError=''
+function offerUpdate(reg){registration=reg;$('#update').hidden=false}
+function applyUpdate(){
+ if(active||capture||dictation){notify('Заверши разговор, затем обнови.');return}
+ updating=true
+ if(registration?.waiting)registration.waiting.postMessage('skipWaiting')
+ else location.reload()
+}
+if(storage.status.migrated)setTimeout(()=>notify('Данные перенесены в новое хранилище. Старая копия сохранена.'),300)
+expire(true)
 render()
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{offline=true}).catch(()=>{})
-installed().then(async v=>{pack=v;if(!v)partialPack=await partialInstall();if(pack&&!active&&!dictation&&page==='dialog')preheat();if(!active&&page==='dialog')render()}).catch(()=>{})
-fetch('./words.json').then(r=>r.json()).then(data=>{dict=data;if(page==='dialog')refresh()}).catch(()=>notify('Словарь не загружен. Перезагрузи страницу с подключением.'))
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updating){updating=false;location.reload()}})
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{
+   const watch=w=>w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offerUpdate(reg)})
+   if(reg.waiting&&navigator.serviceWorker.controller)offerUpdate(reg)
+   reg.addEventListener('updatefound',()=>watch(reg.installing))
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})
+   return navigator.serviceWorker.ready
+ }).then(()=>{offline=true}).catch(e=>{
+   offlineError='Офлайн-режим недоступен: браузер не зарегистрировал service worker ('+(e?.name||'ошибка')+').'
+   notify(offlineError)
+ })
+}else offlineError='Этот браузер не поддерживает офлайн-режим.'
+Promise.all([packs.loadCatalog().catch(e=>{notify(e.message);return null}),packs.loadBuild()]).then(async ([c,b])=>{
+ catalog=c;build=b
+ if(!allLanguages().some(l=>l.code===lang)&&catalog){lang='es';db.language='es'}
+ index()
+ await refreshPacks()
+}).catch(e=>notify(e?.message||'Не удалось проверить пакеты'))

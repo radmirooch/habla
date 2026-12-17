@@ -1,6 +1,10 @@
-const version='habla-shell-3'
-const shell=['./','voices.js','voice-worker.js','ort.wasm.min.js','ort-wasm-simd-threaded.mjs','WeSpeaker-LICENSE.txt','ORT-LICENSE.txt','roadmap.html','index.html','style.css','app.js','model.js','phrases.js','transfer.js','audio.js','engine.js','recognizer.mjs','mic.js','icon.png','manifest.webmanifest','words.json','Credits.txt','TinyASR-GPL.txt','Silero-MIT.txt']
+// Offline shell. Tools/web/site.py replaces the version and the file list.
+// A new version installs in the background and waits. The page asks the
+// user and then sends 'skipWaiting'. Pack caches and data are never touched.
+const version='habla-shell-dev'
+const shell=['./','index.html']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell))))
+self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('habla-shell-')&&key!==version)await caches.delete(key)
   await self.clients.claim()

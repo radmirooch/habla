@@ -1,13 +1,14 @@
-import {levels,normalize,importWords,id} from './model.js'
+import {levels,normalize,importWords,id,entryLanguage} from './model.js'
 
 const iso=ms=>ms?new Date(ms).toISOString().replace(/\.\d{3}Z$/,'Z'):undefined
-const signature=l=>JSON.stringify([normalize(l.source),normalize(l.correction)])
+const signature=l=>JSON.stringify([l.lang||'es',normalize(l.source),normalize(l.correction)])
 const valid=(s,n)=>typeof s==='string'&&s.length<=n&&!!normalize(s)
 const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000
 export function studyFile(db,words,grammar){
-  const file={version:1,sourceLanguage:'es',translationLanguage:'ru',entries:[]}
+  // Version 2: every entry and lesson names its language. Readers accept 1 and 2.
+  const file={version:2,translationLanguage:'ru',entries:[]}
   if(words)file.entries=db.words.map(w=>({
-    word:w.key,lemma:w.lemma||w.key,translation:w.meaning,favorite:!!w.favorite,lookups:w.hits||0,
+    language:w.lang||'es',word:w.key,lemma:w.lemma||w.key,translation:w.meaning,favorite:!!w.favorite,lookups:w.hits||0,
     practice:{knowledge:levels[w.level],scheduled:w.scheduled!==false,due:iso(w.due),
       interval:w.interval||0,attempts:w.attempts||0,last:iso(w.last)}
   }))
@@ -18,7 +19,7 @@ export function studyFile(db,words,grammar){
     for(const l of db.lessons){
       const owner=allowed.get(l.row)
       if(!owner||owner[0]!==l.chat||owner[1]!==l.source)continue
-      file.lessons.push({role:'me',source:l.source,topic:l.topic,correction:l.correction,note:l.note,
+      file.lessons.push({language:l.lang||'es',role:'me',source:l.source,topic:l.topic,correction:l.correction,note:l.note,
         questions:l.questions,due:iso(l.due),streak:l.streak||0})
     }
   }
@@ -29,11 +30,11 @@ export function studyFile(db,words,grammar){
   return json
 }
 export function previewStudy(db,file){
-  const invalid=()=>{throw Error('Проверь формат файла занятий Habla ES → RU')}
-  if(!file||file.version!==1||!Array.isArray(file.entries)||file.entries.length>20000||
+  const invalid=()=>{throw Error('Проверь формат файла занятий Habla')}
+  if(!file||![1,2].includes(file.version)||file.translationLanguage!=='ru'||(file.version===1&&file.sourceLanguage!=='es')||!Array.isArray(file.entries)||file.entries.length>20000||
      (file.lessons!==undefined&&(!Array.isArray(file.lessons)||file.lessons.length>2000)))invalid()
   for(const w of file.entries){
-    if(!valid(w?.word,120)||!valid(w.translation,600))invalid()
+    if(!valid(w?.word,120)||!valid(w.translation,600)||!entryLanguage(file,w))invalid()
     if(w.lemma!=null&&(typeof w.lemma!=='string'||w.lemma.length>200))invalid()
     if(w.lookups!=null&&!count(w.lookups))invalid()
     if(w.practice){
@@ -52,10 +53,11 @@ export function previewStudy(db,file){
         normalize(l.source)===normalize(l.correction)||typeof l.note!=='string'||l.note.length>800||
         !count(l.streak)||l.streak>4||!Array.isArray(l.questions)||![1,2].includes(l.questions.length)||
         !l.questions.every(q=>Array.isArray(q)&&q.length===2&&q.every(s=>valid(s,800)))||
-        (l.due!=null&&(typeof l.due!=='string'||!Number.isFinite(Date.parse(l.due)))))invalid()
-    if(seen.has(signature(l)))continue
-    seen.add(signature(l))
-    lessons.push({topic:l.topic,source:l.source,correction:l.correction,note:l.note,questions:l.questions,
+        (l.due!=null&&(typeof l.due!=='string'||!Number.isFinite(Date.parse(l.due))))||!entryLanguage(file,l))invalid()
+    const lang=entryLanguage(file,l)
+    if(seen.has(signature({...l,lang})))continue
+    seen.add(signature({...l,lang}))
+    lessons.push({lang,topic:l.topic,source:l.source,correction:l.correction,note:l.note,questions:l.questions,
       streak:l.streak,due:Date.parse(l.due)||0})
   }
   return {words,lessons}
@@ -64,7 +66,7 @@ export function withStudy(db,added){
   const chats=[],lessons=[]
   for(const l of added.lessons){
     const row={id:id(),text:l.source,role:'me',spoken:l.source}
-    const c={id:id(),date:Date.now(),movie:false,studyPhrase:true,rows:[row]}
+    const c={id:id(),date:Date.now(),movie:false,studyPhrase:true,lang:l.lang||'es',rows:[row]}
     chats.push(c)
     lessons.push({...l,id:id(),row:row.id,chat:c.id})
   }

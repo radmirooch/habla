@@ -2,6 +2,7 @@
 // external identity or provider key.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
+const env=require('./env.cjs')
 async function suite(){
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream']})
  try{
@@ -10,10 +11,10 @@ async function suite(){
  p.setDefaultTimeout(7500)
  const errors=[],external=[]
  p.on('pageerror',e=>errors.push(e.message))
- const origin='http://127.0.0.1:8765/'
+ const origin=env.URL
  const act=a=>p.locator('[data-a="'+a+'"]:visible').last().click()
- const db=()=>p.evaluate(()=>JSON.parse(localStorage['habla-v1']))
- const shot=name=>p.screenshot({path:'.build/qa-'+name+'.png'})
+ const db=()=>env.state(p)
+ const shot=name=>p.screenshot({path:env.shotPath('qa-'+name)})
  await ctx.route('**/*',r=>{if(r.request().url().startsWith(origin))return r.continue();external.push(r.request().url());return r.abort()})
  await p.goto(origin)
  await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
@@ -33,9 +34,12 @@ async function suite(){
  console.log('PASS · select expression in both directions and enroll for review')
  // Upgrade caches without fetching the weights again, then remove both versions.
  const upgrade=await p.evaluate(async()=>{
-   const mod=await import('./audio.js')
+   const mod=await import('./audio.js'),packs=await import('./packs.js')
+   const catalog=await packs.loadCatalog(),build=await packs.loadBuild()
+   const model=packs.catalogModel(catalog,'tinyasr-en-es-it-pt'),vad=packs.vadSpec(catalog),engine=packs.engineSpec(build)
+   // Habla 0.14 kept verified weights in a flat cache at the site root.
    const old=await caches.open('habla-es-1')
-   await old.addAll(['en-es-it-pt.tzf','silero_vad.onnx'])
+   await old.put('en-es-it-pt.tzf',await fetch(model.url));await old.put('silero_vad.onnx',await fetch(vad.url))
    const calls=[],orig=window.fetch
    window.fetch=(...args)=>{calls.push(args[0]);return orig(...args)}
    try{
@@ -48,10 +52,10 @@ async function suite(){
      t.resetClock();t.displayed(0,8000)
      if(t.starts.length!==100||t.firstText(.5)!==250||t.firstText(.95)!==295)throw Error('Timing window')
      const status=[]
-     await mod.download(msg=>status.push(msg))
-     const active=await mod.installed()
-     await mod.uninstall()
-     return {calls,progress:status.includes('Испанский · 100 %'),active,removed:!(await caches.has('habla-es-1'))&&!(await caches.has(mod.packName)),median:t.percentile(.5),p95:t.percentile(.95)}
+     await packs.download([engine,model,vad],msg=>status.push(msg))
+     const active=(await Promise.all([engine,model,vad].map(packs.installed))).every(Boolean)
+     await packs.removeAll()
+     return {calls,progress:status.includes('Движок TinyASR · 100 %'),active,removed:!(await caches.has('habla-es-1'))&&!(await caches.has(packs.PACKS))&&!(await caches.has(packs.ENGINE)),median:t.percentile(.5),p95:t.percentile(.95)}
    }finally{window.fetch=orig}
  })
  assert.deepEqual(upgrade,{calls:['engine.wasm'],progress:true,active:true,removed:true,median:'100',p95:'190'})
@@ -63,8 +67,8 @@ async function suite(){
    window.vadAttempts=0
    window.weightsRequests=0
    window.fetch=(name,init)=>{
-     if(name==='en-es-it-pt.tzf')window.weightsRequests++
-     if(name==='silero_vad.onnx'){
+     if(String(name).endsWith('en-es-it-pt.tzf'))window.weightsRequests++
+     if(String(name).endsWith('silero_vad.onnx')){
        window.vadAttempts++
        if(window.vadAttempts===1)return new Promise((_,reject)=>init.signal.addEventListener('abort',()=>reject(init.signal.reason)))
        if(window.vadAttempts===2)return Promise.resolve(new Response(new Uint8Array(2204103)))
@@ -76,7 +80,7 @@ async function suite(){
  await p.waitForFunction(()=>window.vadAttempts===1)
  await act('close')
  await p.waitForSelector('#sheet',{state:'hidden'})
- assert(!await p.evaluate(async()=>await (await import('./audio.js')).installed()))
+ assert.equal(await p.locator('[data-a=start]').count(),0)
  await act('prepare')
  await p.getByText(/Файл повреждён/).waitFor()
  await act('prepare')
@@ -90,11 +94,11 @@ async function suite(){
  console.log('PASS · cancelled, corrupt, retry, no repeat weights transfer and package deletion')
  await ctx.setOffline(true)
  await p.evaluate(async()=>{
-   const {empty}=await import('./model.js')
+   const {empty}=await import('./model.js'),storage=await import('./storage.js')
    const data=empty()
    data.chats.push({id:'long',movie:false,date:1700000000000,rows:Array.from({length:1800},(_,i)=>({id:'r'+i,role:i===1?'me':'unknown',text:i===42||i===1789?'¿Tomamos café?':'Frase número '+i+'.',spoken:i===1?'Yo ahora quiero café.':''}))})
    data.words.push({key:'café',meaning:'кофе',level:0,favorite:true,due:0,scheduled:true})
-   localStorage['habla-v1']=JSON.stringify(data)
+   await storage.save(data)
  })
  await p.reload()
  await act('latest')
@@ -138,6 +142,13 @@ async function suite(){
  const record=(await db()).lessons[0]
  assert.equal(record.streak,0)
  assert(record.due>Date.now()+500000)
+ // «С ИИ» appears only when the assistant is enabled. No request is sent here.
+ assert.equal(await p.locator('[data-a=coach]').count(),0)
+ await act('settings');await act('configure')
+ await p.locator('[data-a=aiPreset][data-v=custom]').click()
+ await p.fill('#url','https://teacher.test/v1/chat/completions');await p.fill('#model','m')
+ await act('connect')
+ await act('study')
  await p.getByText('Правила',{exact:true}).click()
  await act('coach')
  const draft=await p.inputValue('#question')
@@ -149,7 +160,7 @@ async function suite(){
  await act('history')
  await p.getByText('Yo no puede venir.',{exact:true}).click()
  p.once('dialog',d=>d.accept());await act('removeChat')
- assert(!(await p.evaluate(()=>localStorage['habla-v1'])).includes('Yo no puede venir.'))
+ assert(!JSON.stringify(await db()).includes('Yo no puede venir.'))
  assert.deepEqual(errors,[]);assert.deepEqual(external,[])
  console.log('PASS · missed answer, 10-minute retry, context-free coaching, unchanged approval, linked deletion')
  }finally{await browser.close()}

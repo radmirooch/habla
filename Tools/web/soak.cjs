@@ -21,7 +21,7 @@ async function run(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  const page=await ctx.newPage()
  page.on('pageerror',e=>console.error(e))
- await page.goto('http://127.0.0.1:8765/')
+ await page.goto(require('./env.cjs').URL)
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  await page.click('[data-a=prepare]')
  await page.waitForSelector('[data-a=start]')
@@ -47,8 +47,8 @@ async function run(){
  for(let i=0;i<count;){
    const next=Math.min(count,i===0?1:i+10)
    await page.waitForTimeout(Math.max(1,startTime+6000*next-Date.now()))
-   const s=await page.evaluate(()=>{
-     const rows=JSON.parse(localStorage['habla-v1']||'{}').chats?.[0]?.rows||[]
+   const s=await page.evaluate(async()=>{
+     const rows=(await (await import('./storage.js')).peek())?.chats?.[0]?.rows||[]
      const b=window.bench
      const visible=[...document.querySelectorAll('#feed .speech:not(.draft)')].map(e=>Array.from(e.querySelectorAll('button'),b=>b.textContent).join(' '))
      const matches=JSON.stringify(rows.slice(-60).map(x=>x.text))===JSON.stringify(visible)
@@ -63,11 +63,11 @@ async function run(){
  if(stopOffset)await page.waitForTimeout(stopOffset)
  await page.click('[data-a=stop]')
  await page.waitForSelector('[data-a=start]')
- const report=await page.evaluate(()=>({...window.bench,stored:JSON.parse(localStorage['habla-v1']).chats[0].rows.length}))
+ const report=await page.evaluate(async()=>({...window.bench,stored:(await (await import('./storage.js')).peek()).chats[0].rows.length}))
  Object.assign(report,{readyOffset,atStop,stopOffset})
  if(report.stored>atStop){
    // Only the synthetic test profile is in scope here.
-   const tail=await page.evaluate(n=>JSON.parse(localStorage['habla-v1']).chats[0].rows.slice(n).map(x=>x.text),atStop)
+   const tail=await page.evaluate(async n=>(await (await import('./storage.js')).peek()).chats[0].rows.slice(n).map(x=>x.text),atStop)
    console.log('Synthetic tail after stop',tail)
  }
  const out='.build/soak-'+count+(stopOffset?'-offset'+stopOffset:'')+'.json'

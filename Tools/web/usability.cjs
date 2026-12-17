@@ -3,9 +3,10 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
+const env=require('./env.cjs')
 async function run(){
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream']})
- const origin='http://127.0.0.1:8765'
+ const origin=env.ORIGIN
  const errors=[],outside=[]
  try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,permissions:[]})
@@ -22,8 +23,8 @@ async function run(){
    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>{window.mediaRequested++;return Promise.reject(new DOMException('Denied','NotAllowedError'))}})
  })
  const act=a=>p.locator('[data-a="'+a+'"]:visible').last().click()
- const shot=async s=>{await p.waitForTimeout(100);await p.screenshot({path:'.build/qa-'+s+'.png'})}
- const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('habla-v1')))
+ const shot=async s=>{await p.waitForTimeout(100);await p.screenshot({path:env.shotPath('qa-'+s)})}
+ const state=()=>env.state(p)
  const mode=value=>p.selectOption('#mode',{label:value})
  const close=()=>act('close')
  const find=t=>p.getByText(t,{exact:true}).first()
@@ -42,7 +43,7 @@ async function run(){
    })
    assert.deepEqual(failures,[])
  }
- await p.goto(origin+'/')
+ await p.goto(env.URL)
  await p.waitForSelector('.token small')
  await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  await act('prepare')
@@ -125,7 +126,7 @@ async function run(){
    await act('demo');await p.waitForTimeout(900);await checkBounds()
    await shot('live-'+width)
    await act('stop')
-   for(const tab of ['history','words','study','ai']){await act(tab);await checkBounds()}
+   for(const tab of ['history','words','study']){await act(tab);await checkBounds()}
  }
  assert.deepEqual(outside,[]);assert.deepEqual(errors,[])
  assert.equal(await p.evaluate(()=>window.mediaRequested),0)

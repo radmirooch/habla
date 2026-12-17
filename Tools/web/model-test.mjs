@@ -27,7 +27,7 @@ review(card,true,0);review(card,false,1)
 assert.equal(card.due,86400000)
 review(card,false,86400000)
 assert.equal(card.due,87000000)
-const dict=JSON.parse(readFileSync('Data/words.json'))
+const dict=JSON.parse(readFileSync('Data/dict/es-ru.json'))
 assert.equal(blocks('Me di cuenta de que tenías razón.',dict,new Map()).length,2)
 const tr=new Transcript(), word={text:'Hola',start:0,end:1}, next={...word,start:1,end:2}
 assert.deepEqual(tr.take([{type:'partial',open:[word],tail:[next]},{type:'commit',words:[word]}]),{lines:['Hola'],draft:'Hola'})
@@ -101,3 +101,29 @@ for(const sample of ['null','oops',...[{prompt:'___ y ___'},{answer:'_'},{prompt
   assert.throws(()=>parseLesson(sample,source),/ИИ не вернул/)
 }
 console.log('PASS · validate exercise format and single blank')
+
+{
+// Schema 2: migration from version 1 and per-language study files.
+const {migrate,SCHEMA,empty:blank}=await import('../../Web/storage.js')
+const {studyFile,previewStudy}=await import('../../Web/transfer.js')
+const v1={version:1,words:[{key:'hola',meaning:'привет',level:0,due:0}],chats:[{id:'c',date:1,movie:false,rows:[]}],lessons:[{id:'l',row:'r',chat:'c',source:'Yo no sabe.'}],mode:'Под словами',timing:false,font:21,ai:{url:'http://localhost:11434/v1/chat/completions',model:'m'}}
+const v2=migrate(v1)
+assert.equal(SCHEMA,2);assert.equal(v2.version,2);assert.equal(v2.language,'es')
+assert.equal(v2.words[0].lang,'es');assert.equal(v2.chats[0].lang,'es');assert.equal(v2.lessons[0].lang,'es')
+assert.equal(v2.ai.preset,'ollama');assert.equal(v2.ai.enabled,true)
+assert.equal(v1.words[0].lang,undefined)
+assert.throws(()=>migrate({version:0}))
+const mixed=blank()
+mixed.words.push({key:'hola',lang:'es',meaning:'привет',level:0,due:0},{key:'hola',lang:'pt',meaning:'привет',level:0,due:0},{key:'house',lang:'en',meaning:'дом',level:0,due:0})
+const file=JSON.parse(studyFile(mixed,true,false))
+assert.equal(file.version,2);assert.deepEqual(file.entries.map(e=>e.language),['es','pt','en'])
+assert.deepEqual(previewStudy(blank(),file).words.map(w=>w.lang),['es','pt','en'])
+assert.deepEqual(previewStudy(mixed,file).words,[])
+const old={version:1,sourceLanguage:'es',translationLanguage:'ru',entries:[{word:'hola',translation:'привет'}]}
+assert.equal(previewStudy(blank(),old).words[0].lang,'es')
+assert.throws(()=>previewStudy(blank(),{...file,entries:[{word:'x',translation:'y',language:'??'}]}))
+const {checkDictionary}=await import('../../Web/packs.js')
+assert.equal(checkDictionary({habla_dictionary:1,from:'fr',to:'ru',entries:{'Bonjour':['bonjour','привет']}}).entries.bonjour[1],'привет')
+for(const bad of [{},{habla_dictionary:1,from:'fr',to:'en',entries:{a:['a','b']}},{habla_dictionary:1,from:'fr',to:'ru',entries:{a:'b'}},{habla_dictionary:1,from:'FR!',to:'ru',entries:{a:['a','b']}}])assert.throws(()=>checkDictionary(bad))
+console.log('PASS · schema 1 → 2 migration, study file v2 with languages, v1 as es, custom dictionary format')
+}
