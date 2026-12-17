@@ -6,7 +6,7 @@ import SwiftUI
 enum HistoryLocation {
     // One app, one data folder. Imported packs live next to the history.
     static let folder = "Habla"
-    static let relativePath = folder + "/History.json"
+    static let relativePath = folder + "/History.v2.json"
 }
 
 struct Conversation: Identifiable, Codable {
@@ -66,7 +66,7 @@ struct Conversation: Identifiable, Codable {
 
 struct Entry: Identifiable, Codable, Equatable {
     // Unique within one language. The personal dictionary is keyed by language and id.
-    var id: String { word.lowercased() }
+    var id: String { language + ":" + word.lowercased() }
     let word, lemma, meaning: String
     var customMeaning: String? = nil
     var definition: String { customMeaning ?? meaning }
@@ -86,6 +86,7 @@ struct Archive: Codable {
     var words: [Entry] = []
     // Schema found on disk. Larger than `schema` means a newer app wrote it.
     var loadedSchema = Archive.schema
+    var lastLegacyImport: Date?
 
     static let schema = 2
     // Each step upgrades the previous schema in place. Append, never edit old steps.
@@ -96,7 +97,7 @@ struct Archive: Codable {
             for i in archive.words.indices where archive.words[i].lang == nil { archive.words[i].lang = "es" }
         }
     ]
-    enum CodingKeys: String, CodingKey { case schema, chats, words }
+    enum CodingKeys: String, CodingKey { case schema, chats, words, lastLegacyImport }
     init(chats:[Conversation] = [],words:[Entry] = []) {
         self.chats = chats
         self.words = words
@@ -106,6 +107,7 @@ struct Archive: Codable {
         let found = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
         chats = try c.decodeIfPresent([Conversation].self, forKey: .chats) ?? []
         words = try c.decodeIfPresent([Entry].self, forKey: .words) ?? []
+        lastLegacyImport = try c.decodeIfPresent(Date.self,forKey:.lastLegacyImport)
         loadedSchema = found
         var step = found
         while step < Self.schema {
@@ -115,6 +117,7 @@ struct Archive: Codable {
     }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(lastLegacyImport,forKey:.lastLegacyImport)
         try c.encode(Self.schema, forKey: .schema)
         try c.encode(chats, forKey: .chats)
         try c.encode(words, forKey: .words)
@@ -135,7 +138,22 @@ struct Archive: Codable {
     @discardableResult
     mutating func purge(before cutoff: Date, examples: Bool, keep: UUID?) -> Int {
         let old = expired(before: cutoff, keep: keep)
+        // Keep only explicitly reviewed speech and its schedule, never the raw caption.
+        let expiredIDs = Set(old)
+        var exercises = [Conversation]()
+        for chat in chats where expiredIDs.contains(chat.id) {
+            for index in chat.reviews?.keys.sorted() ?? [] {
+                guard let item = chat.review(index), item.speaker == .me,
+                      let text = item.spoken, let lesson = item.lesson else { continue }
+                var phrase = Conversation(studyPhrase:text,lang:chat.language)
+                phrase.mark(0,speaker:.me,spoken:text,lesson:lesson)
+                phrase.reviews?[0]?.completed = item.completed
+                phrase.reviews?[0]?.due = item.due
+                exercises.append(phrase)
+            }
+        }
         for id in old { remove(id, examples: examples) }
+        chats += exercises
         return old.count
     }
     mutating func recordLookup(_ entries: [Entry]) {
@@ -187,7 +205,7 @@ enum HistoryStore {
         var result = Loaded(archive: try JSONDecoder().decode(Archive.self, from: data))
         if schema < Archive.schema {
             let backup = backupURL(file, schema: schema)
-            if !FileManager.default.fileExists(atPath: backup.path) {
+            if (try? Data(contentsOf:backup)) != data {
                 try data.write(to: backup, options: .atomic)
                 try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backup.path)
             }
@@ -414,14 +432,17 @@ final class Capture: SoundInput {
     static func localeKey(_ language:String) -> String { language == "es" ? "locale" : "locale." + language }
     nonisolated static var defaultHistory: URL? {
         #if TEST_VOICE
-        return FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+"/History.json")
+        return FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+"/History.v2.json")
         #else
         return FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent(HistoryLocation.relativePath)
         #endif
     }
     // history nil keeps everything in memory, for previews and tests.
     init(history: URL? = Session.defaultHistory, resources: URL = Bundle.main.resourceURL!) {
-        file = history ?? FileManager.default.temporaryDirectory.appendingPathComponent("habla-" + UUID().uuidString + "/History.json")
+        let destination = history.map { url in
+            url.lastPathComponent == "History.json" ? url.deletingLastPathComponent().appendingPathComponent("History.v2.json") : url
+        }
+        file = destination ?? FileManager.default.temporaryDirectory.appendingPathComponent("habla-" + UUID().uuidString + "/History.v2.json")
         persist = history != nil
         directory = resources
         catalog = PackCatalog(resources:resources)
@@ -432,17 +453,30 @@ final class Capture: SoundInput {
                 var values = URLResourceValues()
                 values.isExcludedFromBackup = true
                 try folder.setResourceValues(values)
-                let loaded = try HistoryStore.load(file)
+                let legacy = folder.appendingPathComponent("History.json")
+                let migrating = !FileManager.default.fileExists(atPath:file.path) && FileManager.default.fileExists(atPath:legacy.path)
+                let started = Date()
+                let loaded = try HistoryStore.load(migrating ? legacy : file)
                 archive = loaded.archive
                 if loaded.readOnly {
                     writable = false
                     readOnly = true
                     message = HistoryStore.Failure.newer.errorDescription
-                } else if loaded.migrated {
-                    save()
+                } else if migrating || loaded.migrated {
+                    archive.lastLegacyImport = migrating ? started : nil
+                    try HistoryStore.write(archive,to:file)
+                    _ = try HistoryStore.load(file)
+                }
+                // The original remains available for rollback. Retire the temporary
+                // backup only after successfully reading the new working file.
+                let backup = HistoryStore.backupURL(file,schema:1)
+                if writable && FileManager.default.fileExists(atPath:file.path) && FileManager.default.fileExists(atPath:backup.path) {
+                    do { try FileManager.default.removeItem(at:backup) }
+                    catch { message = "Не удалось удалить резервную копию v1. " + error.localizedDescription }
                 }
             } catch {
                 writable = false
+                readOnly = true
                 message = "Не удалось открыть историю. Запись на диск отключена. " + error.localizedDescription
             }
             catalog = PackCatalog(resources:resources,userRoot:dataFolder,user:UserPacks.load(dataFolder))
@@ -453,21 +487,123 @@ final class Capture: SoundInput {
         locale = UserDefaults.standard.string(forKey:Self.localeKey(language)) ?? locale
         loadDictionary()
         if writable && applyRetention(on:Date()) > 0 { save() }
+        if writable, message == nil, legacySources.contains(where:legacyChanged) {
+            message = "Старая история Habla изменилась. В настройках можно повторить импорт."
+        }
         #if VOICE_ENGINE
         loadOwner()
         #endif
     }
-    private func rebuildGlossary() { glossary = Glossary(dictionary,archive.words(in:language)) }
+    var legacySources: [URL] {
+        guard persist else { return [] }
+        let parent = dataFolder.deletingLastPathComponent()
+        let folders = ["Habla Voices","Habla Preview"].map { parent.appendingPathComponent($0) }
+        let candidates = folders.flatMap { folder in
+            ["History.json","History.v2.json"].map { folder.appendingPathComponent($0) }
+        }
+        return ([dataFolder.appendingPathComponent("History.json")] + candidates).filter {
+            $0.path != file.path && FileManager.default.fileExists(atPath:$0.path)
+        }
+    }
+    func legacyChanged(_ url:URL) -> Bool {
+        guard url.deletingLastPathComponent().path == dataFolder.path,
+              let modified = try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate else { return false }
+        return modified > (archive.lastLegacyImport ?? .distantPast)
+    }
+    func importHistory(_ url:URL) {
+        guard writable, phase == .idle, legacySources.contains(where:{ $0.path == url.path }) else { return }
+        do {
+            let started = Date()
+            let incoming = try JSONDecoder().decode(Archive.self,from:Data(contentsOf:url))
+            guard incoming.loadedSchema <= Archive.schema else { throw HistoryStore.Failure.newer }
+            var next = archive
+            var remap = [UUID:UUID]()
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            for var chat in incoming.chats {
+                if let old = next.chats.first(where:{ $0.id == chat.id }) {
+                    let bytes = try encoder.encode(chat)
+                    if try encoder.encode(old) == bytes { continue }
+                    let original = chat.id
+                    // A repeat import must recognise an earlier remapped copy.
+                    let duplicate = try next.chats.first { candidate in
+                        guard candidate.date == chat.date, candidate.lines == chat.lines else { return false }
+                        var comparable = candidate
+                        comparable.id = original
+                        return try encoder.encode(comparable) == bytes
+                    }
+                    chat.id = duplicate?.id ?? UUID()
+                    remap[original] = chat.id
+                    if duplicate != nil { continue }
+                }
+                next.chats.append(chat)
+            }
+            next.chats.sort { $0.date > $1.date }
+            var conflicts = 0
+            for var word in incoming.words {
+                if let source = word.source, let replacement = remap[source] { word.source = replacement }
+                if let i = next.words.firstIndex(where:{ $0.same(word) }) {
+                    if next.words[i] != word { conflicts += 1 }
+                    next.words[i].favorite = next.words[i].favorite || word.favorite
+                    next.words[i].hits = max(next.words[i].hits,word.hits)
+                    if next.words[i].example.isEmpty {
+                        next.words[i].example = word.example
+                        next.words[i].source = word.source
+                    }
+                    if next.words[i].study == nil { next.words[i].study = word.study }
+                    if next.words[i].customMeaning == nil { next.words[i].customMeaning = word.customMeaning }
+                } else { next.words.append(word) }
+            }
+            if url.deletingLastPathComponent().path == dataFolder.path { next.lastLegacyImport = started }
+            if retention != .session, let limit = retention.cutoff(Date()) {
+                next.purge(before:limit,examples:retentionExamples,keep:nil)
+            }
+            try HistoryStore.write(next,to:file)
+            archive = next
+            message = "История импортирована. Исходный файл сохранён. Слов с различиями: \(conflicts). При конфликте оставлены текущие значения и прогресс."
+        } catch { message = "Не удалось импортировать историю. " + error.localizedDescription }
+    }
+    private var otherGlossary: (String,Glossary)?
+    func glossary(for code:String) -> Glossary {
+        if code == language { return glossary }
+        if let cached = otherGlossary, cached.0 == code { return cached.1 }
+        let result = Glossary(catalog.lexicon(code),archive.words(in:code))
+        otherGlossary = (code,result)
+        return result
+    }
+    func lookup(_ line:String,at index:Int,source:UUID?,code:String? = nil) -> [Entry] {
+        let lang = code ?? archive.chats.first(where:{ $0.id == source })?.language ?? language
+        let words = glossary(for:lang).dictionary ?? Lexicon(items:[:],from:lang)
+        return words.lookup(line,at:index,source:source)
+    }
+    func chooseModel(_ file:String) {
+        guard phase == .idle else { return }
+        var user = catalog.user
+        if user.preferredModels == nil { user.preferredModels = [:] }
+        user.preferredModels?[language] = file.isEmpty ? nil : file
+        do { try user.save(dataFolder); reloadPacks() }
+        catch { message = error.localizedDescription }
+    }
+    private func rebuildGlossary() {
+        glossary = Glossary(dictionary,archive.words(in:language))
+        if let (code,previous) = otherGlossary {
+            otherGlossary = (code,Glossary(previous.dictionary,archive.words(in:code)))
+        }
+    }
     private func loadDictionary() {
-        dictionary = pack.dictionary.flatMap { try? Lexicon(url:$0,from:language,to:catalog.manifest.target) }
+        otherGlossary = nil
+        dictionary = catalog.lexicon(language)
         rebuildGlossary()
     }
     func select(language code:String) {
         guard phase == .idle, code != language, catalog.pack(code) != nil else { return }
+        current = nil
         language = code
         UserDefaults.standard.set(code,forKey:"language")
         locale = UserDefaults.standard.string(forKey:Self.localeKey(code)) ?? ""
         locales = []
+        checked = false
+        installed = []
         loadDictionary()
         Task { await refresh() }
     }
@@ -517,7 +653,15 @@ final class Capture: SoundInput {
     // Called when the app quits. Lines are already in the archive.
     func close() {
         end()
-        if retention == .session { applyRetention(on:Date()) }
+        if retention == .session {
+            token = UUID()
+            phase = .idle
+            clearDraft?.cancel()
+            transcript = Transcript()
+            cleanEmpty()
+            current = nil
+            applyRetention(on:Date())
+        }
         save()
     }
     func save() {
@@ -532,26 +676,35 @@ final class Capture: SoundInput {
     func saveSoon() {
         guard writable, pendingSave == nil else { return }
         pendingSave = Task { [weak self] in
-            do { try await Task.sleep(for:.seconds(2)) } catch { return }
+            do { try await Task.sleep(for:.seconds(1)) } catch { return }
             guard let self, !Task.isCancelled else { return }
             self.pendingSave = nil
             self.save()
         }
     }
+    private var refreshID = UUID()
     func refresh() async {
+        let id = UUID()
+        refreshID = id
+        let code = language
         guard SpeechTranscriber.isAvailable else { checked = true; return }
         let wanted = pack.appleLocales.map { $0.replacingOccurrences(of:"-",with:"_") }
         let supported = await SpeechTranscriber.supportedLocales.map(\.identifier)
-        let code = language
+        guard id == refreshID, code == language else { return }
         var found = supported.filter { wanted.contains($0.replacingOccurrences(of:"-",with:"_")) }
         if found.isEmpty { found = supported.filter { $0 == code || $0.hasPrefix(code + "_") || $0.hasPrefix(code + "-") } }
-        guard code == language else { return }
         locales = found.sorted()
-        if !locales.contains(locale), let first = locales.first { locale = first }
-        installed = Set(await SpeechTranscriber.installedLocales.map(\.identifier))
+        let normalized = locale.replacingOccurrences(of:"-",with:"_")
+        locale = locales.first { $0.replacingOccurrences(of:"-",with:"_") == normalized } ?? locales.first ?? ""
+        let selected = locale
+        let available = await SpeechTranscriber.installedLocales.map { $0.identifier.replacingOccurrences(of:"-",with:"_") }
+        guard id == refreshID, code == language, locale == selected else { return }
+        installed = Set(locales.filter { available.contains($0.replacingOccurrences(of:"-",with:"_")) })
         if !locale.isEmpty {
             let t = SpeechTranscriber(locale: Locale(identifier:locale),preset:.timeIndexedProgressiveTranscription)
-            if await AssetInventory.status(forModules:[t]) == .installed { installed.insert(locale) }
+            let status = await AssetInventory.status(forModules:[t])
+            guard id == refreshID, code == language, locale == selected else { return }
+            if status == .installed { installed.insert(locale) }
         }
         checked = true
     }
@@ -620,6 +773,7 @@ final class Capture: SoundInput {
             message = error.localizedDescription
             pauseAfter = false
         }
+        guard token == id else { return }
         capture?.stop()
         capture = nil
         clearDraft?.cancel()

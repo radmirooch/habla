@@ -20,15 +20,36 @@ enum StorageChecks {
         precondition(loaded.archive.chats[0].lang == "es" && loaded.archive.words[0].lang == "es")
         let backup = HistoryStore.backupURL(v1,schema:1)
         do { let ok = try Data(contentsOf:backup) == legacy; precondition(ok) }
+        try Data("stale".utf8).write(to:backup)
+        _ = try HistoryStore.load(v1)
+        let refreshed = try Data(contentsOf:backup)
+        precondition(refreshed == legacy)
         let session = Session(history:v1,resources:data)
+        let working = v1dir.appendingPathComponent("History.v2.json")
         precondition(!session.readOnly && session.archive.chats.count == 1)
-        let rewritten = try JSONSerialization.jsonObject(with:Data(contentsOf:v1)) as! [String:Any]
+        let rewritten = try JSONSerialization.jsonObject(with:Data(contentsOf:working)) as! [String:Any]
         precondition(rewritten["schema"] as? Int == 2)
         precondition(((rewritten["words"] as! [[String:Any]])[0])["lang"] as? String == "es")
-        do { let ok = try Data(contentsOf:backup) == legacy; precondition(ok) }
-        // A second launch does not migrate or touch the backup again.
-        do { let again = try HistoryStore.load(v1); precondition(!again.migrated) }
-        print("PASS · history v1 → v2, lang es, backup kept")
+        let unchanged = try Data(contentsOf:v1)
+        precondition(unchanged == legacy && !fm.fileExists(atPath:backup.path))
+        try Data(#"{"words":[],"chats":[]}"#.utf8).write(to:v1)
+        let again = Session(history:v1,resources:data)
+        precondition(again.archive.chats.count == 1)
+        let preview = root.appendingPathComponent("Habla Preview")
+        try fm.createDirectory(at:preview,withIntermediateDirectories:true)
+        let source = preview.appendingPathComponent("History.json")
+        let separate = Archive(chats:[Conversation(backend:.tiny,locale:"en",lines:["Hello"],lang:"en")])
+        try HistoryStore.write(separate,to:source)
+        again.importHistory(source)
+        again.importHistory(source)
+        precondition(again.archive.chats.count == 2 && fm.fileExists(atPath:source.path))
+        var revision = separate
+        revision.chats[0].append("More")
+        try HistoryStore.write(revision,to:source)
+        again.importHistory(source)
+        again.importHistory(source)
+        precondition(again.archive.chats.count == 3)
+        print("PASS · separate v2 file, refreshed backup, rollback and preview import")
 
         // A newer schema opens read only and is never overwritten.
         let v9dir = root.appendingPathComponent("v99")
@@ -71,10 +92,23 @@ enum StorageChecks {
         mixed.record(Entry(word:"no",lemma:"no",meaning:"нет (англ.)",example:"",source:nil,lang:"en"),star:false)
         mixed.record(Entry(word:"No",lemma:"no",meaning:"нет",example:"",source:nil,lang:"es"),star:false)
         precondition(mixed.words.count == 2 && mixed.words(in:"es")[0].hits == 2 && mixed.words(in:"en").count == 1)
+        precondition(Set(mixed.words.map(\.id)).count == 2)
         let memory = Session(history:nil,resources:data)
+        let previousRetention = memory.retention
+        memory.retention = .session
+        memory.archive.chats = [fresh]
+        memory.current = fresh.id
+        memory.phase = .live
+        memory.close()
+        precondition(memory.archive.chats.isEmpty && memory.current == nil)
+        memory.retention = previousRetention
         memory.archive = mixed
         memory.select(language:"en")
         precondition(memory.language == "en" && memory.dictionary?.from == "en" && memory.glossary.saved["no"]?.meaning == "нет (англ.)")
+        let spanish = memory.lookup("no",at:0,source:nil,code:"es")
+        precondition(spanish.last?.language == "es")
+        let unknown = memory.lookup("bonjour",at:0,source:nil,code:"zz")
+        precondition(unknown.last?.language == "zz" && unknown.last?.meaning == "")
         memory.select(language:"es")
         precondition(memory.dictionary?.from == "es" && memory.glossary.saved["no"]?.meaning == "нет")
         print("PASS · manifest languages, en dictionary, model languages, words keyed by language")
@@ -89,14 +123,33 @@ enum StorageChecks {
         precondition((try? PackImport.dictionary(bad,root:userRoot,packs:UserPacks())) == nil)
         precondition((try? Lexicon.parse(Data(#"{"a":["a","б"]}"#.utf8))) == nil)
         precondition(!fm.fileExists(atPath:userRoot.appendingPathComponent("Packs.json").path))
+        let extended = try Lexicon.parse(Data(#"{"habla_dictionary":1,"from":"fr","to":"ru","entries":{"Bon  JOUR":["jour","день",1]}}"#.utf8))
+        precondition(extended.items["bon jour"] == ["jour","день"])
+        precondition(PackImport.modelLimit == 300_000_000)
         let packs = try PackImport.dictionary(good,root:userRoot,packs:UserPacks())
         let withFrench = PackCatalog(resources:data,userRoot:userRoot,user:UserPacks.load(userRoot))
         let french = withFrench.pack("fr")!
         precondition(french.customDictionary && french.model == nil && french.features.isEmpty)
         do { let ok = try Lexicon(url:french.dictionary!,from:"fr").lookup("La maison",at:1,source:nil).last?.meaning == "дом"; precondition(ok) }
+        let installedFile = french.dictionary!
+        let aside = root.appendingPathComponent("aside.json")
+        try fm.moveItem(at:installedFile,to:aside)
+        precondition((try? PackImport.remove(dictionary:packs.dictionaries[0].file,root:userRoot,packs:packs)) == nil)
+        try fm.moveItem(at:aside,to:installedFile)
+        precondition(UserPacks.load(userRoot) == packs)
         let removed = try PackImport.remove(dictionary:packs.dictionaries[0].file,root:userRoot,packs:packs)
         precondition(removed.dictionaries.isEmpty && PackCatalog(resources:data,userRoot:userRoot,user:UserPacks.load(userRoot)).pack("fr") == nil)
-        print("PASS · user dictionary import, validation and removal")
+        let override = root.appendingPathComponent("en.json")
+        try Data(#"{"habla_dictionary":1,"from":"en","to":"ru","entries":{"house":["house","мой перевод"]}}"#.utf8).write(to:override)
+        var custom = try PackImport.dictionary(override,root:userRoot,packs:removed)
+        custom.models = [.init(file:"custom.tzf",name:"Custom",languages:["en"],bytes:1)]
+        let combined = PackCatalog(resources:data,userRoot:userRoot,user:custom)
+        let merged = combined.lexicon("en")!
+        precondition(merged.items.count >= english.items.count && merged.items["house"]?.last == "мой перевод")
+        precondition(combined.pack("en")?.customModel == false)
+        custom.preferredModels = ["en":"custom.tzf"]
+        precondition(PackCatalog(resources:data,userRoot:userRoot,user:custom).pack("en")?.customModel == true)
+        print("PASS · user dictionary import, validation, merge, removal and model selection")
 
         // Study transfer: version 1 is Spanish, version 2 keeps the language per record.
         let v1file = Data(#"{"version":1,"sourceLanguage":"es","translationLanguage":"ru","entries":[{"word":"casa","lemma":"casa","translation":"дом","favorite":false,"lookups":1,"practice":{"knowledge":"Новое","scheduled":true,"interval":0,"attempts":0}}]}"#.utf8)

@@ -34,7 +34,7 @@ struct GrammarLesson: Codable, Equatable {
 
     // Narrow suggestions, never automatic diagnoses. Only the owner can
     // confirm the transcript, the speaker and the intended reading.
-    static func suggest(_ spoken:String) -> Self? {
+    static func suggest(_ spoken:String, regional:Bool = true) -> Self? {
         let words = spoken.split(whereSeparator:\.isWhitespace).map(String.init)
         let keys = words.map { $0.lowercased().trimmingCharacters(in:.punctuationCharacters) }
         guard keys.count >= 2, !spoken.contains(where:{ ",;:«»\"".contains($0) }) else { return nil }
@@ -76,12 +76,12 @@ struct GrammarLesson: Codable, Equatable {
         case "tiene","tienes","tenés","tienen","tener","tengo","tenemos":
             let right = plural ? "tenemos" : "tengo"
             guard right != form else { return nil }
-            return lesson("Tener · настоящее время",right,"С \(pronoun) глагол tener принимает форму \(right). Сравни yo tengo, vos tenés, nosotros tenemos.",
+            return lesson("Tener · настоящее время",right,"С \(pronoun) глагол tener принимает форму \(right). " + (regional ? "Сравни yo tengo, vos tenés, nosotros tenemos." : "Сравни yo tengo и nosotros tenemos."),
                           "Ella ___ poco tiempo. (tener)","tiene")
         case "es","soy","eres","sos","son","ser","somos":
             let right = plural ? "somos" : "soy"
             guard right != form else { return nil }
-            return lesson("Ser · настоящее время",right,"Для представления используй yo soy или nosotros somos. Форма vos sos тоже правильная.",
+            return lesson("Ser · настоящее время",right,"Для представления используй yo soy или nosotros somos." + (regional ? " Форма vos sos тоже правильная." : ""),
                           "Ellas ___ de Chile. (ser)","son")
         case "está","estoy","estás","están","estar","estamos":
             let right = plural ? "estamos" : "estoy"

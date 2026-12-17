@@ -37,6 +37,7 @@ final class Tiny {
         guard let modelURL = model ?? catalog.pack(language)?.model, let vadURL = catalog.vad else {
             throw Problem("Нет модели распознавания для языка " + language.uppercased())
         }
+        try PackImport.checkSize(modelURL)
         let asr = try Data(contentsOf: modelURL, options: .mappedIfSafe)
         let vad = try Data(contentsOf: vadURL, options: .mappedIfSafe)
         var error = [CChar](repeating: 0, count: 512)

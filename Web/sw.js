@@ -1,9 +1,27 @@
 // Offline shell. Tools/web/site.py replaces the version and the file list.
 // A new version installs in the background and waits. The page asks the
-// user and then sends 'skipWaiting'. Pack caches and data are never touched.
+// user and then sends 'skipWaiting'. Keep the old engine usable by old tabs.
 const version='habla-shell-dev'
 const shell=['./','index.html']
-self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell))))
+async function install(){
+ const cache=await caches.open(version)
+ await cache.addAll(shell)
+ if(!self.registration.active)return
+ // An update cannot become waiting (or auto-activate on last-tab close)
+ // until its exact WASM is available. The initial install remains on demand.
+ const {engine}=await (await cache.match('build.json')).json()
+ const engines=await caches.open('habla-engine-'+engine.sha256)
+ const header='X-Habla-Sha256'
+ if((await engines.match(engine.file))?.headers.get(header)===engine.sha256)return
+ const response=await fetch(engine.file,{cache:'no-store',credentials:'omit'})
+ if(!response.ok)throw Error('Engine unavailable')
+ const bytes=await response.arrayBuffer()
+ const hash=await crypto.subtle.digest('SHA-256',bytes)
+ const hex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+ if(bytes.byteLength!==engine.bytes||hex!==engine.sha256||!WebAssembly.validate(bytes))throw Error('Invalid engine')
+ await engines.put(engine.file,new Response(bytes,{headers:{[header]:hex,'Content-Type':'application/wasm'}}))
+}
+self.addEventListener('install',e=>e.waitUntil(install()))
 self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('habla-shell-')&&key!==version)await caches.delete(key)

@@ -23,7 +23,7 @@ export function configure(preset,url,model){
  if(!presets[preset])throw Error('Выбери поставщика')
  if(!model)throw Error('Укажи модель')
  if(model.length>200)throw Error('Имя модели слишком длинное')
- return {enabled:true,provider:'openai-compatible',preset,url:endpoint(url||presets[preset].url),model,acknowledged:''}
+ return {enabled:true,provider:'openai-compatible',preset,url:endpoint(url||presets[preset].url),model,chatRecipient:''}
 }
 // The teacher prompt has one source: prompts/teacher.txt with {language}.
 // Spanish adds prompts/teacher-es.txt. A built-in line is the offline fallback.

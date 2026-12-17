@@ -34,18 +34,18 @@ struct TranslationCard: View {
     var body: some View {
         VStack(alignment:.leading,spacing:10) {
             HStack {
-                Text(session.pack.short + "   →   RU").font(.caption.bold()).foregroundStyle(accentInk)
+                Text((selection.entries.first?.language.uppercased() ?? session.pack.short) + "   →   RU").font(.caption.bold()).foregroundStyle(accentInk)
                 Spacer()
                 Button(action:close) { Image(systemName:"xmark.circle.fill").font(.title2) }.buttonStyle(.plain).accessibilityLabel("Закрыть")
             }
             ForEach(selection.entries) { e in
-                let selected = session.glossary.saved[e.id] ?? e
+                let selected = session.glossary(for:e.language).byID[e.id] ?? e
                 let starred = selected.favorite
                 HStack {
                     VStack(alignment:.leading,spacing:4) {
                         Text(e.word).font(.title3.bold())
-                        if e.lemma.lowercased() != e.id { Text(e.lemma).foregroundStyle(.secondary) }
-                        Text(selected.definition.isEmpty ? "Нет в словаре" : selected.definition).font(.body)
+                        if e.lemma.lowercased() != e.word.lowercased() { Text(e.lemma).foregroundStyle(.secondary) }
+                        Text(selected.definition.isEmpty ? (session.glossary(for:e.language).dictionary == nil ? "Словаря для этого языка нет" : "Нет в словаре") : selected.definition).font(.body)
                     }
                     Spacer()
                     Button {
@@ -88,7 +88,8 @@ struct Feed: View {
     @State private var scrollTicket = 0
     var preview: String { session.finalOnly ? "" : sampleDraft ?? (live ? session.transcript.preview : "") }
     func open(_ line: String, _ index: Int) {
-        guard let entries = session.dictionary?.lookup(line,at:index,source:sampleDraft == nil ? chat?.id : nil), !entries.isEmpty else { return }
+        let entries = session.lookup(line,at:index,source:sampleDraft == nil ? chat?.id : nil,code:chat?.language)
+        guard !entries.isEmpty else { return }
         follow = false
         selection = Selection(entries:Array(entries.reversed()))
         session.archive.recordLookup(entries)
@@ -106,7 +107,7 @@ struct Feed: View {
                             let active = sampleDraft == nil && live && session.voiceQueue != nil
                             let role = chat?.review(row.id)?.speaker
                             let tag:Int? = role == .me ? 0 : role == .other ? 6 : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
-                            let bubble=Bubble(line:row.text,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0) }
+                            let bubble=Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0) }
                             if let tag {
                                 VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble){ choice in
                                     guard let index=session.archive.chats.firstIndex(where:{$0.id==chat?.id}),chat?.review(row.id)==nil else{return}
@@ -115,7 +116,7 @@ struct Feed: View {
                                 }
                             }else{bubble}
                             #else
-                            Bubble(line:row.text,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0) }
+                            Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0) }
                             #endif
                         }
                         if lines.isEmpty && preview.isEmpty {
@@ -276,7 +277,7 @@ struct Live: View {
                     Button {
                         if s.ready { Task { await s.begin() } } else { options = true }
                     } label: {
-                        Label(!s.ready ? "Настроить Apple" : s.phase == .paused ? "Продолжить":"Начать разговор",systemImage:s.ready ? "mic.fill":"arrow.down.circle").frame(maxWidth:.infinity)
+                        Label(!s.ready ? (s.backend == .tiny ? "Добавить модель TinyASR" : "Настроить Apple") : s.phase == .paused ? "Продолжить":"Начать разговор",systemImage:s.ready ? "mic.fill":"arrow.down.circle").frame(maxWidth:.infinity)
                     }.buttonStyle(.borderedProminent).tint(Color(red:0.14,green:0.42,blue:0.72))
                 } else if s.phase == .live {
                     Button { s.end(pause:true) } label: { Label("Пауза",systemImage:"pause.fill").frame(maxWidth:.infinity) }.buttonStyle(.bordered)

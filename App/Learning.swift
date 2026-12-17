@@ -79,12 +79,14 @@ private extension String {
 
 struct Glossary {
     let index:WordIndex
+    let byID: [String:Entry]
     var saved: [String:Entry]
     let dictionary: Lexicon?
     init(_ dictionary: Lexicon?, _ entries: [Entry]) {
         index = WordIndex(entries)
         self.dictionary = dictionary
-        saved = Dictionary(entries.map { ($0.id,$0) }, uniquingKeysWith:{ a,_ in a })
+        byID = Dictionary(entries.map { ($0.id,$0) },uniquingKeysWith:{ a,_ in a })
+        saved = Dictionary(entries.map { ($0.word.lowercased(),$0) }, uniquingKeysWith:{ a,_ in a })
     }
     // Preserve the source indices even when several words share one gloss.
     func blocks(_ line: String, adaptive: Bool, savedOnly:Bool = false, single:Bool = false) -> [Gloss] {
@@ -533,8 +535,8 @@ enum VocabularyFormat:String,CaseIterable {
     var suffix:String { self == .json ? "json" : "md" }
 }
 
-struct VocabularyExport:Encodable {
-    let version = 1
+struct VocabularyExport {
+    private let selectedWords:[Entry]
     let sourceLanguage:String
     let translationLanguage = "ru"
     struct Word:Encodable {
@@ -548,7 +550,8 @@ struct VocabularyExport:Encodable {
 
     init(_ words:[Entry],selected:Set<String>,includeExamples:Bool = false) {
         sourceLanguage = words.first?.language ?? "es"
-        entries = words.filter { selected.contains($0.id) }.map {
+        selectedWords = words.filter { selected.contains($0.id) }
+        entries = selectedWords.map {
             Word(word:$0.word,lemma:$0.lemma,translation:$0.definition,
                  example:includeExamples && !$0.example.isEmpty ? $0.example : nil,
                  favorite:$0.favorite,lookups:$0.hits,practice:$0.progress)
@@ -556,10 +559,9 @@ struct VocabularyExport:Encodable {
     }
     func data(_ format:VocabularyFormat) throws -> Data {
         if format == .json {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted,.sortedKeys]
-            encoder.dateEncodingStrategy = .iso8601
-            return try encoder.encode(self)
+            let transfer = StudyTransfer.export(Archive(words:selectedWords),words:true,grammar:false)
+            guard transfer.entries.count == selectedWords.count else { throw StudyTransfer.Invalid.data }
+            return try transfer.data()
         }
         func escaped(_ text:String) -> String {
             let plain = text.split(whereSeparator: \.isNewline).joined(separator:" ")

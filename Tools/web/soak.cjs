@@ -13,7 +13,9 @@ wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8)
 wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22)
 wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34)
 wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);input.copy(wav,44,start,start+length)
-const file=path.resolve('.build/synthetic-cycle.wav')
+const dir=process.env.HABLA_OUT||'.build'
+fs.mkdirSync(dir,{recursive:true})
+const file=path.resolve(dir,'synthetic-cycle.wav')
 fs.writeFileSync(file,wav)
 async function run(){
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+file]})
@@ -70,7 +72,7 @@ async function run(){
    const tail=await page.evaluate(async n=>(await (await import('./storage.js')).peek()).chats[0].rows.slice(n).map(x=>x.text),atStop)
    console.log('Synthetic tail after stop',tail)
  }
- const out='.build/soak-'+count+(stopOffset?'-offset'+stopOffset:'')+'.json'
+ const out=path.join(dir,'soak-'+count+(stopOffset?'-offset'+stopOffset:'')+'.json')
  fs.writeFileSync(out,JSON.stringify(report))
  await page.locator('[data-a=settings]:visible').click()
  await page.getByText('Скорость обработки').click()

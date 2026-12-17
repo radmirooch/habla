@@ -3,8 +3,10 @@ import Speech
 import Foundation
 @main enum VoiceCheck {
     @MainActor static func main() async throws {
-        let s=Session()
-        precondition(s.historyURL.path.hasPrefix(FileManager.default.temporaryDirectory.path))
+        let out = URL(fileURLWithPath:ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r")
+        let folder = out.appendingPathComponent("voice-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:folder) }
+        let s=Session(history:folder.appendingPathComponent("History.v2.json"))
         let model=try VoiceEncoder(s.modelURL)
         func sample(_ i:Int)throws->[Float]{
             let f=try AVAudioFile(forReading:URL(fileURLWithPath:".build/reading/\(i).wav"))
@@ -12,7 +14,7 @@ import Foundation
             try f.read(into:b)
             let x=try Converter(AVAudioFormat(standardFormatWithSampleRate:16000,channels:1)!).convert(b)
             let a=Array(UnsafeBufferPointer(start:x.floatChannelData![0],count:Int(x.frameLength)))
-            try a.withUnsafeBytes{try Data($0).write(to:URL(fileURLWithPath:".build/voices/\(i).pcm"))}
+            try a.withUnsafeBytes{try Data($0).write(to:out.appendingPathComponent("\(i).pcm"))}
             return a
         }
         let vectors=try (0..<14).map{try model.encode(sample($0))!}
@@ -74,7 +76,7 @@ import Foundation
         let chat=Conversation(backend:.tiny,locale:"es")
         s.current=chat.id;s.backend = .tiny;s.archive.chats=[chat];s.startVoices()
         let input=Audio.makeStream()
-        let f=try AVAudioFile(forReading:URL(fileURLWithPath:".build/voices/three.wav"))
+        let f=try AVAudioFile(forReading:out.appendingPathComponent("mix/.build/voices/three.wav"))
         while f.framePosition<f.length{
             let b=AVAudioPCMBuffer(pcmFormat:f.processingFormat,frameCapacity:640)!
             try f.read(into:b)

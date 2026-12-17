@@ -1,4 +1,4 @@
-import {levels,normalize,importWords,id,entryLanguage} from './model.js'
+import {languageCode,levels,normalize,importWords,id,entryLanguage} from './model.js'
 
 const iso=ms=>ms?new Date(ms).toISOString().replace(/\.\d{3}Z$/,'Z'):undefined
 const signature=l=>JSON.stringify([l.lang||'es',normalize(l.source),normalize(l.correction)])
@@ -7,6 +7,10 @@ const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000
 export function studyFile(db,words,grammar){
   // Version 2: every entry and lesson names its language. Readers accept 1 and 2.
   const file={version:2,translationLanguage:'ru',entries:[]}
+  if(words){
+    const long=db.words.find(w=>w.meaning.length>600)
+    if(long)throw Error('Сократи перевод «'+long.key+'» до 600 символов для переноса занятий.')
+  }
   if(words)file.entries=db.words.map(w=>({
     language:w.lang||'es',word:w.key,lemma:w.lemma||w.key,translation:w.meaning,favorite:!!w.favorite,lookups:w.hits||0,
     practice:{knowledge:levels[w.level],scheduled:w.scheduled!==false,due:iso(w.due),
@@ -18,7 +22,7 @@ export function studyFile(db,words,grammar){
     file.lessons=[]
     for(const l of db.lessons){
       const owner=allowed.get(l.row)
-      if(!owner||owner[0]!==l.chat||owner[1]!==l.source)continue
+      if(l.chat==null&&l.row==null?l.confirmed!==true:!owner||owner[0]!==l.chat||owner[1]!==l.source)continue
       file.lessons.push({language:l.lang||'es',role:'me',source:l.source,topic:l.topic,correction:l.correction,note:l.note,
         questions:l.questions,due:iso(l.due),streak:l.streak||0})
     }
@@ -31,8 +35,9 @@ export function studyFile(db,words,grammar){
 }
 export function previewStudy(db,file){
   const invalid=()=>{throw Error('Проверь формат файла занятий Habla')}
-  if(!file||![1,2].includes(file.version)||file.translationLanguage!=='ru'||(file.version===1&&file.sourceLanguage!=='es')||!Array.isArray(file.entries)||file.entries.length>20000||
+  if(!file||![1,2].includes(file.version)||file.translationLanguage!=='ru'||(file.version===1&&(file.sourceLanguage??'es')!=='es')||!Array.isArray(file.entries)||file.entries.length>20000||
      (file.lessons!==undefined&&(!Array.isArray(file.lessons)||file.lessons.length>2000)))invalid()
+  if(file.sourceLanguage!=null&&(typeof file.sourceLanguage!=='string'||!languageCode.test(file.sourceLanguage)))invalid()
   for(const w of file.entries){
     if(!valid(w?.word,120)||!valid(w.translation,600)||!entryLanguage(file,w))invalid()
     if(w.lemma!=null&&(typeof w.lemma!=='string'||w.lemma.length>200))invalid()

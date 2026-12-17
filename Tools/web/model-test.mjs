@@ -106,13 +106,14 @@ console.log('PASS · validate exercise format and single blank')
 // Schema 2: migration from version 1 and per-language study files.
 const {migrate,SCHEMA,empty:blank}=await import('../../Web/storage.js')
 const {studyFile,previewStudy}=await import('../../Web/transfer.js')
-const v1={version:1,words:[{key:'hola',meaning:'привет',level:0,due:0}],chats:[{id:'c',date:1,movie:false,rows:[]}],lessons:[{id:'l',row:'r',chat:'c',source:'Yo no sabe.'}],mode:'Под словами',timing:false,font:21,ai:{url:'http://localhost:11434/v1/chat/completions',model:'m'}}
+const v1={version:1,words:[{key:'hola',meaning:'привет',level:0,due:0}],chats:[{id:'c',date:1,movie:false,rows:[]}],lessons:[{id:'l',row:'r',chat:'c',source:'Yo no sabe.',questions:[['Yo no ___.','sé']]}],mode:'Под словами',timing:false,font:21,ai:{url:'http://localhost:11434/v1/chat/completions',model:'m'}}
 const v2=migrate(v1)
 assert.equal(SCHEMA,2);assert.equal(v2.version,2);assert.equal(v2.language,'es')
 assert.equal(v2.words[0].lang,'es');assert.equal(v2.chats[0].lang,'es');assert.equal(v2.lessons[0].lang,'es')
 assert.equal(v2.ai.preset,'ollama');assert.equal(v2.ai.enabled,true)
 assert.equal(v1.words[0].lang,undefined)
 assert.throws(()=>migrate({version:0}))
+assert.throws(()=>migrate({...v1,words:null}))
 const mixed=blank()
 mixed.words.push({key:'hola',lang:'es',meaning:'привет',level:0,due:0},{key:'hola',lang:'pt',meaning:'привет',level:0,due:0},{key:'house',lang:'en',meaning:'дом',level:0,due:0})
 const file=JSON.parse(studyFile(mixed,true,false))
@@ -126,4 +127,17 @@ const {checkDictionary}=await import('../../Web/packs.js')
 assert.equal(checkDictionary({habla_dictionary:1,from:'fr',to:'ru',entries:{'Bonjour':['bonjour','привет']}}).entries.bonjour[1],'привет')
 for(const bad of [{},{habla_dictionary:1,from:'fr',to:'en',entries:{a:['a','b']}},{habla_dictionary:1,from:'fr',to:'ru',entries:{a:'b'}},{habla_dictionary:1,from:'FR!',to:'ru',entries:{a:['a','b']}}])assert.throws(()=>checkDictionary(bad))
 console.log('PASS · schema 1 → 2 migration, study file v2 with languages, v1 as es, custom dictionary format')
+
+// Regression checks for legacy imports, uncommon locale tags and dictionary limits.
+assert.equal(previewStudy(blank(),{...old,sourceLanguage:undefined}).words[0].lang,'es')
+assert.equal(previewStudy(blank(),{...old,entries:[{...old.entries[0],language:'en'}]}).words[0].lang,'es')
+assert.throws(()=>previewStudy(blank(),{...file,sourceLanguage:'??'}))
+assert.equal(previewStudy(blank(),{...old,version:2,sourceLanguage:undefined}).words[0].lang,'es')
+assert.equal(previewStudy(blank(),{...old,version:2,sourceLanguage:'pt-BR'}).words[0].lang,'pt-BR')
+assert.throws(()=>previewStudy(blank(),{...old,version:2,sourceLanguage:'pt-br-extra'}))
+for(const locale of ['pt_br','xy_123456789012']){
+ assert.equal(wordResults(mixed.words,'',false,'Все слова','По алфавиту',locale).length,3)
+}
+assert.throws(()=>checkDictionary({habla_dictionary:1,from:'fr',to:'ru',entries:{a:['a','я'.repeat(601)]}}))
+console.log('PASS · Spanish legacy defaults, locale fallback and study limits')
 }

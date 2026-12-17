@@ -4,7 +4,8 @@ import {readFileSync,existsSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import * as current from '../../Web/recognizer.mjs'
-const fixtures='.build/speech-corpus/'
+const out=process.env.HABLA_OUT||'.build'
+const fixtures=out+'/speech-corpus/'
 const examples=JSON.parse(readFileSync(fixtures+'truth.json'))
 const baseline='.build/web-v1/'
 const previous=existsSync(baseline+'recognizer.mjs')?await import('../../.build/web-v1/recognizer.mjs'):null
@@ -55,7 +56,7 @@ for(const [i,[voice,rate,reference]] of examples.entries()){
    console.log(i,name,record.errors+'/'+record.n,output)
  }
 }
-writeFileSync('.build/corpus-report.json',JSON.stringify(all,null,2))
+writeFileSync(out+'/corpus-report.json',JSON.stringify(all,null,2))
 for(const {name} of tests){
  const records=all.filter(r=>r.name===name)
  const metrics={}

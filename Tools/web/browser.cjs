@@ -134,7 +134,7 @@ async function check(){
  assert.equal(calls[1].messages.length,2)
  assert.equal(calls[1].messages[1].content,'Yo no sabe dónde está.')
  await action('history');await p.getByText('Yo no sabe dónde está.',{exact:true}).click()
- p.once('dialog',d=>d.accept());await action('removeChat')
+ {const ok=d=>d.accept();p.on('dialog',ok);await action('removeChat');p.off('dialog',ok)}
  assert.equal((await env.state(p)).lessons.length,0)
  for(const width of [320,430,1024]){
    await p.setViewportSize({width,height:820})

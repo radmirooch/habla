@@ -17,6 +17,7 @@ struct HistoryDetail:View {
     let match:HistoryMatches
     @State private var position = 0
     @State private var reviewing = false
+    @StateObject private var historyTranslation = Subtitles()
     var body:some View {
         if let chat = s.archive.chats.first(where: { $0.id == match.id }) {
             VStack {
@@ -39,7 +40,18 @@ struct HistoryDetail:View {
                 }
                 TranslationBar()
                 Feed(chat:chat,highlight:match.positions.isEmpty ? nil : match.positions[position])
-            }.background(paper).navigationTitle(chat.media == true ? "Кино" : "Диалог")
+            }.environmentObject(historyTranslation)
+            .task(id:chat.language) {
+                historyTranslation.use(chat.language)
+                await historyTranslation.check()
+            }
+            .translationTask(historyTranslation.request) { service in
+                do { try await service.prepareTranslation() }
+                catch { if !Task.isCancelled { s.message = error.localizedDescription } }
+                await historyTranslation.check()
+                historyTranslation.preparing = false
+            }
+            .background(paper).navigationTitle(chat.media == true ? "Кино" : "Диалог")
         }
     }
 }
@@ -152,7 +164,7 @@ struct WordRow: View {
             if open {
                 LearningControls(entry:entry)
                 if entry.progress.scheduled, let date = entry.progress.due { Text("Повторить · " + date.formatted(date:.abbreviated,time:.shortened)).font(.caption).foregroundStyle(.secondary) }
-                if entry.lemma.lowercased() != entry.id { Text("Начальная форма · " + entry.lemma).foregroundStyle(accentInk) }
+                if entry.lemma.lowercased() != entry.word.lowercased() { Text("Начальная форма · " + entry.lemma).foregroundStyle(accentInk) }
                 if !entry.example.isEmpty {
                     Text(entry.example).italic().foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 }
@@ -332,6 +344,7 @@ struct Home: View {
             subtitles.preparing = false
         }
         .onChange(of:scene) {
+            if scene != .active { s.save() }
             if scene == .active { Task { await s.refresh() }; Task { await subtitles.check() } }
             #if os(iOS)
             if scene == .background { s.end(); s.save() }
@@ -356,7 +369,7 @@ struct Home: View {
                app.processIdentifier == s.playerPID { s.end() }
         }
         .onReceive(NotificationCenter.default.publisher(for:NSWindow.willCloseNotification)) { n in
-            if let window = n.object as? NSWindow, window.identifier?.rawValue.contains("dialog") == true { cinema.close(); s.end() }
+            if let window = n.object as? NSWindow, window.identifier?.rawValue.contains("dialog") == true { cinema.close(); s.close() }
         }
 
         #endif
@@ -408,7 +421,7 @@ struct ExportWords:View {
             }.labelsHidden().pickerStyle(.segmented)
             Text(format == .json ? "Данные слов, избранное, запросы и расписание повторения." : "Слова, переводы и уровень знания для занятий.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-            Toggle("Включить примеры из разговоров",isOn:$examples)
+            if format == .markdown { Toggle("Включить примеры из разговоров",isOn:$examples) }
             HStack {
                 Text("Выбрано · \(selected.count) из \(entries.count)").monospacedDigit()
                 Spacer()

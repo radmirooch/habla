@@ -120,6 +120,7 @@ struct UserPacks: Codable, Equatable {
         var id: String { file }
     }
     var version = 1
+    var preferredModels: [String:String]?
     var models: [Model] = []
     var dictionaries: [Dictionary] = []
 
@@ -129,6 +130,10 @@ struct UserPacks: Codable, Equatable {
         // A file removed outside the app is no longer offered.
         let fm = FileManager.default
         packs.models.removeAll { !fm.fileExists(atPath: root.appendingPathComponent("Models/" + $0.file).path) }
+        let models = packs.models
+        packs.preferredModels = packs.preferredModels?.filter { code,file in
+            models.contains { $0.file == file && $0.languages.contains(code) }
+        }
         packs.dictionaries.removeAll { !fm.fileExists(atPath: root.appendingPathComponent("Dictionaries/" + $0.file).path) }
         return packs
     }
@@ -155,15 +160,18 @@ struct PackCatalog {
         var result = [LanguagePack]()
         var seen = Set<String>()
         func userModel(_ code: String) -> URL? {
-            user.models.last { $0.languages.contains(code) }.map { userRoot.appendingPathComponent("Models/" + $0.file) }
+            let choices = user.models.filter { $0.languages.contains(code) }
+            let selected = choices.first { $0.file == user.preferredModels?[code] } ?? choices.first
+            return selected.map { userRoot.appendingPathComponent("Models/" + $0.file) }
         }
         func userDictionary(_ code: String) -> URL? {
             user.dictionaries.last { $0.from == code && $0.to == manifest.target }.map { userRoot.appendingPathComponent("Dictionaries/" + $0.file) }
         }
         for item in manifest.languages where seen.insert(item.code).inserted {
             let builtModel = manifest.model(item.model).map { resources.appendingPathComponent($0.file) }
+                .flatMap { FileManager.default.fileExists(atPath:$0.path) ? $0 : nil }
             let builtDictionary = manifest.dictionaries.first { $0.id == item.dictionary }.map { resources.appendingPathComponent($0.file) }
-            let ownModel = userModel(item.code)
+            let ownModel = builtModel == nil || user.preferredModels?[item.code] != nil ? userModel(item.code) : nil
             let ownDictionary = userDictionary(item.code)
             result.append(LanguagePack(code:item.code,name:item.name ?? LanguagePack.displayName(item.code),
                                        native:item.native ?? "",features:Set(item.features ?? []),
@@ -183,18 +191,32 @@ struct PackCatalog {
         self.init(resources: resources, userRoot: resources, user: UserPacks())
     }
     var vad: URL? { manifest.vad.map { resources.appendingPathComponent($0.file) } }
+    func lexicon(_ code:String) -> Lexicon? {
+        var result: Lexicon?
+        if let id = manifest.languages.first(where:{ $0.code == code })?.dictionary,
+           let d = manifest.dictionaries.first(where:{ $0.id == id }) {
+            result = try? Lexicon(url:resources.appendingPathComponent(d.file),from:code,to:manifest.target)
+        }
+        for d in user.dictionaries where d.from == code && d.to == manifest.target {
+            let url = userRoot.appendingPathComponent("Dictionaries/" + d.file)
+            guard let extra = try? Lexicon(url:url,from:code,to:d.to) else { continue }
+            if result == nil { result = extra }
+            else { result?.items.merge(extra.items) { _, new in new } }
+        }
+        return result
+    }
     func pack(_ code: String) -> LanguagePack? { languages.first { $0.code == code } }
 }
 
 // A bilingual word list. The built-in format is {"form":["lemma","meaning"]}.
 // A user file wraps the same entries with its languages and licence.
 struct Lexicon {
-    let items: [String:[String]]
+    var items: [String:[String]]
     let from: String
     let to: String
     var name: String? = nil
     var license: String? = nil
-    static let limit = 30_000_000
+    static let limit = 30 * 1024 * 1024
 
     enum Invalid: Error, LocalizedError {
         case tooLarge, format, language, empty
@@ -221,7 +243,7 @@ struct Lexicon {
         try self.init(url: url, from: language)
     }
     static func validCode(_ code: String) -> Bool {
-        code.range(of: "^[a-z]{2,3}([_-][A-Za-z0-9]{2,8})?$", options: .regularExpression) != nil
+        code.range(of: "^[a-z]{2,3}([_-][A-Za-z0-9]{2,8})?\\z", options: .regularExpression) != nil
     }
     static func parse(_ data: Data, from: String? = nil, to: String = "ru") throws -> Lexicon {
         guard data.count <= limit else { throw Invalid.tooLarge }
@@ -229,28 +251,38 @@ struct Lexicon {
             guard let from else { throw Invalid.format }
             return Lexicon(items: plain, from: from, to: to)
         }
+        struct Pair: Decodable {
+            let values:[String]
+            init(from decoder:Decoder) throws {
+                var c = try decoder.unkeyedContainer()
+                values = [try c.decode(String.self),try c.decode(String.self)]
+            }
+        }
         struct Wrapped: Decodable {
             let habla_dictionary: Int
             let from: String
             let to: String
             let name: String?
             let license: String?
-            let entries: [String:[String]]
+            let entries: [String:Pair]
         }
         guard let file = try? JSONDecoder().decode(Wrapped.self, from: data), file.habla_dictionary == 1 else { throw Invalid.format }
-        guard validCode(file.from), file.to == to else { throw Invalid.language }
+        guard validCode(file.from), from == nil || from == file.from, file.to == to else { throw Invalid.language }
+        guard (file.name?.utf16.count ?? 0) <= 200, (file.license?.utf16.count ?? 0) <= 200,
+              file.entries.count <= 3_000_000 else { throw Invalid.format }
         var items = [String:[String]]()
         items.reserveCapacity(file.entries.count)
-        for (form, value) in file.entries {
-            let key = form.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            guard !key.isEmpty, key.count <= 200, value.count == 2,
-                  value.allSatisfy({ $0.count <= 2000 }), !value[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        for (form, pair) in file.entries {
+            let value = pair.values
+            let key = form.lowercased().precomposedStringWithCanonicalMapping.split(whereSeparator:\.isWhitespace).joined(separator:" ")
+            guard !key.isEmpty, key.utf16.count <= 120, value[0].utf16.count <= 200,
+                  value[1].utf16.count <= 600, !value[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { throw Invalid.format }
             items[key] = value
         }
         guard !items.isEmpty else { throw Invalid.empty }
         var result = Lexicon(items: items, from: file.from, to: file.to)
-        result.name = file.name.map { String($0.prefix(120)) }
+        result.name = file.name
         result.license = file.license.map { String($0.prefix(200)) }
         return result
     }
@@ -282,12 +314,15 @@ enum PackImport {
         let errorDescription: String?
         init(_ text: String) { errorDescription = text }
     }
-    static let modelLimit = 2_000_000_000
+    static let modelLimit = 300_000_000
 
     // Languages declared by a TinyASR model file. Loading also verifies the file.
-    static func languages(model: URL, vad: URL) throws -> [String] {
+    static func checkSize(_ model:URL) throws {
         let size = (try? model.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size > 0, size <= modelLimit else { throw Failure("Файл модели пуст или больше 2 ГБ.") }
+        guard size > 0, size <= modelLimit else { throw Failure("Файл модели пуст или больше 300 МБ.") }
+    }
+    static func languages(model: URL, vad: URL) throws -> [String] {
+        try checkSize(model)
         let asr = try Data(contentsOf: model, options: .mappedIfSafe)
         let detector = try Data(contentsOf: vad, options: .mappedIfSafe)
         var error = [CChar](repeating: 0, count: 512)
@@ -338,18 +373,30 @@ enum PackImport {
         do { try next.save(root) } catch { try? FileManager.default.removeItem(at: target); throw error }
         return next
     }
+    private static func removeFile(_ path:String,root:URL,packs:UserPacks,next:UserPacks) throws {
+        let url = root.appendingPathComponent(path)
+        guard path.split(separator:"/").count == 2, url.lastPathComponent != "..",
+              try url.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile == true else {
+            throw Failure("Не удалось подтвердить файл пакета.")
+        }
+        try next.save(root)
+        do { try FileManager.default.removeItem(at:url) }
+        catch {
+            try packs.save(root)
+            throw error
+        }
+    }
     static func remove(model file: String, root: URL, packs: UserPacks) throws -> UserPacks {
         var next = packs
         next.models.removeAll { $0.file == file }
-        try next.save(root)
-        try? FileManager.default.removeItem(at: root.appendingPathComponent("Models/" + file))
+        next.preferredModels = next.preferredModels?.filter { $0.value != file }
+        try removeFile("Models/" + file,root:root,packs:packs,next:next)
         return next
     }
     static func remove(dictionary file: String, root: URL, packs: UserPacks) throws -> UserPacks {
         var next = packs
         next.dictionaries.removeAll { $0.file == file }
-        try next.save(root)
-        try? FileManager.default.removeItem(at: root.appendingPathComponent("Dictionaries/" + file))
+        try removeFile("Dictionaries/" + file,root:root,packs:packs,next:next)
         return next
     }
 }

@@ -48,8 +48,9 @@ struct EditWord: View {
     @State private var add = true
     private var key: String { spanish.trimmingCharacters(in:.whitespacesAndNewlines) }
     private var meaning: String { russian.trimmingCharacters(in:.whitespacesAndNewlines) }
-    private var previous: Entry? { s.glossary.saved[key.lowercased()] }
-    private var suggestion: [String]? { s.dictionary?.items[key.lowercased()] }
+    private var glossary:Glossary { s.glossary(for:existing?.language ?? s.language) }
+    private var previous: Entry? { glossary.saved[key.lowercased()] }
+    private var suggestion: [String]? { glossary.dictionary?.items[key.lowercased()] }
     var body: some View {
         VStack(alignment:.leading,spacing:16) {
             Text(existing == nil ? "Новое слово" : "Мой перевод").font(.title2.bold())
@@ -101,7 +102,7 @@ struct Study: View {
     private var deck: [Entry] { s.words.filter(\.readyForReview) }
     private var due: [Entry] { s.archive.due(at:seconds,language:s.language) }
     private var next: Date? { deck.compactMap { $0.progress.due }.min() }
-    private var current: Entry? { queue.first.flatMap { s.glossary.saved[$0] } }
+    private var current: Entry? { queue.first.flatMap { s.glossary.byID[$0] } }
     private var suggestions: [Entry] {
         s.words.filter { !$0.progress.scheduled && !$0.definition.isEmpty && $0.progress.knowledge.needsHint }
     }
@@ -159,7 +160,7 @@ struct Study: View {
                                 .font(.callout).foregroundStyle(.secondary)
                             if !round.difficult.isEmpty {
                                 Button("Закрепить сложные без изменения сроков") {
-                                    start(round.difficult.compactMap { s.glossary.saved[$0] },scheduled:false)
+                                    start(round.difficult.compactMap { s.glossary.byID[$0] },scheduled:false)
                                 }.buttonStyle(.borderless)
                             }
                         }

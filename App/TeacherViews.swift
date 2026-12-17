@@ -20,8 +20,13 @@ import SwiftUI
     private var language:(code:String,name:String,regional:Bool,directory:URL)?
 
     // A recipient approved once is not asked again until the address or model changes.
-    var approved:Bool { provider.recipient != nil && UserDefaults.standard.string(forKey:"teacherApproved") == provider.recipient }
-    func approve() { UserDefaults.standard.set(provider.recipient,forKey:"teacherApproved") }
+    private var approvalKey:String? {
+        guard let api else { return nil }
+        let fields = [api.url.absoluteString, api.model, api.tutorPrompt, "user+10", api.hasToken ? "bearer" : "anonymous"]
+        return (try? JSONEncoder().encode(fields))?.base64EncodedString()
+    }
+    var approved:Bool { approvalKey != nil && UserDefaults.standard.string(forKey:"teacherApproved") == approvalKey }
+    func approve() { UserDefaults.standard.set(approvalKey,forKey:"teacherApproved") }
 
     func configure(_ new:TeacherAPI?) {
         clear()
@@ -157,7 +162,7 @@ struct TeacherView:View {
     @State private var checking = false
     @State private var confirming = false
     private var topics:[String] {
-        session.language == "es" ? ["Закажем кофе в Буэнос-Айресе","Собеседование на испанском","Потренируем формы с vos"]
+        session.language == "es" && session.supports(.regions) ? ["Закажем кофе в Буэнос-Айресе","Собеседование на испанском","Потренируем формы с vos"]
             : ["Закажем кофе","Собеседование на работу","Расскажу, как прошёл день"]
     }
     private func submit() {
@@ -174,7 +179,7 @@ struct TeacherView:View {
                 Button { configuring = true } label: { Image(systemName:"slider.horizontal.3") }.accessibilityLabel("Настроить ИИ")
             }
             if let api = teacher.api {
-                Text(api.model+" · "+(api.url.host ?? "")).font(.caption).foregroundStyle(.secondary)
+                Text(api.model+" · "+api.url.absoluteString).font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth:.infinity,alignment:.leading)
             } else {
                 Button("Подключить свою модель") { configuring = true }.buttonStyle(.borderedProminent)

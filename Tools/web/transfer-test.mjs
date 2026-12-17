@@ -2,7 +2,9 @@ import {empty,mark,removeChat,gradeWord,suggestion} from '../../Web/model.js'
 import {previewStudy,withStudy,studyFile} from '../../Web/transfer.js'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const fromMac=JSON.parse(readFileSync('.build/mac-transfer.json'))
+import {join} from 'node:path'
+const out=process.env.HABLA_OUT||'.build'
+const fromMac=JSON.parse(readFileSync(join(out,'mac-transfer.json')))
 const snapshot=empty()
 const preview=previewStudy(snapshot,fromMac)
 assert.equal(snapshot.words.length,0)
@@ -20,7 +22,7 @@ gradeWord(db.words[0],'easy',1730053300123)
 db.lessons[0].due=1730053300123
 db.lessons[0].streak=3
 const json=studyFile(db,true,true)
-writeFileSync(process.env.HABLA_TRANSFER_OUT||'.build/phone-transfer.json',json)
+writeFileSync(process.env.HABLA_TRANSFER_OUT||join(out,'phone-transfer.json'),json)
 assert.equal(JSON.parse(json).version,2)
 assert(JSON.parse(json).entries.every(e=>e.language==='es')&&JSON.parse(json).lessons.every(l=>l.language==='es'))
 assert(!json.includes('private'))
@@ -40,3 +42,18 @@ assert.equal(imported.chats.length,0)
 assert.equal(imported.words.length,1)
 assert.equal(suggestion('Yo no puede ir.').correction,'Yo no puedo ir.')
 console.log('PASS · native → web → JSON, progress, privacy, malformed and foreign lessons, deletion')
+
+const {snapshot:sessionSnapshot}=await import('../../Web/storage.js')
+const retained=withStudy(empty(),previewStudy(empty(),JSON.parse(json)))
+retained.chats[0].rows.push({id:'private',role:'other',text:'private'})
+retained.retention='session'
+const disk=sessionSnapshot(retained)
+assert(!JSON.stringify(disk).includes('private'))
+assert.equal(disk.chats.length,0)
+assert.equal(retained.chats[0].rows.length,2)
+assert.equal(studyFile(disk,true,true),json)
+removeChat(retained,retained.chats[0])
+assert.equal(retained.lessons[0].chat,undefined)
+assert.equal(retained.lessons[0].row,undefined)
+assert.equal(studyFile(retained,true,true),json)
+console.log('PASS · session snapshot and manual deletion retain only the approved exercise')

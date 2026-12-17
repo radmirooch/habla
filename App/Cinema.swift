@@ -42,8 +42,9 @@ final class Cinema: NSObject, ObservableObject, NSWindowDelegate {
     // Keep the exact visible sentence even if recognition advances during selection.
     func pickWord(_ line:String,word:Int,caption:Int,partial:Bool) {
         guard unlocked,let s=session,
-              let context=RecentPhrases(chat:runningDemo ? nil : s.chat,visible:line,index:caption,partial:partial),
-              let items=s.dictionary?.lookup(line,at:word,source:context.source),!items.isEmpty else{return}
+              let context=RecentPhrases(chat:runningDemo ? nil : s.chat,visible:line,index:caption,partial:partial) else{return}
+        let items=s.lookup(line,at:word,source:context.source)
+        guard !items.isEmpty else{return}
         let point=NSEvent.mouseLocation
         guard let screen=NSScreen.screens.first(where:{$0.frame.contains(point)}) ?? NSScreen.main else{return}
         let host=panels.first(where:{$0.frame.contains(point)})?.frame ?? CGRect(origin:point,size:.zero)

@@ -1,3 +1,4 @@
+import {languageCode as CODE} from './model.js'
 // Language packs. File names, sizes and hashes come only from packs/packs.json
 // and build.json. Every download is checked by size and SHA-256 before it is
 // stored. User packs stay on this device and are removed individually.
@@ -37,7 +38,7 @@ export function languages(catalog,user){
  return [...out.values()]
 }
 const spec=(cache,url,item={})=>({cache,url,sha256:item.sha256||null,bytes:item.bytes||0,name:item.name||item.id||url,item})
-export function engineSpec(build){return spec(ENGINE,build?.engine?.file||'engine.wasm',{...build?.engine,id:'engine',name:'Движок TinyASR'})}
+export function engineSpec(build){return spec(build?.engine?.sha256?ENGINE+'-'+build.engine.sha256:ENGINE,build?.engine?.file||'engine.wasm',{...build?.engine,id:'engine',name:'Движок TinyASR'})}
 export function vadSpec(catalog){
  const m=catalog?.models.find(x=>x.engine==='vad')
  return m?spec(PACKS,ROOT+m.file,{...m,name:'Детектор речи'}):null
@@ -82,7 +83,7 @@ async function store(s,bytes,hash){
 export async function adopt(s){
  if(!globalThis.caches||!s?.sha256||await installed(s))return false
  const base=s.url.split('/').pop()
- for(const name of LEGACY){
+ for(const name of s.item.id==='engine'?[ENGINE,...LEGACY]:LEGACY){
    if(!await caches.has(name))continue
    const r=await (await caches.open(name)).match(new URL(base,location.href))
    if(!r)continue
@@ -120,7 +121,7 @@ async function receive(s,res,show){
  }finally{reader.releaseLock()}
 }
 // Download what is missing. Verified files stay if a later file fails.
-export async function download(list,show=()=>{},signal){
+export async function download(list,show=()=>{},signal,onStored=()=>{}){
  if(!globalThis.caches||!crypto.subtle)throw fail('Для установки открой Habla по HTTPS или на localhost.')
  for(const s of list){
    signal?.throwIfAborted()
@@ -134,12 +135,13 @@ export async function download(list,show=()=>{},signal){
    if(s.url.endsWith('.wasm')&&!WebAssembly.validate(bytes))throw fail('Браузер не поддерживает этот движок.')
    signal?.throwIfAborted()
    await store(s,bytes,hash)
+   onStored(s)
  }
 }
 export async function remove(s){if(globalThis.caches)await (await caches.open(s.cache)).delete(new URL(s.url,location.href))}
 export async function removeAll(){
  if(!globalThis.caches)return
- for(const name of [PACKS,ENGINE,USER_MODELS,USER_DICTS,...LEGACY])await caches.delete(name)
+ for(const name of await caches.keys())if([PACKS,ENGINE,...LEGACY].includes(name)||name.startsWith(ENGINE+'-'))await caches.delete(name)
 }
 export async function anyStored(){
  if(!globalThis.caches)return false
@@ -159,7 +161,6 @@ export async function userDictionary(d){
  const r=await match(spec(USER_DICTS,d.url))
  return r?r.json():null
 }
-const CODE=/^[a-z]{2,3}(?:[_-][a-z0-9]{2,12})*$/
 export function checkDictionary(file){
  const bad=why=>fail('Словарь не подходит: '+why+'. Данные не изменены.')
  if(!file||typeof file!=='object'||Array.isArray(file)||file.habla_dictionary!==1)throw bad('нужен JSON с полем "habla_dictionary": 1')
@@ -171,7 +172,8 @@ export function checkDictionary(file){
  let n=0
  for(const [form,value] of Object.entries(file.entries)){
    const key=lower(form)
-   if(!key||key.length>120||!Array.isArray(value)||value.length<2||typeof value[0]!=='string'||typeof value[1]!=='string'||value[0].length>200||!value[1].trim()||value[1].length>2000)
+   if(typeof value?.[1]==='string'&&value[1].length>600)throw bad('перевод «'+form.slice(0,40)+'» длиннее 600 символов')
+   if(!key||key.length>120||!Array.isArray(value)||value.length<2||typeof value[0]!=='string'||typeof value[1]!=='string'||value[0].length>200||!value[1].trim())
      throw bad('запись «'+form.slice(0,40)+'» должна иметь вид ["лемма", "значение"]')
    entries[key]=[value[0],value[1]]
    if(++n>3000000)throw bad('слишком много записей')

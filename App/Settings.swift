@@ -83,6 +83,9 @@ struct Options: View {
                 ForEach(s.catalog.languages) { Text($0.title).tag($0.code) }
             }.disabled(s.phase != .idle)
             if let d = s.dictionary {
+                ForEach(s.catalog.user.dictionaries.filter { $0.from == s.language }) { item in
+                    Text("Подключён словарь · " + item.name).font(.caption)
+                }
                 Text("Словарь \(d.from.uppercased()) → \(d.to.uppercased()) · \(d.items.count) записей" + (s.pack.customDictionary ? " · свой" : ""))
             } else {
                 Text("Словаря для этого языка нет. Касание слова покажет его без перевода, перевод фраз работает через пакеты Apple.").foregroundStyle(.secondary)
@@ -101,6 +104,15 @@ struct Options: View {
                 ForEach(Backend.allCases,id:\.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).disabled(s.loading || s.phase != .idle)
             if s.backend == .tiny {
+                let models = s.catalog.user.models.filter { $0.languages.contains(s.language) }
+                if !models.isEmpty {
+                    Picker("Активная модель",selection:Binding(get:{ s.pack.customModel ? (s.pack.model?.lastPathComponent ?? "") : "" },set:s.chooseModel)) {
+                        if s.catalog.manifest.languages.contains(where:{ $0.code == s.language }) {
+                            Text("Встроенная").tag("")
+                        }
+                        ForEach(models) { Text($0.name).tag($0.file) }
+                    }.disabled(busy || s.phase != .idle)
+                }
                 if let model = s.pack.model {
                     Label("TinyASR · готова офлайн",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk)
                     Text((s.pack.customModel ? "Своя модель · " : "Встроенная модель · ") + model.lastPathComponent)
@@ -114,6 +126,7 @@ struct Options: View {
                 Picker("Вариант языка",selection:$s.locale) {
                     ForEach(s.locales,id:\.self) { Text(Locale(identifier:"ru").localizedString(forIdentifier:$0) ?? $0).tag($0) }
                 }.disabled(s.loading)
+                .onChange(of:s.locale) { Task { await s.refresh() } }
                 if s.loading { ProgressView("Загрузка…") }
                 else if s.ready { Label("Пакет установлен",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk) }
                 else {
@@ -125,12 +138,12 @@ struct Options: View {
     }
     @ViewBuilder private var packsSection: some View {
         Section("Языки и пакеты") {
-            Text("Свои файлы хранятся только на этом Mac. Своя модель заменяет встроенную для своих языков, свой словарь — встроенный.")
+            Text("Свои файлы хранятся только на этом Mac. Модель до 300 МБ можно выбрать выше. Словари дополняют встроенный, при совпадении побеждает последняя добавленная запись.")
                 .font(.callout).foregroundStyle(.secondary)
             ForEach(s.catalog.user.models) { m in
                 HStack {
                     VStack(alignment:.leading) {
-                        Text(m.name)
+                        Text(m.name + (s.backend == .tiny && s.pack.customModel && s.pack.model?.lastPathComponent == m.file ? " · активна" : ""))
                         Text(modelLine(m))
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -163,6 +176,13 @@ struct Options: View {
     }
     @ViewBuilder private var historySection: some View {
         Section("История") {
+            ForEach(s.legacySources,id:\.self) { url in
+                if s.legacyChanged(url) { Text("Старая история изменилась. Можно повторить импорт.") }
+                Button("Импортировать историю из " + url.deletingLastPathComponent().lastPathComponent + (url.lastPathComponent == "History.v2.json" ? " (v2)" : "")) {
+                    s.importHistory(url)
+                }.disabled(s.readOnly || s.phase != .idle)
+                Text("Исходный файл останется отдельно. Срок хранения и удаление в Habla на него не действуют.").font(.caption)
+            }
             Picker("Хранить разговоры",selection:Binding(get:{ s.retention },set:chooseRetention)) {
                 ForEach(Retention.allCases,id:\.self) { Text($0.rawValue).tag($0) }
             }.disabled(s.readOnly)

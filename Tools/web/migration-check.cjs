@@ -32,13 +32,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),env=
  assert.deepEqual(stored.chats.map(c=>[c.id,c.lang,c.rows.length]),[['c1','es',2]])
  assert.deepEqual(stored.lessons.map(l=>[l.id,l.lang]),[['l1','es']])
  assert.equal(stored.font,23)
- assert.equal(await q.evaluate(()=>localStorage.getItem('habla-v1')),raw,'legacy backup must stay unchanged')
+ // The verified v1 copy is retired on the next successful load (deleted chats must not survive in it).
+ assert.equal(await q.evaluate(()=>localStorage.getItem('habla-v1')),null,'verified legacy backup is retired on the next load')
  const qa=a=>q.locator('[data-a="'+a+'"]:visible').last().click()
  await qa('history');assert((await q.locator('main').innerText()).includes('Yo no sabe.'))
  await qa('words');assert((await q.locator('main').innerText()).includes('tenías'))
  await qa('study');await q.getByText('Правила',{exact:true}).click()
  assert((await q.locator('main').innerText()).includes('Yo no sé.'))
- console.log('PASS · v1 → v2: words, chats, lessons, settings with lang es; habla-v1 kept')
+ console.log('PASS · v1 → v2: words, chats, lessons, settings with lang es; habla-v1 retired after the next load')
  // A record from a newer Habla is shown read-only and never overwritten.
  await q.evaluate(async()=>{
    const s=await import('./storage.js'),d=await s.peek()

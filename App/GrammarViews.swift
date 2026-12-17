@@ -73,8 +73,9 @@ struct SpeechEditor: View {
         if !manual, let aiSuggestion { return aiSuggestion }
         if !manual, existing?.spoken == spoken, let saved = existing?.lesson { return saved }
         // Local rules exist only for languages with the "grammar" feature.
-        let local = session.supports(.grammar,session.archive.chats.first { $0.id == chatID }?.language ?? session.language)
-        return manual ? GrammarLesson.custom(spoken:spoken,correction:correction,note:note) : local ? GrammarLesson.suggest(spoken) : nil
+        let code = session.archive.chats.first { $0.id == chatID }?.language ?? session.language
+        let local = session.supports(.grammar,code)
+        return manual ? GrammarLesson.custom(spoken:spoken,correction:correction,note:note) : local ? GrammarLesson.suggest(spoken,regional:session.supports(.regions,code)) : nil
     }
     private func resetAI() {
         ticket = UUID()
@@ -86,7 +87,10 @@ struct SpeechEditor: View {
         feedback = ""
     }
     private func inspect() {
-        guard let api = teacher.api,speaker == .me,!manual else { return }
+        guard let provider = teacher.api,speaker == .me,!manual,
+              let code = session.archive.chats.first(where:{ $0.id == chatID })?.language else { return }
+        let name = session.catalog.pack(code)?.lowercaseName ?? LanguagePack.displayName(code)
+        let api = provider.adapted(code:code,name:name,regional:session.supports(.regions,code),directory:session.directory)
         resetAI()
         let key = ticket
         let source = spoken.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -105,7 +109,7 @@ struct SpeechEditor: View {
         }
     }
     private func confirmation(_ api:TeacherAPI) -> String {
-        let recipient = api.model + " · " + (api.url.host ?? "")
+        let recipient = api.model + " · " + api.url.absoluteString
         return [recipient,spoken,"Модель получит только эту реплику и инструкцию по проверке грамматики."].joined(separator:"\n\n")
     }
     @ViewBuilder private var teacherActions:some View {

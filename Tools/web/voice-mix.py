@@ -1,6 +1,7 @@
 from pathlib import Path
-import wave, subprocess
-p=Path('.build/voices')
+import os, wave, subprocess
+p=Path(os.getenv('HABLA_OUT','.build'))/'voices'
+p.mkdir(parents=True,exist_ok=True)
 for name,indices in [('three',[1,2,0,9,4]),('enroll',[1,4,5])]:
  with wave.open(str(p/(name+'.wav')),'wb') as f:
   f.setparams((1,2,16000,0,'NONE',''))

@@ -138,6 +138,7 @@ struct Bubble: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @ScaledMetric(relativeTo:.callout) private var hintHeight: CGFloat = 18
     let line: String
+    var language:String? = nil
     var partial = false
     var current = false
     var voice:Int? = nil
@@ -173,8 +174,9 @@ struct Bubble: View {
         let inline = mode == .gloss || mode == .literal || targeted
         let request = SubtitleRequest(text:line,partial:partial,enabled:subtitles.active)
         let pending = output.pending(request)
-        let presentation = session.glossary.presentation(request,output:output,inline:inline,adaptive:targeted,savedOnly:mode == .personal)
-        let hints = mode == .literal ? session.glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.hints
+        let glossary = session.glossary(for:language ?? session.language)
+        let presentation = glossary.presentation(request,output:output,inline:inline,adaptive:targeted,savedOnly:mode == .personal)
+        let hints = mode == .literal ? glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.hints
         let shape = RoundedRectangle(cornerRadius:15,style:.continuous)
         VStack(alignment:.leading,spacing:0) {
             CaptionLayout(count:words.count,glosses:hints,inline:inline,

@@ -1,8 +1,8 @@
 """Generate deterministic Spanish fixtures with installed system voices. No recording."""
-import json,subprocess,wave
+import os,json,subprocess,wave
 from pathlib import Path
-root=Path('.build/speech-corpus')
-root.mkdir(exist_ok=True)
+root=Path(os.getenv('HABLA_OUT','.build'))/'speech-corpus'
+root.mkdir(parents=True,exist_ok=True)
 examples=[
     ('Mónica',175,'Hola, buenos días. Me di cuenta de que tenías razón. ¿Cómo estás?'),
     ('Paulina',178,'No, no quiero café. Quiero agua sin gas, por favor.'),

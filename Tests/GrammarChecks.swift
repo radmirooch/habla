@@ -8,6 +8,10 @@ enum GrammarChecks {
         }
         let teacher = try TeacherAPI(address:"https://teacher.test/v1/chat/completions",model:"test",token:"sample-token")
         let history = (0..<22).map { TeacherAPI.Message(role:$0%2 == 0 ? "user" : "assistant",content:"private-\($0)") }
+        let localA = try TeacherAPI(address:"http://localhost:11434/v1",model:"a",token:"")
+        let localB = try TeacherAPI(address:"http://localhost:1234/v1",model:"a",token:"")
+        precondition(AssistantProvider.openAICompatible(localA).recipient != AssistantProvider.openAICompatible(localB).recipient)
+        precondition(GrammarLesson.suggest("Yo sos.",regional:false)?.explanation.contains("vos") == false)
         let query = try teacher.request("Yo no sabe.",history:history,grammar:true)
         let body = String(decoding:query.httpBody!,as:UTF8.self)
         precondition(!body.contains("private-") && !body.contains("sample-token") && body.contains("Yo no sabe."))
@@ -91,7 +95,8 @@ enum GrammarChecks {
         precondition(StudyTransfer.export(archive,words:true,grammar:false).lessons == nil)
         let forged = Data(plain.replacingOccurrences(of:"\"me\"",with:"\"other\"").utf8)
         precondition((try? StudyTransfer.decode(forged)) == nil)
-        try bytes.write(to:URL(fileURLWithPath:".build/mac-transfer.json"))
+        let output = URL(fileURLWithPath:ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r")
+        try bytes.write(to:output.appendingPathComponent("mac-transfer.json"))
         print("PASS · personal study transfer, no history, duplicate protection and author check")
         if let path = ProcessInfo.processInfo.environment["HABLA_WEB_TEST_PACK"] {
             let web = try StudyTransfer.decode(Data(contentsOf:URL(fileURLWithPath:path)))
@@ -114,6 +119,12 @@ enum GrammarChecks {
         precondition(archive.personalReview(key)?.completed == 1)
         archive.finish(key,lesson:lesson,success:true,now:now.addingTimeInterval(700))
         precondition(archive.personalReview(key)?.completed == 1)
+        var expired = archive
+        expired.purge(before:.distantFuture,examples:true,keep:nil)
+        precondition(expired.chats.count == 1 && expired.chats[0].studyPhrase == true)
+        precondition(expired.chats[0].lines == ["Yo no sabe."] && expired.chats[0].review(0)?.completed == 1)
+        let cleaned = try JSONEncoder().encode(expired)
+        precondition(!String(decoding:cleaned,as:UTF8.self).contains("Cómo estás"))
         let encoded = try JSONEncoder().encode(archive)
         var copy = try JSONDecoder().decode(Archive.self,from:encoded)
         precondition(copy.personalReview(key) == archive.personalReview(key))

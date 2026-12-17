@@ -159,7 +159,7 @@ async function suite(){
  assert.equal((await db()).lessons[0].due,record.due)
  await act('history')
  await p.getByText('Yo no puede venir.',{exact:true}).click()
- p.once('dialog',d=>d.accept());await act('removeChat')
+ {const ok=d=>d.accept();p.on('dialog',ok);await act('removeChat');p.off('dialog',ok)}
  assert(!JSON.stringify(await db()).includes('Yo no puede venir.'))
  assert.deepEqual(errors,[]);assert.deepEqual(external,[])
  console.log('PASS · missed answer, 10-minute retry, context-free coaching, unchanged approval, linked deletion')

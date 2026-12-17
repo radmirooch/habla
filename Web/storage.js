@@ -1,29 +1,39 @@
 // Versioned learning data on this device. IndexedDB holds schema 2 and later.
-// Schema 1 lived in localStorage 'habla-v1'. It is copied, never edited, and
-// stays as a backup until a later release. Data from a newer, unknown schema
+// Keep schema 1 through migration and verify it before cleanup. A newer schema
 // is shown read-only and never overwritten.
 export const SCHEMA=2
 export const LEGACY='habla-v1'
 const FALLBACK='habla-v2', NAME='habla', STORE='kv'
 export const NEWER='Данные созданы более новой версией Habla. Обнови приложение. Сейчас изменения не сохраняются.'
-const UNREADABLE='Не удалось прочитать сохранённые данные. Они не изменены, новые изменения не сохраняются.'
+const UNREADABLE='Не удалось открыть или проверить хранилище Habla. Проверь доступ к данным браузера.'
 
 export function empty(){
  return {version:SCHEMA,language:'es',words:[],chats:[],lessons:[],mode:'Под словами',timing:false,font:21,
   ai:null,retention:'forever',experiments:{},packs:{models:[],dictionaries:[]}}
 }
-const list=x=>Array.isArray(x)?x:[]
 const presetFor=url=>/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):11434\//.test(url)?'ollama':/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):1234\//.test(url)?'lmstudio':'custom'
 // Each step takes schema n and returns schema n+1. Add a step, raise SCHEMA.
 export const migrations={
  1:d=>({...empty(),...d,version:2,language:'es',
-   words:list(d.words).map(w=>({...w,lang:w.lang||'es'})),
-   chats:list(d.chats).map(c=>({...c,lang:c.lang||'es'})),
-   lessons:list(d.lessons).map(l=>({...l,lang:l.lang||'es'})),
+   words:d.words.map(w=>({...w,lang:w.lang||'es'})),
+   chats:d.chats.map(c=>({...c,lang:c.lang||'es'})),
+   lessons:d.lessons.map(l=>({...l,lang:l.lang||'es'})),
    ai:d.ai?.url?{enabled:true,provider:'openai-compatible',preset:presetFor(d.ai.url),url:d.ai.url,model:d.ai.model||''}:null})
+}
+function validate(d){
+ const object=x=>x&&typeof x==='object'&&!Array.isArray(x)
+ const string=x=>typeof x==='string'
+ const array=(a,test)=>Array.isArray(a)&&a.every(x=>object(x)&&test(x))
+ if(!object(d)||!Number.isInteger(d.version)||!array(d.words,w=>string(w.key)&&string(w.meaning))||
+   !array(d.chats,c=>string(c.id)&&Number.isFinite(c.date)&&array(c.rows,r=>string(r.id)&&string(r.text)))||
+   !array(d.lessons,l=>string(l.id)&&string(l.source)&&Array.isArray(l.questions)&&l.questions.every(q=>Array.isArray(q)&&q.length===2&&q.every(string)))||
+   (d.language!==undefined&&!string(d.language))||
+   (d.packs!==undefined&&(!object(d.packs)||!array(d.packs.models,m=>Array.isArray(m.languages)&&m.languages.every(string)&&string(m.url))||
+     !array(d.packs.dictionaries,x=>string(x.from)&&string(x.url)))))throw Error(UNREADABLE)
 }
 export function migrate(data){
  if(!data||typeof data!=='object'||!Number.isInteger(data.version)||data.version<1)throw Error('Неизвестный формат данных')
+ if(data.version<=SCHEMA)validate(data)
  let d=JSON.parse(JSON.stringify(data))
  while(d.version<SCHEMA){
    const step=migrations[d.version]
@@ -34,10 +44,9 @@ export function migrate(data){
 }
 // Fill fields that a current-schema record may lack. Never drops unknown fields.
 function complete(d){
+ validate(d)
  const base=empty()
  for(const k of Object.keys(base))if(d[k]===undefined)d[k]=base[k]
- for(const k of ['words','chats','lessons'])d[k]=list(d[k])
- d.packs={models:list(d.packs?.models),dictionaries:list(d.packs?.dictionaries),...d.packs}
  d.experiments=d.experiments&&typeof d.experiments==='object'?d.experiments:{}
  return d
 }
@@ -50,7 +59,6 @@ function view(d){
  return empty()
 }
 
-function request(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function indexed(){
  if(!globalThis.indexedDB)throw Error('IndexedDB недоступен')
  const open=indexedDB.open(NAME,1)
@@ -60,7 +68,7 @@ async function indexed(){
  })
  db.onversionchange=()=>db.close()
  const run=(mode,fn)=>new Promise((resolve,reject)=>{
-   const t=db.transaction(STORE,mode,{durability:'relaxed'}),r=fn(t.objectStore(STORE))
+   const t=db.transaction(STORE,mode),r=fn(t.objectStore(STORE))
    t.commit?.()
    t.oncomplete=()=>resolve(r?.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Запись прервана'))
  })
@@ -69,10 +77,10 @@ async function indexed(){
   put:(key,value)=>run('readwrite',s=>s.put(value,key)),
   remove:key=>run('readwrite',s=>s.delete(key))}
 }
-// Used only when the browser refuses IndexedDB. The quota is small (~5 MB).
+// Keep existing localStorage installations on their original backend.
 function local(){
  return {kind:'localstorage',
-  get:async key=>JSON.parse(localStorage.getItem(FALLBACK+(key==='data'?'':'-'+key))||'null')??undefined,
+  get:async key=>parseLocal(localStorage.getItem(FALLBACK+(key==='data'?'':'-'+key))),
   put:async (key,value)=>localStorage.setItem(FALLBACK+(key==='data'?'':'-'+key),JSON.stringify(value)),
   remove:async key=>localStorage.removeItem(FALLBACK+(key==='data'?'':'-'+key))}
 }
@@ -84,53 +92,135 @@ function result(data,extra={}){
  Object.assign(status,{readOnly,message:extra.message||'',migrated:!!extra.migrated,backend:backend?.kind||''})
  return data
 }
-export async function load(){
- try{backend=await indexed()}catch{backend=local()}
- let stored
- try{stored=await backend.get('data')}
- catch{return result(empty(),{readOnly:true,message:'Не удалось открыть хранилище браузера. Изменения не сохраняются.'})}
- if(stored){
-   if(!Number.isInteger(stored.version))return result(empty(),{readOnly:true,message:UNREADABLE})
-   if(stored.version>SCHEMA)return result(view(stored),{readOnly:true,message:NEWER})
-   if(stored.version===SCHEMA)return result(complete(stored))
-   const next=complete(migrate(stored))
-   try{await backend.put('backup-v'+stored.version,stored);await backend.put('data',next)}
-   catch{return result(next,{readOnly:true,message:'Не удалось обновить формат данных. Старая копия сохранена.'})}
-   return result(next,{migrated:true})
- }
- let legacy=null
- try{legacy=localStorage.getItem(LEGACY)}catch{}
- if(legacy==null)return result(empty())
- let parsed
- try{parsed=JSON.parse(legacy)}catch{return result(empty(),{readOnly:true,message:UNREADABLE})}
- if(!parsed||!Number.isInteger(parsed.version))return result(empty(),{readOnly:true,message:UNREADABLE})
- if(parsed.version>SCHEMA)return result(view(parsed),{readOnly:true,message:NEWER})
- let next
- try{next=complete(migrate(parsed))}catch{return result(empty(),{readOnly:true,message:UNREADABLE})}
- // The legacy key is the backup. It is removed only by «Стереть данные».
- try{await backend.put('data',next);await backend.put('meta',{migratedFrom:LEGACY,schema:parsed.version,at:Date.now()})}
- catch{return result(next,{readOnly:true,message:'Не удалось перенести данные в новое хранилище. Старые данные не изменены.'})}
- return result(next,{migrated:true})
+function detached(lesson,chat){
+ const fields={...lesson}
+ delete fields.row
+ delete fields.chat
+ const r=chat.rows.find(r=>r.id===lesson.row)
+ return {...fields,confirmed:!chat.movie&&r?.role==='me'&&r.spoken===lesson.source}
 }
-// Each save starts its IndexedDB transaction at once. IndexedDB applies
-// readwrite transactions in order, and a closing page lets them finish.
+// lessons:true removes the tasks made from this conversation as well (asked when
+// the person deletes a conversation); otherwise they keep their own phrase.
+export function removeChat(db,chat,{lessons=false}={}){
+ db.lessons=lessons?db.lessons.filter(l=>l.chat!==chat.id):db.lessons.map(l=>l.chat===chat.id?detached(l,chat):l)
+ db.chats=db.chats.filter(c=>c!==chat)
+}
+
+// Session conversations never reach either backend, even on forced termination.
+export function snapshot(data){
+ if(data.retention!=='session')return data
+ const chats=new Map(data.chats.map(c=>[c.id,c]))
+ const lessons=data.lessons.map(l=>{
+   const chat=chats.get(l.chat)
+   return chat?detached(l,chat):l
+ })
+ return {...data,chats:[],lessons}
+}
+const MARKER='habla-storage', DIGEST='habla-v1-sha256'
+const parseLocal=raw=>raw===null?undefined:JSON.parse(raw)
+const locked='Закрой другие вкладки Habla и перезагрузи страницу. Для записи нужен браузер с Web Locks.'
+const conflict='Обнаружены разные копии истории Habla. Сохрани обе копии перед восстановлением.'
+let lease
+function writer(){
+ if(!globalThis.navigator?.locks?.request)return false
+ return lease??=new Promise(resolve=>{
+   navigator.locks.request('habla-writer',{ifAvailable:true},lock=>{
+     resolve(!!lock)
+     if(lock)return new Promise(()=>{}) // held until document destruction
+   }).catch(()=>resolve(false))
+ })
+}
+async function digest(raw){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+}
+let backup=null
+function retireBackup(){
+ if(backup===null)return
+ if(localStorage.getItem(LEGACY)!==backup)throw Error(conflict)
+ localStorage.removeItem(LEGACY)
+ localStorage.removeItem(DIGEST)
+ backup=null
+}
+let opening=Promise.resolve()
+// peek() waits for the latest load, so diagnostics never see an unopened store.
+export function load(){opening=open();return opening}
+async function open(){
+ const readonly=(message,data=empty())=>result(data,{readOnly:true,message})
+ try{
+   const own=await writer()
+   const marker=localStorage.getItem(MARKER)
+   if(marker!==null&&!['localstorage','indexeddb'].includes(marker))return readonly(UNREADABLE)
+   // Unmarked installations may have used IDB already. Never infer an empty
+   // database from an open error, even if an older local copy is available.
+   backend=marker==='localstorage'?local():await indexed()
+   let stored=await backend.get('data')
+   if(!marker&&localStorage.getItem(FALLBACK)!==null){
+     if(stored!==undefined)return readonly(conflict,view(stored))
+     backend=local();stored=await backend.get('data')
+   }
+   const legacy=localStorage.getItem(LEGACY)
+   if(marker&&stored===undefined)return readonly(UNREADABLE)
+   const source=stored===undefined?parseLocal(legacy):stored
+   if(source===undefined){
+     if(!own)return readonly(locked)
+     const data=empty()
+     await backend.put('data',data)
+     localStorage.setItem(MARKER,backend.kind)
+     return result(data)
+   }
+   if(source?.version>SCHEMA)return readonly(NEWER,view(source))
+   const data=complete(migrate(source))
+   if(!own)return readonly(locked,data)
+   const migrating=stored===undefined||source.version<SCHEMA
+   if(legacy!==null){
+     const hash=await digest(legacy)
+     const known=localStorage.getItem(DIGEST)
+     if(legacy!==localStorage.getItem(LEGACY))return readonly(conflict,data)
+     if(stored!==undefined&&(!known||known!==hash)){
+       // Older builds wrote migration metadata but no checksum. Do not
+       // discard an unverifiable rollback copy.
+       if(known||marker||(await backend.get('meta'))?.migratedFrom!==LEGACY)return readonly(conflict,data)
+       const old=JSON.parse(legacy)
+       validate(old)
+       if(old.chats.some(c=>!data.chats.some(x=>x.id===c.id))||old.words.some(w=>!data.words.some(x=>x.key===w.key)))return readonly(conflict,data)
+     }
+     backup=legacy
+     if(stored===undefined)localStorage.setItem(DIGEST,hash)
+     else retireBackup()
+   }
+   if(migrating){
+     if(stored!==undefined)await backend.put('backup-v1',stored)
+     await backend.put('data',snapshot(data))
+   }else if(await backend.get('backup-v1')!==undefined)await backend.remove('backup-v1')
+   localStorage.setItem(MARKER,backend.kind)
+   if(data.retention==='session')retireBackup()
+   return result(data,{migrated:migrating})
+ }catch{return readonly(UNREADABLE)}
+}
 let last=Promise.resolve()
 export function save(data){
- if(readOnly)return Promise.reject(Error(status.message||'Только чтение'))
- if(!backend)return Promise.reject(Error('Хранилище не открыто'))
- const write=backend.put('data',data)
- last=write.catch(()=>{})
- return write
+ if(readOnly||!backend)return Promise.reject(Error(status.message||'Только чтение'))
+ try{
+   const copy=snapshot(data)
+   if(backup!==null){
+     const kept=new Set(copy.chats.map(c=>c.id))
+     if(JSON.parse(backup).chats.some(c=>!kept.has(c.id)))retireBackup()
+   }
+   const write=backend.put('data',copy)
+   last=write.catch(()=>{})
+   return write
+ }catch(e){return Promise.reject(e)}
 }
 export async function wipe(){
- readOnly=false
+ if(readOnly||!backend)throw Error(status.message||'Только чтение')
  await last
- Object.assign(status,{readOnly:false,message:'',migrated:false})
- for(const key of ['data','meta','backup-v1'])await backend?.remove(key).catch(()=>{})
- try{localStorage.removeItem(LEGACY);localStorage.removeItem(FALLBACK)}catch{}
+ await backend.put('data',empty())
+ for(const key of ['meta','backup-v1'])await backend.remove(key)
+ localStorage.removeItem(LEGACY);localStorage.removeItem(DIGEST);backup=null
 }
 // For tests and diagnostics: the stored record, not the in-memory state.
-export async function peek(){await last;return backend?.get('data')}
+export async function peek(){await opening.catch(()=>{});await last;return backend?.get('data')}
 export async function persist(){
  try{return navigator.storage?.persist?await navigator.storage.persist():false}catch{return false}
 }

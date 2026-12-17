@@ -120,19 +120,16 @@ export function mark(db,chat,index,role,text){
   if(role==='unknown'){delete row.voice;row.pinned=true}
   Object.assign(row,{role,spoken})
 }
-export function removeChat(db,chat){
-  db.lessons=db.lessons.filter(l=>l.chat!==chat.id)
-  db.chats=db.chats.filter(c=>c!==chat)
-}
+export {removeChat} from './storage.js'
 // Study files: version 1 is Spanish only; version 2 gives each entry a language.
-export const languageCode=/^[a-z]{2,3}(?:[_-][a-z0-9]{2,12})*$/
+export const languageCode=/^[a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})?$/
 export function entryLanguage(file,x){
-  const code=file.version===2?(x?.language??file.sourceLanguage):file.sourceLanguage??'es'
+  const code=file.version===2?(x?.language??file.sourceLanguage??'es'):'es'
   return typeof code==='string'&&languageCode.test(code)?code:null
 }
 export function importWords(db,file){
   const v2=file?.version===2
-  if(!Array.isArray(file?.entries)||file.entries.length>20000||file.translationLanguage!=='ru'||(!v2&&file.sourceLanguage!=='es'))throw Error('Нужен JSON словаря Habla с переводом на русский')
+  if(!Array.isArray(file?.entries)||file.entries.length>20000||file.translationLanguage!=='ru'||(!v2&&(file.sourceLanguage??'es')!=='es'))throw Error('Нужен JSON словаря Habla с переводом на русский')
   const keys=new Set(db.words.map(w=>(w.lang||'es')+'|'+w.key))
   let added=0
   for(const x of file.entries){
@@ -214,7 +211,11 @@ export function wordResults(list,query,favorites,subset,order,locale='es'){
    const text=fold([w.key,w.lemma||'',w.meaning].join(' ')).replace(/ё/g,'е')
    return terms.every(t=>text.includes(t))
  })
- if(order==='По алфавиту')result.sort((a,b)=>a.key.localeCompare(b.key,locale))
+ if(order==='По алфавиту'){
+   let collator
+   try{collator=new Intl.Collator(locale.replace('_','-'))}catch{collator=new Intl.Collator()}
+   result.sort((a,b)=>collator.compare(a.key,b.key))
+ }
  if(order==='Частые')result.sort((a,b)=>(b.hits||0)-(a.hits||0))
  return result
 }

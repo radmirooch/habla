@@ -11,7 +11,7 @@ enum AssistantProvider: Equatable {
         if case .openAICompatible(let api) = self { return api }
         return nil
     }
-    var recipient: String? { api.map { $0.model + " · " + ($0.url.host ?? "") } }
+    var recipient: String? { api.map { $0.model + " · " + $0.url.absoluteString } }
 }
 
 enum AssistantPreset: String, CaseIterable {
@@ -31,12 +31,12 @@ enum AssistantPreset: String, CaseIterable {
 // The tutor prompt comes from Data/prompts/teacher.txt with a {language} placeholder,
 // plus teacher-<code>.txt when it exists. The fallback is used only without resources.
 enum TeacherPrompt {
-    static func tutor(code:String, name:String, directory:URL) -> String {
+    static func tutor(code:String, name:String, directory:URL, regional:Bool) -> String {
         let folder = directory.appendingPathComponent("prompts")
         let base = (try? String(contentsOf:folder.appendingPathComponent("teacher.txt"),encoding:.utf8))
             ?? "Ты преподаватель языка «{language}» для русскоязычного ученика. Отвечай кратко, дай один полезный комментарий на русском и задай один вопрос на изучаемом языке. Не придумывай ошибок."
         var text = base.replacingOccurrences(of:"{language}",with:name).trimmingCharacters(in:.whitespacesAndNewlines)
-        if let extra = try? String(contentsOf:folder.appendingPathComponent("teacher-\(code).txt"),encoding:.utf8) {
+        if regional, let extra = try? String(contentsOf:folder.appendingPathComponent("teacher-\(code).txt"),encoding:.utf8) {
             let more = extra.replacingOccurrences(of:"{language}",with:name).trimmingCharacters(in:.whitespacesAndNewlines)
             if !more.isEmpty { text += "\n\n" + more }
         }
@@ -91,7 +91,7 @@ struct TeacherAPI: Equatable {
     var hasToken:Bool { !token.isEmpty }
     func adapted(code:String, name:String, regional:Bool, directory:URL) -> TeacherAPI {
         var next = self
-        next.tutorPrompt = TeacherPrompt.tutor(code:code,name:name,directory:directory)
+        next.tutorPrompt = TeacherPrompt.tutor(code:code,name:name,directory:directory,regional:regional)
         next.inspectPrompt = TeacherPrompt.inspect(name:name,regional:regional,directory:directory)
         return next
     }
@@ -107,7 +107,11 @@ struct TeacherAPI: Equatable {
               parts.scheme?.lowercased() == "https" ||
               (parts.scheme?.lowercased() == "http" && ["localhost","127.0.0.1","[::1]","::1"].contains(host))
         else { throw Failure.address }
-        self.url = url
+        var normalized = parts
+        normalized.scheme = parts.scheme?.lowercased()
+        normalized.host = host
+        if (normalized.scheme == "https" && parts.port == 443) || (normalized.scheme == "http" && parts.port == 80) { normalized.port = nil }
+        self.url = normalized.url ?? url
         self.model = model.trimmingCharacters(in:.whitespacesAndNewlines)
         self.token = token.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !self.model.isEmpty,self.model.count <= 200,self.token.count <= 4096,

@@ -77,11 +77,11 @@ struct MovieWordCard:View {
                 Button(action:close){Image(systemName:"xmark.circle.fill").font(.title2)}.buttonStyle(.plain).accessibilityLabel("Закрыть")
             }
             ForEach(entries){e in
-                let saved=s.glossary.saved[e.id]
+                let saved=s.glossary(for:e.language).byID[e.id]
                 let current=saved ?? e
                 VStack(alignment:.leading,spacing:6){
                     Text(verbatim:e.word).font(.title3.bold()).lineLimit(2)
-                    Text(verbatim:current.definition.isEmpty ? "Перевод можно вписать в словаре" : current.definition)
+                    Text(verbatim:current.definition.isEmpty ? (s.dictionary == nil ? "Словаря для этого языка нет" : "Перевод можно вписать в словаре") : current.definition)
                         .foregroundStyle(Color(red:0.68,green:0.85,blue:1)).lineLimit(3).fixedSize(horizontal:false,vertical:true)
                     HStack {
                         Button {
@@ -437,7 +437,8 @@ struct PhraseReview: View {
                             Text("Перед этим").font(.headline).padding(.top,6)
                         }
                         Bubble(line:line,current:first) { index in
-                            guard let items = s.dictionary?.lookup(line,at:index,source:context.source), !items.isEmpty else { return }
+                            let items = s.lookup(line,at:index,source:context.source)
+                            guard !items.isEmpty else { return }
                             selection = Selection(entries:Array(items.reversed()))
                             s.archive.recordLookup(items)
                             s.save()
