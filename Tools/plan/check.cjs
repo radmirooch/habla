@@ -20,7 +20,7 @@ try{
  assert.equal(await p.locator('.level').count(),3)
  await p.click('[data-state="t"]')
  await p.reload()
- await p.screenshot({path:'.build/voices/plan'+width+'.png',fullPage:true})
+ await p.screenshot({path:path.join(process.env.PLAN_SCREENSHOT_DIR||'.build/voices','plan'+width+'.png'),fullPage:true})
  for(let i=0;i<10;i++){
    if(width>935)await p.click('[data-step="'+i+'"]')
    else await p.selectOption('#steps',String(i))
@@ -32,7 +32,7 @@ try{
   for(const k of ['x','-','+','t','~','d',''])await p.selectOption('#filter',k)
  }
  await p.click('#releases')
- assert.equal(await p.locator('.version').count(),14)
+ assert.equal(await p.locator('.version').count(),15)
  await p.click('#map')
  console.log('PASS',width)
  }
