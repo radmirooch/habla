@@ -1,0 +1,139 @@
+{
+ "schema": 1,
+ "target": "ru",
+ "models": [
+  {
+   "id": "tinyasr-en-es-it-pt",
+   "engine": "tinyasr",
+   "file": "en-es-it-pt.tzf",
+   "bytes": 36923569,
+   "sha256": "93d31b5893148bc52012611ad0075fd84d1b51eee5b32bac8fca39fa1c8afdf3",
+   "languages": [
+    "en",
+    "es",
+    "it",
+    "pt"
+   ],
+   "license": "GPL-3.0-or-later",
+   "source": "https://github.com/dkaraush/tinyasr"
+  },
+  {
+   "id": "silero-vad",
+   "engine": "vad",
+   "file": "silero_vad.onnx",
+   "bytes": 2204103,
+   "sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+   "license": "MIT",
+   "source": "https://github.com/snakers4/silero-vad",
+   "required": true
+  }
+ ],
+ "dictionaries": [
+  {
+   "id": "es-ru",
+   "from": "es",
+   "to": "ru",
+   "file": "dict/es-ru.json",
+   "bytes": 1960806,
+   "sha256": "aefd59ae95f860f8ff45bbcd8a4dcc14b966c843dd422fd150313a54ee02448c",
+   "entries": 22968,
+   "license": "CC BY-SA 4.0",
+   "source": "Wiktionary (ru) via kaikki.org"
+  },
+  {
+   "id": "en-ru",
+   "from": "en",
+   "to": "ru",
+   "file": "dict/en-ru.json",
+   "bytes": 4938921,
+   "sha256": "9b508ef89859ec3275f7bf2052452996b31ce2e94cdf5ba49470655191def078",
+   "entries": 56059,
+   "license": "CC BY-SA 4.0",
+   "source": "Wiktionary (ru) via kaikki.org"
+  },
+  {
+   "id": "it-ru",
+   "from": "it",
+   "to": "ru",
+   "file": "dict/it-ru.json",
+   "bytes": 4937219,
+   "sha256": "3d955b633d1585b57b5ae9d0ce38edd430639a767f1a76af89d619e9530717e0",
+   "entries": 72437,
+   "license": "CC BY-SA 4.0",
+   "source": "Wiktionary (ru) via kaikki.org"
+  },
+  {
+   "id": "pt-ru",
+   "from": "pt",
+   "to": "ru",
+   "file": "dict/pt-ru.json",
+   "bytes": 3844555,
+   "sha256": "b02747afc1eede0e5dccce89250b6039b0908f2d049cbbff48b25653ab284250",
+   "entries": 60666,
+   "license": "CC BY-SA 4.0",
+   "source": "Wiktionary (ru) via kaikki.org"
+  }
+ ],
+ "languages": [
+  {
+   "code": "es",
+   "name": "Испанский",
+   "native": "Español",
+   "model": "tinyasr-en-es-it-pt",
+   "dictionary": "es-ru",
+   "speech": {
+    "apple": [
+     "es-ES",
+     "es-MX",
+     "es-AR"
+    ]
+   },
+   "features": [
+    "grammar",
+    "phrasebook",
+    "regions"
+   ]
+  },
+  {
+   "code": "en",
+   "name": "Английский",
+   "native": "English",
+   "model": "tinyasr-en-es-it-pt",
+   "dictionary": "en-ru",
+   "speech": {
+    "apple": [
+     "en-US",
+     "en-GB"
+    ]
+   },
+   "features": []
+  },
+  {
+   "code": "it",
+   "name": "Итальянский",
+   "native": "Italiano",
+   "model": "tinyasr-en-es-it-pt",
+   "dictionary": "it-ru",
+   "speech": {
+    "apple": [
+     "it-IT"
+    ]
+   },
+   "features": []
+  },
+  {
+   "code": "pt",
+   "name": "Португальский",
+   "native": "Português",
+   "model": "tinyasr-en-es-it-pt",
+   "dictionary": "pt-ru",
+   "speech": {
+    "apple": [
+     "pt-BR",
+     "pt-PT"
+    ]
+   },
+   "features": []
+  }
+ ]
+}

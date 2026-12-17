@@ -1,20 +1,246 @@
-"""Conversational overrides shared by both clients. Preserve existing senses."""
+"""Conversational overrides shared by both clients. Preserve existing senses.
+
+Spanish rows live in Tools/context.txt (surface|lemma|gloss) and Tools/extra.txt.
+Other languages keep their short curated lists here: CONTEXT[lang] uses the same
+surface|lemma|gloss rows, FORMS[lang] uses the extra.txt form rows
+(lemma|form form form|) for frequent irregular forms the dump lacks.
+
+python3 Tools/curate.py [lang]   re-applies the overrides to Data/dict/<lang>-ru.json
+"""
 from pathlib import Path
-import json
-def enrich(items):
+import json,re,sys
+ROOT=Path(__file__).resolve().parent.parent
+
+CONTEXT={
+'en':"""
+i'm|i am|я · сокращение от I am
+you're|you are|ты · вы · сокращение от you are
+he's|he is|он · сокращение от he is / he has
+she's|she is|она · сокращение от she is / she has
+it's|it is|это · сокращение от it is / it has
+we're|we are|мы · сокращение от we are
+they're|they are|они · сокращение от they are
+that's|that is|это · вот · сокращение от that is
+there's|there is|есть · имеется · сокращение от there is
+what's|what is|что · сокращение от what is / what has
+who's|who is|кто · сокращение от who is
+here's|here is|вот · сокращение от here is
+let's|let us|давай · давайте
+i've|i have|у меня есть · я (уже) · сокращение от I have
+you've|you have|у тебя есть · ты (уже) · сокращение от you have
+we've|we have|у нас есть · мы (уже) · сокращение от we have
+they've|they have|у них есть · они (уже) · сокращение от they have
+i'll|i will|я буду · я сделаю · сокращение от I will
+you'll|you will|ты будешь · сокращение от you will
+he'll|he will|он будет · сокращение от he will
+she'll|she will|она будет · сокращение от she will
+it'll|it will|это будет · сокращение от it will
+we'll|we will|мы будем · сокращение от we will
+they'll|they will|они будут · сокращение от they will
+i'd|i would|я бы · сокращение от I would / I had
+you'd|you would|ты бы · сокращение от you would / you had
+he'd|he would|он бы · сокращение от he would / he had
+she'd|she would|она бы · сокращение от she would / she had
+we'd|we would|мы бы · сокращение от we would / we had
+they'd|they would|они бы · сокращение от they would / they had
+don't|do not|не · сокращение от do not
+doesn't|does not|не · сокращение от does not
+didn't|did not|не (в прошлом) · сокращение от did not
+can't|cannot|не могу · нельзя · сокращение от cannot
+couldn't|could not|не мог · не смог бы · сокращение от could not
+won't|will not|не буду · не станет · сокращение от will not
+wouldn't|would not|не стал бы · сокращение от would not
+shouldn't|should not|не следует · сокращение от should not
+isn't|is not|не является · нет · сокращение от is not
+aren't|are not|не являются · нет · сокращение от are not
+wasn't|was not|не был · не была · сокращение от was not
+weren't|were not|не были · сокращение от were not
+haven't|have not|не (сделал) · у меня нет · сокращение от have not
+hasn't|has not|не (сделал) · у него нет · сокращение от has not
+hadn't|had not|не (сделал раньше) · сокращение от had not
+mustn't|must not|нельзя · не должен · сокращение от must not
+ain't|is not|не · разговорное сокращение от am not / is not
+gonna|going to|собираться · буду · разговорное going to
+wanna|want to|хотеть · хочу · разговорное want to
+gotta|got to|надо · должен · разговорное got to
+y'all|you all|вы все · американское разговорное
+o'clock|o'clock|часов (о времени) · ровно
+thanks|thank|спасибо
+thank you|thank you|спасибо · благодарю
+you're welcome|you're welcome|пожалуйста · не за что
+excuse me|excuse me|извините · простите
+how are you|how are you|как дела? · как поживаешь?
+nice to meet you|nice to meet you|приятно познакомиться
+see you|see you|увидимся · до встречи
+of course|of course|конечно
+i mean|i mean|то есть · я имею в виду
+you know|you know|знаешь · понимаешь
+kind of|kind of|вроде · как бы · отчасти
+""",
+'it':"""
+grazie mille||большое спасибо
+prego||пожалуйста · не за что
+per favore||пожалуйста
+per piacere||пожалуйста
+scusa||извини · прости
+scusi||извините · простите
+buonasera||добрый вечер
+buonanotte||спокойной ночи
+arrivederci||до свидания
+a presto||до скорого
+come stai||как дела? · как ты?
+come sta||как дела? · как Вы?
+va bene||хорошо · ладно
+d'accordo||согласен · договорились
+non lo so||я не знаю
+c'è|esserci|есть · имеется
+ci sono|esserci|есть · имеются
+dov'è|dove essere|где находится? · где?
+com'è|come essere|какой? · как?
+cos'è|cosa essere|что это?
+che cosa||что
+un po'|un po'|немного · чуть-чуть
+po'|poco|немного
+allora||тогда · итак · ну
+magari||может быть · хорошо бы
+""",
+'pt':"""
+obrigado|obrigado|спасибо (говорит мужчина) · обязанный, благодарный
+obrigada|obrigado|спасибо (говорит женщина)
+muito obrigado|obrigado|большое спасибо
+muito obrigada|obrigado|большое спасибо
+de nada||не за что · пожалуйста
+por favor||пожалуйста
+olá||привет · здравствуйте
+oi||привет (Бразилия)
+tchau||пока
+bom dia||доброе утро · добрый день
+boa tarde||добрый день · добрый вечер
+boa noite||добрый вечер · спокойной ночи
+tudo bem||всё хорошо · как дела?
+tudo bom||всё хорошо · как дела?
+com licença||извините · разрешите
+desculpa||извини · прости
+desculpe||извините · простите
+você|você|ты · вы (вежливое обращение к одному человеку)
+vocês|você|вы (обращение к нескольким людям)
+a gente|a gente|мы (разговорное) · люди
+né||не так ли? · да? (разговорное)
+tá|estar|хорошо · ладно · (он/она) есть, находится
+tô|estar|я есть · я нахожусь (разговорное estou)
+pra|para|для · в · к (разговорное para)
+cadê||где? (разговорное)
+""",
+}
+
+FORMS={
+'en':"""
+be|am is are was were been being|
+have|has had having|
+do|does did done doing|
+go|goes went gone going|
+say|says said saying|
+get|gets got gotten getting|
+make|makes made making|
+know|knows knew known knowing|
+think|thinks thought thinking|
+take|takes took taken taking|
+see|sees saw seen seeing|
+come|comes came coming|
+give|gives gave given giving|
+find|finds found finding|
+tell|tells told telling|
+feel|feels felt feeling|
+leave|leaves left leaving|
+child|children|
+man|men|
+woman|women|
+person|people|
+""",
+'it':"""
+essere|sono sei è siamo siete ero eri era eravamo eravate erano fui fosti fu fummo foste furono sarò sarai sarà saremo sarete saranno sarei saresti sarebbe saremmo sareste sarebbero sia siano fossi fosse fossimo fossero stato stata stati state essendo sii|
+avere|ho hai ha abbiamo avete hanno avevo avevi aveva avevamo avevate avevano ebbi avesti ebbe avemmo aveste ebbero avrò avrai avrà avremo avrete avranno avrei avresti avrebbe avremmo avreste avrebbero abbia abbiano avessi avesse avuto avuta avendo|
+andare|vado vai va andiamo andate vanno andavo andava andai andò andarono andrò andrai andrà andremo andranno andrei andrebbe vada vadano andato andata andati andate andando|
+fare|faccio fai fa facciamo fate fanno facevo faceva facevano feci fece fecero farò farai farà faremo faranno farei farebbe faccia facciano fatto fatta fatti fatte facendo|
+dire|dico dici dice diciamo dite dicono dicevo diceva dicevano dissi disse dissero dirò dirai dirà direi direbbe dica dicano detto detta detti dette dicendo|
+stare|sto stai sta stiamo state stanno stavo stava stavano stetti stette stettero starò starà starei starebbe stia stiano stato stando|
+dare|do dai dà diamo date danno davo dava diedi diede dettero darò darà darei darebbe dia diano dato data dando|
+venire|vengo vieni viene veniamo venite vengono venivo veniva venni venne vennero verrò verrai verrà verremo verranno verrei verrebbe venga vengano venuto venuta venuti venendo|
+potere|posso puoi può possiamo potete possono potevo poteva potevano potei poté potrò potrai potrà potremo potranno potrei potresti potrebbe potremmo potrebbero possa possano potuto|
+volere|voglio vuoi vuole vogliamo volete vogliono volevo voleva volevano volli volle vorrò vorrai vorrà vorrei vorresti vorrebbe vorremmo vorrebbero voglia vogliano voluto|
+dovere|devo devi deve dobbiamo dovete devono dovevo doveva dovevano dovrò dovrai dovrà dovrei dovresti dovrebbe dovremmo dovrebbero debba debbano dovuto|
+sapere|so sai sa sappiamo sapete sanno sapevo sapeva sapevano seppi seppe saprò saprai saprà saprei saprebbe sappia sappiano saputo|
+uscire|esco esci esce usciamo uscite escono uscivo usciva uscii uscì uscirò esca escano uscito uscita|
+bere|bevo bevi beve beviamo bevete bevono bevevo beveva bevvi bevve berrò berrei beva bevuto bevendo|
+tenere|tengo tieni tiene teniamo tenete tengono tenni tenne terrò terrei tenga tengano tenuto|
+rimanere|rimango rimani rimane rimaniamo rimangono rimasi rimase rimarrò rimarrei rimanga rimasto rimasta|
+vedere|vedo vedi vede vediamo vedete vedono vidi vide videro vedrò vedrai vedrà vedrei veda visto vista visti viste|
+prendere|presi prese presero preso presa presi prese|
+mettere|misi mise misero messo messa|
+scrivere|scrissi scrisse scritto scritta|
+leggere|lessi lesse letto letta|
+chiudere|chiusi chiuse chiuso chiusa|
+aprire|aperto aperta|
+vivere|vissi visse vissuto vivrò vivrei|
+nascere|nacqui nacque nato nata nati|
+morire|muoio muori muore muoiono morto morta|
+piacere|piaccio piace piacciono piacque piaciuto piaciuta piaccia|
+conoscere|conobbi conobbe conosciuto conosciuta|
+""",
+'pt':"""
+ser|sou és é somos sois são era eras éramos eram fui foste foi fomos foram serei serás será seremos serão seria seríamos seriam seja sejas sejamos sejam fosse fosses fôssemos fossem for formos forem sido sendo|
+estar|estou estás está estamos estão estava estavas estávamos estavam estive estiveste esteve estivemos estiveram estarei estará estaremos estarão estaria esteja estejam estivesse estivessem estiver estiverem estado estando|
+ter|tenho tens tem temos têm tinha tinhas tínhamos tinham tive tiveste teve tivemos tiveram terei terá teremos terão teria teríamos teriam tenha tenhas tenhamos tenham tivesse tivessem tiver tiverem tido tendo|
+ir|vou vais vai vamos ides vão ia ias íamos iam fui foste foi fomos foram irei irá iremos irão iria vá vás vamos vão fosse for indo ido|
+fazer|faço fazes faz fazemos fazem fazia fazíamos faziam fiz fizeste fez fizemos fizeram farei farás fará faremos farão faria faríamos fariam faça faças façamos façam fizesse fizer feito feita feitos feitas fazendo|
+poder|posso podes pode podemos podem podia podíamos podiam pude pudeste pôde pudemos puderam poderei poderá poderia possa possas possamos possam pudesse puder podido podendo|
+dizer|digo dizes diz dizemos dizem dizia dizíamos diziam disse disseste dissemos disseram direi dirá diremos dirão diria diga digas digamos digam dissesse disser dito dita ditos ditas dizendo|
+dar|dou dás dá damos dão dava davam dei deste deu demos deram darei dará daria dê dês demos deem desse der dado dada dando|
+ver|vejo vês vê vemos veem via víamos viam vi viste viu vimos viram verei verá veria veja vejas vejamos vejam visse vir visto vista vistos vistas vendo|
+vir|venho vens vem vimos vêm vinha vínhamos vinham vim vieste veio viemos vieram virei virá viria venha venham viesse vier vindo|
+saber|sei sabes sabe sabemos sabem sabia sabíamos sabiam soube soubeste soubemos souberam saberei saberá saberia saiba saibas saibamos saibam soubesse souber sabido sabendo|
+querer|quero queres quer queremos querem queria queríamos queriam quis quiseste quisemos quiseram quererei quererá quereria queira queiras queiramos queiram quisesse quiser querido querendo|
+haver|há hei hás havemos hão havia houve haverá haveria haja hajam houvesse houver havido havendo|
+pôr|ponho pões põe pomos põem punha punham pus pôs pusemos puseram porei porá poria ponha ponham pusesse puser posto posta postos postas pondo|
+trazer|trago trazes traz trazemos trazem trazia trouxe trouxeste trouxemos trouxeram trarei trará traria traga tragam trouxesse trouxer trazido trazendo|
+ler|leio lês lê lemos leem lia li leu leram lerei leria leia leiam lido lendo|
+sair|saio sais sai saímos saem saía saíam saí saiu saíram sairei sairia saia saiam saído saindo|
+ouvir|ouço ouves ouve ouvimos ouvem ouvia ouvi ouviu ouviram ouvirei ouviria ouça ouçam ouvido ouvindo|
+pedir|peço pedes pede pedimos pedem pedia pedi pediu pediram pedirei peça peçam pedido pedindo|
+dormir|durmo dormes dorme dormimos dormem dormia dormi dormiu dormiram durma durmam dormido dormindo|
+perder|perco perdes perde perdemos perdem perdia perdi perdeu perderam perca percam perdido perdendo|
+""",
+}
+
+def rows(text):
+    return [r for r in text.splitlines() if r and not r.startswith('#')]
+
+def enrich(items,lang='es'):
     seen=set()
-    for row in Path('Tools/context.txt').read_text().splitlines():
-        if not row or row.startswith('#'):continue
+    source=(ROOT/'Tools/context.txt').read_text() if lang=='es' else CONTEXT.get(lang,'')
+    for row in rows(source):
         surface,lemma,gloss=row.split('|')
         assert surface==surface.lower().strip() and surface not in seen and len(surface.split())<=6
         assert gloss and len(gloss.split(' · ')[0])<=38
         seen.add(surface)
         old=items.get(surface,[surface,''])
         senses=list(dict.fromkeys(gloss.split(' · ')+old[1].split(' · ')))
+        if lang!='es':senses=distinct(senses)[:3]
         items[surface]=[lemma or old[0],' · '.join(x for x in senses if x)]
     return len(seen)
+
+def distinct(senses):
+    # "вы (вежливое ...)" and "вы", "добрый день!" and "добрый день" count as one sense.
+    out,keys=[],set()
+    for x in senses:
+        k=re.sub(r'\([^()]*\)|[!?.,;:—-]',' ',x.lower()).split()
+        k=' '.join(k)
+        if x and k not in keys:keys.add(k);out.append(x)
+    return out
+
 if __name__=='__main__':
-    path=Path('Data/words.json')
+    lang=sys.argv[1] if len(sys.argv)>1 else 'es'
+    path=ROOT/'Data'/'dict'/(lang+'-ru.json')
     items=json.loads(path.read_bytes())
-    print(enrich(items),'curated entries, total',len(items))
-    path.write_text(json.dumps(items,ensure_ascii=False,separators=(',',':')))
+    print(enrich(items,lang),'curated entries, total',len(items))
+    path.write_text(json.dumps(items,ensure_ascii=False,separators=(',',':')),encoding='utf-8')

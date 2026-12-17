@@ -9,3 +9,9 @@ https://kaikki.org/ruwiktionary/rawdata.html
 Изменения — выбор испанских статей, сокращение значений, индекс словоформ, собственные примеры и дополнения.
 Словарный пакет распространяется по CC BY-SA 4.0
 https://creativecommons.org/licenses/by-sa/4.0/
+
+Словари en-ru, it-ru и pt-ru в Data/dict/ построены из того же дампа русского Викисловаря (авторы Викисловаря, Wiktionary contributors) через Wiktextract и Kaikki.org.
+Изменения — выбор статей английского, итальянского и португальского языков, очистка и сокращение значений, индекс словоформ, автоматически построенные правильные словоформы, собственные разговорные дополнения. Данные изменены и сокращены по сравнению с исходными статьями.
+Все словари Data/dict/*.json распространяются по CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+Dictionaries in Data/dict/ (es-ru, en-ru, it-ru, pt-ru) are adapted from the Russian Wiktionary by Wiktionary contributors, extracted with Wiktextract (https://kaikki.org/ruwiktionary/rawdata.html). The data has been modified and abridged. License: CC BY-SA 4.0.
