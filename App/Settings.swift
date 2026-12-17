@@ -245,7 +245,7 @@ struct Options: View {
                 aiSection
                 experimentsSection
                 aboutSection
-            }.formStyle(.grouped)
+            }.formStyle(.grouped).disabled(s.readOnly)
         }.interactiveDismissDisabled(s.loading || busy)
         #if os(macOS)
         .frame(width:500,height:600)

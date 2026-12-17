@@ -24,7 +24,12 @@ async function install(){
 self.addEventListener('install',e=>e.waitUntil(install()))
 self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const key of await caches.keys())if(key.startsWith('habla-shell-')&&key!==version)await caches.delete(key)
+  const cache=await caches.open(version)
+  const {engine}=await (await cache.match('build.json')).json()
+  for(const key of await caches.keys()){
+    if(key.startsWith('habla-shell-')&&key!==version)await caches.delete(key)
+    if(engine?.sha256&&(key==='habla-engine'||key.startsWith('habla-engine-'))&&key!=='habla-engine-'+engine.sha256)await caches.delete(key)
+  }
   await self.clients.claim()
 })()))
 self.addEventListener('fetch',e=>{

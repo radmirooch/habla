@@ -254,7 +254,7 @@ struct GrammarLibrary: View {
                                                         .font(.caption).foregroundStyle(accentInk)
                                                 }
                                             }.padding(.vertical,4)
-                                        }
+                                        }.disabled(session.readOnly)
                                     }
                                 }
                             }

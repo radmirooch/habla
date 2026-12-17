@@ -202,7 +202,7 @@ struct TeacherView:View {
                                     Button("Разобрать фразу") {
                                         own = message.content
                                         checking = true
-                                    }.buttonStyle(.borderless).disabled(session.phase != .idle || teacher.waiting)
+                                    }.buttonStyle(.borderless).disabled(session.readOnly || session.phase != .idle || teacher.waiting)
                                 }
                             }.padding(14).background(mine ? accentInk.opacity(0.14) : Color.secondary.opacity(0.08),in:RoundedRectangle(cornerRadius:16))
                                 .frame(maxWidth:.infinity,alignment:mine ? .trailing : .leading)
@@ -239,6 +239,7 @@ struct TeacherView:View {
         .alert("Твоя фраза",isPresented:$checking) {
             TextField("Что ты сказал?",text:$own)
             Button("Сохранить и разобрать") {
+                guard !session.readOnly else { return }
                 let text = own.trimmingCharacters(in:.whitespacesAndNewlines)
                 guard !text.isEmpty, text.utf16.count <= 500, session.phase == .idle else {
                     teacher.error = "Нужна одна фраза до 500 символов после остановки разговора."

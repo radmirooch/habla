@@ -54,7 +54,7 @@ let db=await storage.load()
 let blocked=storage.status.readOnly
 let partialPack=[],catalogPending=true,changingPack=false
 const readActions=new Set('close settings packs applyUpdate lookup expression chooseEnd endAt favorites moreWords export transfer exportStudy openHistory latest historyBack scope prevRows nextRows nextMatch prevMatch tab'.split(' '))
-let personal=new Map(), dict={}, dictState='loading', pack=false, offline=false, downloading=null
+let personal=new Map(), dict={}, dictNames=[], dictState='loading', pack=false, offline=false, downloading=null
 let catalog=null, build=null, lang=db.language||'es', recogniser=null, needed=[], noModel=false, engineStale=false
 // Words, chats and lessons carry lang. Views below show the current language.
 const myWords=()=>db.words.filter(w=>(w.lang||'es')===lang)
@@ -745,7 +745,7 @@ function settings(){
  const stats=timing?.count?'<details><summary>Скорость обработки</summary>'+first+'<h3>Ответ движка</h3><p>Медиана · '+timing.percentile(.5)+' мс<br>95-й процентиль · '+timing.percentile(.95)+' мс</p><p class="help">Время от отправки 40 мс звука до ответа движка, включая очередь. Это не задержка появления фразы. Только текущий или последний сеанс, без записи на диск.</p></details>':''
  const version=build?.version?'Habla '+build.version+' ('+build.build+')':'Habla · сборка разработчика'
  modal('Настройки','<h3>Изучаемый язык</h3>'+languageSelect('settingsLanguage')+
- '<p class="muted">Речь · '+h(langInfo().name)+' · '+(pack?'модель установлена на устройстве':noModel?'нет модели распознавания':'нужна загрузка'+(needed.length?' · '+packs.size(needed.reduce((a,x)=>a+(x.bytes||0),0)):''))+'<br>Словарь · '+h(dictMessage())+'</p>'+
+ '<p class="muted">Речь · '+h(langInfo().name)+' · '+(pack?h(recogniser.model.cache===packs.USER_MODELS?'TinyASR · '+recogniser.model.name+' (своя модель)':recogniser.model.name):noModel?'нет модели распознавания':'нужна загрузка'+(needed.length?' · '+packs.size(needed.reduce((a,x)=>a+(x.bytes||0),0)):''))+'<br>Словарь · '+h([...dictNames,dictMessage()].join(' · '))+'</p>'+
  (!active?(pack?btn('uninstall','Удалить модель речи','secondary'):noModel?'':speechButton('secondary')):'')+
  (!active?dictButton():'')+
  (!active&&partialPack.length&&!pack?btn('cancelPartial','Удалить файлы незавершённой загрузки','link'):'')+
@@ -872,7 +872,7 @@ function transfer(){
  btn('import','Выбрать файл для импорта','secondary'))
 }
 function exportStudy(words,grammar,list=db.words){
- const json=studyFile({...db,words:list},words,grammar)
+ const json=studyFile({...db,words:list},words,grammar,notify)
  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
  const a=document.createElement('a');a.href=url;a.download=grammar?'Habla-study.json':'habla-'+lang+'-ru.json'
  document.body.append(a);a.click();a.remove()
@@ -917,8 +917,10 @@ async function act(action,v,el){
  case 'packs':packsPanel();break
  case 'experiments':experiments();break
  case 'getDictionary':
-   await packGet(v)
-   if(sheet.open)sheet.close()
+   if(await packGet(v)){
+     if(sheet.open)sheet.close()
+     notify('Словарь установлен.')
+   }
    break
  case 'packGet':await packGet(v);break
  case 'packRemove':await packRemove(v);break
@@ -1276,23 +1278,26 @@ function dictNote(){
  return dictState==='missing'||dictState==='none'?'<p class="help">Словарь '+h(pair())+' · '+h(dictMessage())+'</p>'+dictButton():''
 }
 async function loadDictionary(code=lang){
- dictState='loading';dict={}
+ dictState='loading';dict={};dictNames=[]
+ const names=[]
  let base=null,missing=false
  try{
    const d=packs.dictionaryFor(code,catalog)
    if(d){
      if(packs.bundled(d,build)||await packs.installed(d))base=await packs.readDictionary(d,build)
      if(!base)missing=true
+     else names.push(d.name+' ('+(packs.bundled(d,build)?'встроенный':'из каталога')+')')
    }
    for(const u of db.packs.dictionaries.filter(x=>x.from===code)){
      const entries=await packs.userDictionary(u)
-     if(entries)base=Object.assign(base||{},entries)
+     if(entries){base=Object.assign(base||{},entries);names.push(u.name+' (свой)')}
    }
  }catch{
    if(code===lang){dictState='error';notify('Словарь не загружен. Перезагрузи страницу с подключением.')}
    return
  }
  if(code!==lang)return
+ dictNames=names
  dict=base||{}
  dictState=base?'ready':missing?'missing':'none'
  refresh()
@@ -1328,15 +1333,22 @@ async function refreshPacks(){
  // A new release can change only the engine (under 1 MB). Fetch it quietly.
  if(!storage.status.readOnly&&engineStale&&navigator.onLine&&!downloading&&!active)install(needed,null,null).catch(()=>{})
 }
-async function install(list,heading,done){
+async function install(list,heading,done,dictionaryOnly=false){
  if(!build?.engine||!catalog)throw Error('Каталог пакетов недоступен. Перезагрузи страницу.')
- if(downloading||active||!list.length||storage.status.readOnly)return
+ if(downloading){if(dictionaryOnly)notify('Дождись завершения текущей загрузки.');return}
+ if((active&&!dictionaryOnly)||!list.length||storage.status.readOnly)return
+ if(dictionaryOnly)notify('Загрузка словаря…')
  const ctl=downloading=new AbortController()
  const show=msg=>{if($('#loading'))$('#loading').textContent=msg;else if($('#packProgress'))$('#packProgress').textContent=msg}
  if(heading)modal(heading,'<p id="loading">Подготовка…</p><p class="muted">'+h(list.map(x=>x.name+(x.bytes?' · '+packs.size(x.bytes):'')).join(' · '))+'</p><p class="help">Оставь вкладку открытой. Микрофон включается отдельно. При отмене проверенные файлы останутся до продолжения или удаления пакета.</p>'+btn('close','Отменить загрузку'))
  try{
    await packs.download(list,show,ctl.signal,s=>{if(heading)partialPack.push(s)})
    storage.persist()
+   if(dictionaryOnly){
+     packState.set('d:'+list[0].item.id,true)
+     await loadDictionary()
+     return dictState==='ready'
+   }
    await resolveSpeech()
    if(heading&&$('#loading'))sheet.close()
    await refreshPacks()
@@ -1364,7 +1376,7 @@ async function packGet(v){
  else{const d=(catalog?.dictionaries||[]).find(x=>x.id===pid);list=[d&&packs.dictionaryFor(d.from,catalog)]}
  list=list.filter(Boolean)
  if(!list.length)throw Error('Пакет не найден в каталоге')
- try{await install(list,null,'Пакет установлен')}
+ try{return await install(list,null,'Пакет установлен',kind==='d')}
  finally{if(sheet.open&&$('#packProgress'))packsPanel()}
 }
 async function packRemove(v){
@@ -1445,25 +1457,29 @@ async function setLanguage(code){
  if(active||dictation||capture)throw Error('Сначала заверши разговор')
  if(!allLanguages().some(l=>l.code===code))throw Error('Язык недоступен')
  lang=code;db.language=code;save();index()
- pack=false;needed=[];noModel=false;recogniser=null;dict={};dictState='loading'
+ pack=false;needed=[];noModel=false;recogniser=null;dict={};dictNames=[];dictState='loading'
  discardWarm()
  render()
  await refreshPacks()
 }
 // Updates: a new version waits until the user taps «Обновить».
-let registration=null,updating=false,offlineError=''
+let registration=null,offlineError=''
 function offerUpdate(reg){registration=reg;$('#update').hidden=false}
 function applyUpdate(){
  if(active||capture||dictation){notify('Заверши разговор, затем обнови.');return}
- updating=true
  if(registration?.waiting)registration.waiting.postMessage('skipWaiting')
  else location.reload()
 }
-if(storage.status.migrated)setTimeout(()=>notify('Данные перенесены в новое хранилище.'),300)
+if(!storage.status.readOnly&&storage.status.message)setTimeout(()=>notify(storage.status.message),300)
+else if(storage.status.migrated)setTimeout(()=>notify('Данные перенесены в новое хранилище.'),300)
 expire()
 render()
 if('serviceWorker' in navigator){
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updating){updating=false;location.reload()}})
+ let controlled=!!navigator.serviceWorker.controller
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(controlled)location.reload()
+   controlled=true
+ })
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{
    const watch=w=>w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offerUpdate(reg)})
    if(reg.waiting&&navigator.serviceWorker.controller)offerUpdate(reg)

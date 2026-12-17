@@ -104,9 +104,12 @@ struct Archive: Codable {
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let found = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
-        chats = try c.decodeIfPresent([Conversation].self, forKey: .chats) ?? []
-        words = try c.decodeIfPresent([Entry].self, forKey: .words) ?? []
+        let found = c.contains(.schema) ? try c.decode(Int.self, forKey: .schema) : 1
+        guard found >= 1 else {
+            throw DecodingError.dataCorruptedError(forKey:.schema,in:c,debugDescription:"Некорректная версия истории.")
+        }
+        chats = try c.decode([Conversation].self, forKey: .chats)
+        words = try c.decode([Entry].self, forKey: .words)
         lastLegacyImport = try c.decodeIfPresent(Date.self,forKey:.lastLegacyImport)
         loadedSchema = found
         var step = found
@@ -364,8 +367,15 @@ final class Capture: SoundInput {
 }
 
 @MainActor final class Session: ObservableObject {
-    @Published var archive = Archive() {
-        didSet { if archive.words != oldValue.words { rebuildGlossary() } }
+    @Published private var storedArchive = Archive() {
+        didSet { if storedArchive.words != oldValue.words { rebuildGlossary() } }
+    }
+    var archive: Archive {
+        get { storedArchive }
+        set {
+            guard !readOnly else { return }
+            storedArchive = newValue
+        }
     }
     private(set) var glossary = Glossary(nil,[])
     @Published var phase = Phase.idle
@@ -477,7 +487,7 @@ final class Capture: SoundInput {
             } catch {
                 writable = false
                 readOnly = true
-                message = "Не удалось открыть историю. Запись на диск отключена. " + error.localizedDescription
+                message = "Не удалось открыть историю. Доступ только для чтения. " + error.localizedDescription
             }
             catalog = PackCatalog(resources:resources,userRoot:dataFolder,user:UserPacks.load(dataFolder))
         } else {
@@ -640,7 +650,7 @@ final class Capture: SoundInput {
     }
     @discardableResult
     func applyRetention(on now:Date, examples:Bool? = nil) -> Int {
-        guard let cutoff = retention.cutoff(now) else { return 0 }
+        guard !readOnly, let cutoff = retention.cutoff(now) else { return 0 }
         let keep = phase == .idle ? nil : current
         var next = archive
         let removed = next.purge(before:cutoff,examples:examples ?? retentionExamples,keep:keep)
@@ -652,6 +662,7 @@ final class Capture: SoundInput {
     }
     // Called when the app quits. Lines are already in the archive.
     func close() {
+        guard !readOnly else { return }
         end()
         if retention == .session {
             token = UUID()
@@ -739,7 +750,7 @@ final class Capture: SoundInput {
         return mic
     }
     func begin(videoPID:Int32? = nil) async {
-        guard phase == .idle || phase == .paused else { return }
+        guard !readOnly, phase == .idle || phase == .paused else { return }
         let resume = phase == .paused
         resuming = resume
         if !resume { playerPID = videoPID }

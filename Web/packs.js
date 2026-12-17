@@ -139,13 +139,14 @@ export async function download(list,show=()=>{},signal,onStored=()=>{}){
  }
 }
 export async function remove(s){if(globalThis.caches)await (await caches.open(s.cache)).delete(new URL(s.url,location.href))}
+const packCache=name=>[PACKS,ENGINE,...LEGACY].includes(name)||name.startsWith(ENGINE+'-')
 export async function removeAll(){
  if(!globalThis.caches)return
- for(const name of await caches.keys())if([PACKS,ENGINE,...LEGACY].includes(name)||name.startsWith(ENGINE+'-'))await caches.delete(name)
+ for(const name of await caches.keys())if(packCache(name))await caches.delete(name)
 }
 export async function anyStored(){
  if(!globalThis.caches)return false
- for(const name of [PACKS,ENGINE,...LEGACY])if(await caches.has(name)&&(await (await caches.open(name)).keys()).length)return true
+ for(const name of await caches.keys())if(packCache(name)&&(await (await caches.open(name)).keys()).length)return true
  return false
 }
 export const size=n=>n>=1048576?(n/1048576).toFixed(n>=10485760?0:1).replace('.',',')+' МБ':Math.max(1,Math.round(n/1024))+' КБ'

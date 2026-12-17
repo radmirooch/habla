@@ -88,13 +88,13 @@ struct MovieWordCard:View {
                             s.archive.record(e,star:false)
                             s.save()
                         }label:{Label(saved == nil ? "В словарь" : "В словаре",systemImage:saved == nil ? "book" : "checkmark")}
-                        .disabled(saved != nil)
+                        .disabled(s.readOnly || saved != nil)
                         if !current.definition.isEmpty {
                             Button {
                                 s.archive.practice(e){p in p.scheduled=true;p.due=nil}
                                 s.save()
                             }label:{Label(current.readyForReview ? "В повторении" : "В повторение",systemImage:current.readyForReview ? "checkmark" : "plus")}
-                            .disabled(current.readyForReview)
+                            .disabled(s.readOnly || current.readyForReview)
                         }
                     }.buttonStyle(.bordered).controlSize(.regular)
                 }
@@ -440,6 +440,7 @@ struct PhraseReview: View {
                             let items = s.lookup(line,at:index,source:context.source)
                             guard !items.isEmpty else { return }
                             selection = Selection(entries:Array(items.reversed()))
+                            guard !s.readOnly else { return }
                             s.archive.recordLookup(items)
                             s.save()
                         }
@@ -550,7 +551,7 @@ struct MovieView: View {
                     if s.phase == .idle {
                         Button { if s.ready { c.startPlayer() } else { options = true } } label: {
                             Label(s.ready ? "Начать" : "Настроить Apple",systemImage:"play.fill").frame(maxWidth:.infinity)
-                        }.buttonStyle(.borderedProminent).disabled(c.selected == 0 && s.ready)
+                        }.buttonStyle(.borderedProminent).disabled(s.readOnly || c.selected == 0 && s.ready)
                     } else {
                         if s.phase == .live || s.phase == .paused {
                             Button(s.phase == .paused ? "Продолжить":"Пауза") { c.pause() }

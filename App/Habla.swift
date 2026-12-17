@@ -35,7 +35,7 @@ struct HistoryDetail:View {
                 if chat.media != true && (chat.id != s.current || s.phase == .idle) {
                     Button { reviewing = true } label: {
                         Label("Разобрать",systemImage:"person.text.rectangle").frame(maxWidth:.infinity)
-                    }.buttonStyle(.bordered).padding(.horizontal)
+                    }.buttonStyle(.bordered).padding(.horizontal).disabled(s.readOnly)
                     .sheet(isPresented:$reviewing) { SpeechReviewList(chatID:chat.id).environmentObject(s) }
                 }
                 TranslationBar()
@@ -98,7 +98,7 @@ struct History: View {
                         }
                         Spacer(minLength:4)
                         if c.id != s.current || s.phase == .idle {
-                            Button(role:.destructive) { deleting = c.id } label: { Image(systemName:"trash") }.buttonStyle(.borderless).accessibilityLabel("Удалить разговор")
+                            Button(role:.destructive) { deleting = c.id } label: { Image(systemName:"trash") }.buttonStyle(.borderless).accessibilityLabel("Удалить разговор").disabled(s.readOnly)
                         }
                     }
                 }.overlay {
@@ -159,7 +159,7 @@ struct WordRow: View {
                 Button { s.archive.edit(entry) { $0.favorite.toggle() }; s.save() } label: {
                     Image(systemName:entry.favorite ? "star.fill":"star").font(.title3)
                         .foregroundStyle(entry.favorite ? Color.orange : Color.secondary.opacity(0.7)).frame(width:34,height:38)
-                }.buttonStyle(.borderless).accessibilityLabel(entry.favorite ? "Убрать из избранного":"В избранное")
+                }.buttonStyle(.borderless).accessibilityLabel(entry.favorite ? "Убрать из избранного":"В избранное").disabled(s.readOnly)
             }
             if open {
                 LearningControls(entry:entry)
@@ -173,7 +173,7 @@ struct WordRow: View {
                     Spacer()
                     Button(role:.destructive) { s.archive.words.removeAll { $0.same(entry) }; s.save() } label: {
                         Label("Удалить",systemImage:"trash")
-                    }.buttonStyle(.borderless)
+                    }.buttonStyle(.borderless).disabled(s.readOnly)
                 }.font(.callout)
             }
         }.padding(.vertical,6)
@@ -213,7 +213,7 @@ struct Words: View {
                     .menuStyle(.borderlessButton).fixedSize()
                     #endif
                     .accessibilityLabel("Фильтр и порядок")
-                    Button { creating = true } label: { Image(systemName:"plus").font(.title3) }.accessibilityLabel("Новое слово")
+                    Button { creating = true } label: { Image(systemName:"plus").font(.title3) }.accessibilityLabel("Новое слово").disabled(s.readOnly)
                 }.padding(.horizontal).padding(.top,10)
                 .sheet(isPresented:$creating) { EditWord(existing:nil) }
                 #if os(macOS)
@@ -273,6 +273,10 @@ struct Home: View {
     #endif
     var body: some View {
         VStack(spacing:0) {
+            if s.readOnly {
+                Label("Только чтение. Запись разговоров и изменение данных недоступны.",systemImage:"lock.fill")
+                    .font(.callout).padding(8)
+            }
             #if os(macOS)
             if tab == 0 {
                 HStack {

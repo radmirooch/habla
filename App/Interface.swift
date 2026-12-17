@@ -53,7 +53,7 @@ struct TranslationCard: View {
                         session.save()
                     } label: {
                         Image(systemName:starred ? "star.fill":"star").font(.title2).foregroundStyle(.orange).frame(width:44,height:44)
-                    }.buttonStyle(.plain).accessibilityLabel(starred ? "Убрать из избранного":"В избранное")
+                    }.disabled(session.readOnly).buttonStyle(.plain).accessibilityLabel(starred ? "Убрать из избранного":"В избранное")
                 }
                 LearningControls(entry:selected)
                 if e.id != selection.entries.last?.id { Divider() }
@@ -92,6 +92,7 @@ struct Feed: View {
         guard !entries.isEmpty else { return }
         follow = false
         selection = Selection(entries:Array(entries.reversed()))
+        guard !session.readOnly else { return }
         session.archive.recordLookup(entries)
         session.save()
     }
@@ -109,7 +110,7 @@ struct Feed: View {
                             let tag:Int? = role == .me ? 0 : role == .other ? 6 : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
                             let bubble=Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0) }
                             if let tag {
-                                VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble){ choice in
+                                VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble,readOnly:session.readOnly){ choice in
                                     guard let index=session.archive.chats.firstIndex(where:{$0.id==chat?.id}),chat?.review(row.id)==nil else{return}
                                     if session.archive.chats[index].attribution==nil {session.archive.chats[index].attribution=[:]}
                                     session.archive.chats[index].attribution?[row.id]=choice;session.save()
@@ -249,12 +250,12 @@ struct Live: View {
                 #if VOICE_ENGINE
                 if s.voiceExperiment {
                     Button {voiceSheet=true} label:{Label("Мой голос",systemImage:"person.wave.2")}
-                        .disabled(s.phase != .idle || sample != nil)
+                        .disabled(s.readOnly || s.phase != .idle || sample != nil)
                         .sheet(isPresented:$voiceSheet){VoiceSetup().environmentObject(s)}
                 }
                 #endif
                 ModeMenu()
-                LanguageMenu().disabled(s.phase != .idle || sample != nil)
+                LanguageMenu().disabled(s.readOnly || s.phase != .idle || sample != nil)
                 Button { options = true } label:{
                     Label(s.backend.rawValue,systemImage:"slider.horizontal.3")
                 }.buttonStyle(.bordered).disabled(s.phase != .idle || sample != nil)
@@ -278,7 +279,7 @@ struct Live: View {
                         if s.ready { Task { await s.begin() } } else { options = true }
                     } label: {
                         Label(!s.ready ? (s.backend == .tiny ? "Добавить модель TinyASR" : "Настроить Apple") : s.phase == .paused ? "Продолжить":"Начать разговор",systemImage:s.ready ? "mic.fill":"arrow.down.circle").frame(maxWidth:.infinity)
-                    }.buttonStyle(.borderedProminent).tint(Color(red:0.14,green:0.42,blue:0.72))
+                    }.buttonStyle(.borderedProminent).tint(Color(red:0.14,green:0.42,blue:0.72)).disabled(s.readOnly)
                 } else if s.phase == .live {
                     Button { s.end(pause:true) } label: { Label("Пауза",systemImage:"pause.fill").frame(maxWidth:.infinity) }.buttonStyle(.bordered)
                 } else { ProgressView().frame(maxWidth:.infinity) }

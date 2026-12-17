@@ -134,13 +134,12 @@ async function digest(raw){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
 }
-let backup=null
-function retireBackup(){
- if(backup===null)return
- if(localStorage.getItem(LEGACY)!==backup)throw Error(conflict)
- localStorage.removeItem(LEGACY)
- localStorage.removeItem(DIGEST)
- backup=null
+const retained='Старая копия habla-v1 сохранена отдельно до ручной очистки. Совпадение данных не подтверждено.'
+function matchesBackup(raw,data){
+ try{
+   const old=JSON.parse(raw)
+   return old?.version===1&&JSON.stringify(complete(migrate(old)))===JSON.stringify(data)
+ }catch{return false}
 }
 let opening=Promise.resolve()
 // peek() waits for the latest load, so diagnostics never see an unopened store.
@@ -173,29 +172,30 @@ async function open(){
    const data=complete(migrate(source))
    if(!own)return readonly(locked,data)
    const migrating=stored===undefined||source.version<SCHEMA
+   let retire=false
    if(legacy!==null){
      const hash=await digest(legacy)
      const known=localStorage.getItem(DIGEST)
-     if(legacy!==localStorage.getItem(LEGACY))return readonly(conflict,data)
-     if(stored!==undefined&&(!known||known!==hash)){
-       // Older builds wrote migration metadata but no checksum. Do not
-       // discard an unverifiable rollback copy.
-       if(known||marker||(await backend.get('meta'))?.migratedFrom!==LEGACY)return readonly(conflict,data)
-       const old=JSON.parse(legacy)
-       validate(old)
-       if(old.chats.some(c=>!data.chats.some(x=>x.id===c.id))||old.words.some(w=>!data.words.some(x=>x.key===w.key)))return readonly(conflict,data)
-     }
-     backup=legacy
+     if(legacy!==localStorage.getItem(LEGACY))return readonly(retained,data)
      if(stored===undefined)localStorage.setItem(DIGEST,hash)
-     else retireBackup()
+     else if(known!=='keep'){
+       const verified=known!==null?known===hash:!marker&&(await backend.get('meta'))?.migratedFrom===LEGACY
+       if(!verified)return readonly(retained,data)
+       retire=!migrating&&matchesBackup(legacy,data)
+       // A later edit must not turn an ambiguous copy into a cleanup candidate.
+       if(!retire)localStorage.setItem(DIGEST,'keep')
+     }
    }
    if(migrating){
      if(stored!==undefined)await backend.put('backup-v1',stored)
      await backend.put('data',snapshot(data))
    }else if(await backend.get('backup-v1')!==undefined)await backend.remove('backup-v1')
    localStorage.setItem(MARKER,backend.kind)
-   if(data.retention==='session')retireBackup()
-   return result(data,{migrated:migrating})
+   if(retire&&localStorage.getItem(LEGACY)===legacy){
+     localStorage.removeItem(LEGACY)
+     localStorage.removeItem(DIGEST)
+   }
+   return result(data,{migrated:migrating,message:!migrating&&localStorage.getItem(LEGACY)!==null?retained:''})
  }catch{return readonly(UNREADABLE)}
 }
 let last=Promise.resolve()
@@ -203,10 +203,6 @@ export function save(data){
  if(readOnly||!backend)return Promise.reject(Error(status.message||'Только чтение'))
  try{
    const copy=snapshot(data)
-   if(backup!==null){
-     const kept=new Set(copy.chats.map(c=>c.id))
-     if(JSON.parse(backup).chats.some(c=>!kept.has(c.id)))retireBackup()
-   }
    const write=backend.put('data',copy)
    last=write.catch(()=>{})
    return write
@@ -217,7 +213,7 @@ export async function wipe(){
  await last
  await backend.put('data',empty())
  for(const key of ['meta','backup-v1'])await backend.remove(key)
- localStorage.removeItem(LEGACY);localStorage.removeItem(DIGEST);backup=null
+ localStorage.removeItem(LEGACY);localStorage.removeItem(DIGEST);status.message=''
 }
 // For tests and diagnostics: the stored record, not the in-memory state.
 export async function peek(){await opening.catch(()=>{});await last;return backend?.get('data')}

@@ -8,6 +8,7 @@ struct VoiceRow:View {
     let draft:Bool
     let verified:Bool
     let bubble:Bubble
+    var readOnly = false
     let change:(Int)->Void
     @Environment(\.accessibilityReduceMotion) var reduced
     var name:String {
@@ -21,7 +22,7 @@ struct VoiceRow:View {
     }
     var body:some View {
         VStack(alignment:role==0 ? .trailing : role<0 ? .center : .leading,spacing:3) {
-            if draft || verified {Text(name).font(.caption.bold())}
+            if draft || verified || readOnly {Text(name).font(.caption.bold())}
             else {
                 Menu(name) {
                     Text("Изменить подпись. Для обучения подтверди фразу в истории.")

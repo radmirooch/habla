@@ -60,9 +60,33 @@ enum StorageChecks {
         let reader = Session(history:v9,resources:data)
         precondition(reader.readOnly && reader.message != nil)
         reader.archive.words.append(Entry(word:"x",lemma:"x",meaning:"x",example:"",source:nil,lang:"es"))
+        precondition(reader.archive.words.isEmpty)
         reader.save()
         do { let ok = try Data(contentsOf:v9) == future; precondition(ok) }
         print("PASS · newer schema is read only")
+
+        // A damaged working file must survive loading, edits, save and quit.
+        let damagedDir = root.appendingPathComponent("damaged")
+        try fm.createDirectory(at:damagedDir,withIntermediateDirectories:true)
+        let damaged = damagedDir.appendingPathComponent("History.v2.json")
+        for json in [
+            "{", "{}", #"{"schema":2,"words":[]}"#, #"{"schema":2,"chats":[]}"#,
+            #"{"schema":2,"chats":null,"words":[]}"#, #"{"schema":2,"chats":[],"words":null}"#,
+            #"{"schema":2,"chats":{},"words":[]}"#, #"{"schema":2,"chats":[],"words":[{}]}"#,
+            #"{"schema":0,"chats":[],"words":[]}"#, #"{"schema":null,"chats":[],"words":[]}"#
+        ] {
+            let original = Data(json.utf8)
+            try original.write(to:damaged)
+            let locked = Session(history:damaged,resources:data)
+            precondition(locked.readOnly && locked.message?.contains("только для чтения") == true)
+            locked.archive = separate
+            precondition(locked.archive.chats.isEmpty)
+            locked.save()
+            locked.close()
+            let after = try Data(contentsOf:damaged)
+            precondition(after == original)
+        }
+        print("PASS · damaged v2 history stays read only and byte-identical")
 
         // Retention removes old transcripts, keeps words and study phrases.
         let now = Date()

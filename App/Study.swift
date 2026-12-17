@@ -34,7 +34,7 @@ struct LearningControls: View {
             Button { editing = true } label: {
                 Image(systemName:"pencil").frame(width:26,height:26)
             }.buttonStyle(.borderless).accessibilityLabel("Изменить перевод")
-        }.font(.callout)
+        }.font(.callout).disabled(s.readOnly)
         .sheet(isPresented:$editing) { EditWord(existing:entry) }
     }
 }
@@ -75,7 +75,7 @@ struct EditWord: View {
                     }
                     s.save()
                     dismiss()
-                }.buttonStyle(.borderedProminent).disabled(key.isEmpty || meaning.isEmpty)
+                }.buttonStyle(.borderedProminent).disabled(s.readOnly || key.isEmpty || meaning.isEmpty)
             }
         }.textFieldStyle(.roundedBorder).padding(24)
         .onAppear { if let existing { spanish = existing.word; russian = existing.definition; add = existing.progress.scheduled || existing.definition.isEmpty } }
@@ -137,7 +137,7 @@ struct Study: View {
                 } else {
                     Button { transfer = true } label: { Image(systemName:"arrow.left.arrow.right").frame(width:32,height:30) }
                         .accessibilityLabel("Перенос занятий").disabled(s.phase != .idle)
-                    Button { newWord = true } label: { Image(systemName:"plus").font(.title3) }.accessibilityLabel("Добавить слово")
+                    Button { newWord = true } label: { Image(systemName:"plus").font(.title3) }.accessibilityLabel("Добавить слово").disabled(s.readOnly)
                 }
             }
             if let current {
@@ -187,7 +187,7 @@ struct Study: View {
                             if !due.isEmpty {
                                 Button { start(Array(due.prefix(20))) } label: {
                                     Text("Повторить по плану · \(min(20,due.count))").frame(maxWidth:.infinity)
-                                }.buttonStyle(.borderedProminent).controlSize(.large)
+                                }.buttonStyle(.borderedProminent).controlSize(.large).disabled(s.readOnly)
                             }
                             if !deck.isEmpty {
                                 Button { start(Array(deck.shuffled().prefix(20)),scheduled:false) } label: {
@@ -235,7 +235,7 @@ struct Study: View {
                 s.archive.practice(word) { $0.scheduled = true; $0.due = nil }
                 s.save()
             } label: { Image(systemName:"plus.circle.fill").font(.title2).frame(width:36,height:36) }
-                .buttonStyle(.borderless).accessibilityLabel("Добавить " + word.word)
+                .buttonStyle(.borderless).accessibilityLabel("Добавить " + word.word).disabled(s.readOnly)
         }
     }
     func practiceView(_ entry:Entry) -> some View {
@@ -389,13 +389,14 @@ private struct StudyTransferView:View {
                         }
                         Text("Существующие записи и сроки повторений сохранятся.").font(.callout)
                         Button(additions.lessons.isEmpty ? "Добавить слова" : "Это мои фразы · Добавить") {
+                            guard !session.readOnly else { return }
                             let pending = file.additions(to:session.archive)
                             session.archive.words.insert(contentsOf:pending.words,at:0)
                             session.archive.chats.insert(contentsOf:pending.lessons,at:0)
                             session.save()
                             preview = nil
                             message = "Добавлено слов · \(pending.words.count), заданий · \(pending.lessons.count)"
-                        }.buttonStyle(.borderedProminent).disabled(session.phase != .idle)
+                        }.buttonStyle(.borderedProminent).disabled(session.readOnly || session.phase != .idle)
                         Button("Отмена") { preview = nil }
                     } else {
                         Text("На другое устройство").font(.headline)
@@ -407,7 +408,7 @@ private struct StudyTransferView:View {
                         Divider()
                         Text("С другого устройства").font(.headline)
                         Text("Открой файл Habla из приложения на телефоне. Сначала покажем, что будет добавлено.").foregroundStyle(.secondary)
-                        Button("Выбрать файл") { importing = true }.buttonStyle(.bordered)
+                        Button("Выбрать файл") { importing = true }.disabled(session.readOnly).buttonStyle(.bordered)
                     }
                     if !message.isEmpty { Text(message).font(.callout) }
                 }.padding(22).frame(maxWidth:.infinity,alignment:.leading)

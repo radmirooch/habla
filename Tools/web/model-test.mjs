@@ -134,7 +134,13 @@ assert.equal(previewStudy(blank(),{...old,entries:[{...old.entries[0],language:'
 assert.throws(()=>previewStudy(blank(),{...file,sourceLanguage:'??'}))
 assert.equal(previewStudy(blank(),{...old,version:2,sourceLanguage:undefined}).words[0].lang,'es')
 assert.equal(previewStudy(blank(),{...old,version:2,sourceLanguage:'pt-BR'}).words[0].lang,'pt-BR')
-assert.throws(()=>previewStudy(blank(),{...old,version:2,sourceLanguage:'pt-br-extra'}))
+assert.equal(previewStudy(blank(),{...old,version:2,sourceLanguage:'zh-hant-tw'}).words[0].lang,'zh-hant-tw')
+const reports=[]
+const legacyWords=['zh-hant-tw','bad--tag','es'].map(lang=>({...mixed.words[0],lang}))
+legacyWords.push({...mixed.words[0],meaning:'я'.repeat(601)})
+const exported=studyFile({words:legacyWords},true,false,msg=>reports.push(msg))
+assert.deepEqual(JSON.parse(exported).entries.map(e=>e.language),['zh-hant-tw','es'])
+assert.match(reports[0],/2/)
 for(const locale of ['pt_br','xy_123456789012']){
  assert.equal(wordResults(mixed.words,'',false,'Все слова','По алфавиту',locale).length,3)
 }

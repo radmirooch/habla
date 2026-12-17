@@ -122,7 +122,7 @@ export function mark(db,chat,index,role,text){
 }
 export {removeChat} from './storage.js'
 // Study files: version 1 is Spanish only; version 2 gives each entry a language.
-export const languageCode=/^[a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})?$/
+export const languageCode=/^[a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})*$/
 export function entryLanguage(file,x){
   const code=file.version===2?(x?.language??file.sourceLanguage??'es'):'es'
   return typeof code==='string'&&languageCode.test(code)?code:null
