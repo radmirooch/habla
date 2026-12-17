@@ -1,0 +1,314 @@
+# Conversational hints. Spanish surface | lemma (optional) | short RU meanings
+yo||я
+vos||ты · форма обращения в Аргентине и ряде других стран
+tú||ты
+él||он
+ella||она
+usted||вы · вежливое обращение
+nosotros||мы
+nosotras||мы
+ustedes||вы
+ellos||они
+ellas||они
+pero||но · однако
+ahora||сейчас · теперь
+acá||здесь · сюда
+dónde||где · куда
+cómo||как
+cuándo||когда
+porque||потому что
+aunque||хотя
+después||потом · после
+después de||после
+entonces||тогда · значит
+todavía||ещё · всё ещё
+todavía no||ещё нет
+ya no||уже не
+tampoco||тоже не
+aún no||ещё нет
+tal vez||может быть
+un poco más||ещё немного
+de verdad||правда · на самом деле
+a la derecha||направо · справа
+a la izquierda||налево · слева
+en frente de||напротив
+enfrente de||напротив
+al lado de||рядом с
+al lado del||рядом с
+cerca de||рядом с · недалеко от
+lejos de||далеко от
+en casa||дома
+a casa||домой
+en el centro||в центре
+al centro||в центр
+en el parque||в парке
+el parque||парк
+la plaza||площадь
+a la plaza||на площадь
+la parada||остановка
+la parada del colectivo||автобусная остановка
+el colectivo||автобус · коллектив
+cómo llego||как мне добраться
+cómo llegar||как добраться
+dónde está||где находится
+dónde están||где находятся
+dónde queda||где находится
+queda lejos||это далеко
+cuánto se tarda||сколько времени нужно
+en llegar||чтобы добраться
+me bajo acá||я выхожу здесь
+pará acá||остановись здесь
+a pie||пешком
+en colectivo||на автобусе
+en subte||на метро
+el baño||туалет · ванная
+el número||номер · число
+una farmacia||аптека
+la estación de trenes||вокзал
+la estación||станция
+necesito ayuda||мне нужна помощь
+me das una mano||поможешь мне
+me podés decir||можешь мне сказать
+me lo podés decir||можешь мне это сказать
+me lo podés escribir||можешь мне это написать
+me lo puedes escribir||можешь мне это написать
+me lo podés explicar||можешь мне это объяснить
+otra vez||ещё раз
+una vez más||ещё раз
+otra cosa||другое · ещё кое-что
+de otra manera||по-другому
+no entendí||я не понял · я не поняла
+no te entiendo||я тебя не понимаю
+no te escuché bien||я не расслышал · я не расслышала
+no puedo||я не могу
+no podemos||мы не можем
+no tengo||у меня нет
+no tenemos||у нас нет
+no tenés||у тебя нет
+no quiero||я не хочу
+no queremos||мы не хотим
+no me acuerdo||не помню
+me acuerdo de||я помню
+no lo sé||я этого не знаю
+no sabemos||мы не знаем
+no sabe||не знает · вы не знаете
+no sabes||ты не знаешь
+no sabés||ты не знаешь
+me llamo||меня зовут
+de dónde sos||откуда ты
+de dónde eres||откуда ты
+cuántos años tenés||сколько тебе лет
+cuántos años tienes||сколько тебе лет
+qué significa||что значит
+cómo se dice||как сказать
+en español||по-испански
+hablo un poco||я немного говорю
+estoy aprendiendo||я учу · я учусь
+mucho gusto||приятно познакомиться
+un segundo||секунду
+y vos||а ты · а у тебя
+qué bueno||как здорово
+por ahora no||пока нет
+por lo menos||по крайней мере
+todo el día||весь день
+a qué hora||во сколько
+a tiempo||вовремя
+a las dos||в два часа
+a las tres||в три часа
+te viene bien||тебе удобно
+nos encontramos||мы встречаемся · мы встретились
+nos escribimos||спишемся · пишем друг другу
+más tarde||позже
+ya estoy acá||я уже здесь
+ya estoy en camino||я уже в пути
+estoy en camino||я в пути
+en camino||в пути
+voy a llegar||я приду · я приеду
+un poco tarde||немного поздно
+te espero||я тебя жду
+hoy no puedo||сегодня не могу
+me tengo que ir||мне пора уходить
+tengo que irme||мне пора уходить
+me encantaría||с удовольствием · я бы очень хотел
+me gustaría||мне бы хотелось
+está bien||хорошо · в порядке
+está muy bien||очень хорошо
+no está mal||неплохо
+me parece||мне кажется
+lo que||то, что
+acabo de||я только что
+acabás de||ты только что
+acabas de||ты только что
+quisiera||я бы хотел · я бы хотела
+quise decir||я хотел сказать · я хотела сказать
+tomamos café|tomar café|выпьем кофе · пьём кофе · выпили кофе
+tomamos un café|tomar un café|выпьем кофе · пьём кофе · выпили кофе
+tomar café||пить кофе
+tomamos algo|tomar algo|выпьем что-нибудь
+café con leche||кофе с молоком
+un café con leche||кофе с молоком
+el café||кофе · кафе
+el té||чай
+sin azúcar||без сахара
+sin gas||без газа
+con gas||с газом
+agua sin gas||вода без газа
+agua con gas||газированная вода
+la cuenta||счёт
+la carta||меню · письмо
+me traés||принесёшь мне
+me traes||принесёшь мне
+qué me recomendás||что посоветуешь
+para llevar||с собой · навынос
+una mesa||столик
+para dos||на двоих
+está muy rico||очень вкусно
+muy rico||очень вкусно
+puedo pagar||могу оплатить
+quiero pagar||хочу заплатить
+pagar con tarjeta||платить картой
+con tarjeta||картой
+por transferencia||переводом
+en efectivo||наличными
+no tengo efectivo||у меня нет наличных
+cuánto es||сколько с меня · сколько это
+cuánto falta||сколько осталось
+qué hora es||который час
+# Keep the infinitive available to the lookup card.
+tengo|tener|у меня есть · имею
+tenés|tener|у тебя есть · имеешь
+tienes|tener|у тебя есть · имеешь
+tiene|tener|у него есть · у неё есть · у вас есть
+tenemos|tener|у нас есть · имеем
+tienen|tener|у них есть · у вас есть
+tendría|tener|у меня было бы · у него было бы
+puedo|poder|могу
+puede|poder|может · можете
+puedes|poder|можешь
+podés|poder|можешь
+podemos|poder|можем
+pueden|poder|могут · можете
+quiero|querer|хочу · люблю
+quiere|querer|хочет · хотите
+quieres|querer|хочешь
+querés|querer|хочешь
+queremos|querer|хотим
+quieren|querer|хотят · хотите
+sé|saber|знаю · умею · будь (повелительная форма ser)
+sabe|saber|знает · умеет · знаете
+sabés|saber|знаешь · умеешь
+sabes|saber|знаешь · умеешь
+sabemos|saber|знаем · умеем
+saben|saber|знают · знают как · знаете
+voy|ir|иду · еду
+vas|ir|идёшь · едешь
+va|ir|идёт · едет
+vamos|ir|идём · давай
+van|ir|идут · едут
+hago|hacer|делаю
+hacés|hacer|делаешь
+haces|hacer|делаешь
+hacemos|hacer|делаем
+digo|decir|говорю
+decís|decir|говоришь · говорите
+decimos|decir|говорим
+vengo|venir|прихожу · приезжаю
+venís|venir|приходишь · приезжаешь
+venimos|venir|приходим · приезжаем
+hablo|hablar|говорю
+hablás|hablar|говоришь
+hablamos|hablar|говорим · поговорили
+vivimos|vivir|живём · жили
+necesito|necesitar|мне нужно · нуждаюсь
+entiendo|entender|понимаю
+entendés|entender|понимаешь
+aprendo|aprender|учусь · изучаю
+escribo|escribir|пишу
+busco|buscar|ищу
+estoy buscando||я ищу
+quiero un café||хочу чашку кофе
+no quiero café||не хочу кофе
+quiero agua||хочу воды
+quiero agua sin gas||хочу воды без газа
+un vaso de agua||стакан воды
+una botella de agua||бутылка воды
+por la mañana||утром
+la semana que viene||на следующей неделе
+el fin de semana||в выходные
+todas las semanas||каждую неделю
+todos los días||каждый день
+todos los años||каждый год
+hace dos días||два дня назад
+hoy por la tarde||сегодня днём
+a dónde vas||куда ты идёшь
+adónde vas||куда ты идёшь
+de dónde venís||откуда ты идёшь · откуда ты приехал
+cómo te va||как дела
+cuánto tiempo||сколько времени
+qué estás haciendo||что ты делаешь
+te puedo hacer una pregunta||можно задать тебе вопрос
+te hago una pregunta||можно спросить
+puedo hacerte una pregunta||можно задать тебе вопрос
+te puedo ayudar||могу тебе помочь
+puedo ayudarte||могу тебе помочь
+tengo una pregunta||у меня вопрос
+tengo una duda||у меня вопрос · есть сомнение
+no estoy seguro||я не уверен
+no estoy segura||я не уверена
+no hay problema||без проблем
+no hay de qué||не за что
+no te preocupes||не волнуйся
+no te preocupés||не волнуйся
+nos vemos mañana||увидимся завтра
+nos vemos después||увидимся позже
+qué te parece||что думаешь
+creo que||думаю, что
+no creo que||не думаю, что
+tengo tiempo||у меня есть время
+no tengo tiempo||у меня нет времени
+hace mucho tiempo||давно
+a menudo||часто
+te parece bien||тебя устраивает
+no me acuerdo de||не помню
+ya sé||я уже знаю
+sabés qué||знаешь что
+por eso||поэтому
+estoy bien||у меня всё хорошо
+no estoy bien||мне нехорошо
+estoy cansado||я устал
+estoy cansada||я устала
+estamos en casa||мы дома
+estoy en casa||я дома
+estoy acá||я здесь
+estás acá||ты здесь
+estoy listo||я готов
+estoy lista||я готова
+estamos listos||мы готовы
+está abierto||открыто
+está cerrado||закрыто
+soy de||я из
+sos de||ты из
+somos de||мы из
+soy estudiante||я студент · я студентка
+soy de acá||я местный · я местная
+no soy de acá||я не местный · я не местная
+tengo que trabajar||мне нужно работать
+voy a trabajar||я иду на работу · я буду работать
+voy a casa||я иду домой
+tengo que salir||мне нужно выйти
+tengo que volver||мне нужно вернуться
+no voy a poder||я не смогу
+voy a ver||посмотрю
+a ver||посмотрим · ну-ка
+tengo un rato||у меня есть немного времени
+un rato||немного времени · какое-то время
+aquí mismo||прямо здесь
+acá mismo||прямо здесь
+dónde nos encontramos||где встретимся
+tengo que salir pronto||мне скоро нужно уходить
+hay un lugar||есть одно место
+acá cerca||здесь рядом
+el café de la esquina||кафе на углу
+cruzar la plaza||перейти площадь
+tenés tiempo||у тебя есть время
+si querés||если хочешь

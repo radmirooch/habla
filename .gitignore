@@ -1,0 +1,35 @@
+# Private: internal brief, working notes, owner data
+.local/
+AGENTS.md
+Habla-study*.json
+habla-es-ru*.json
+owner-v*.json
+History.json
+.env
+.env.*
+
+# Build output and toolchains (recreated by Tools/bootstrap.sh)
+.build/
+dist/
+node_modules/
+xcuserdata/
+__pycache__/
+*.app/
+Vendor/ASR/target/
+Vendor/ASR/models/
+Lib/*.a
+
+# Large model weights: downloaded and verified by hash, never committed
+Data/*.tzf
+Data/*.onnx
+*.onnx
+*.pcm
+*.wav
+*.aiff
+
+# Local artifacts
+.DS_Store
+*.zip
+*.partial
+Habla Demo.html
+Habla iPhone.command

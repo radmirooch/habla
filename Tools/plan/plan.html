@@ -1,0 +1,130 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Habla · Карта развития</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172e48;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}button,input,select{font:inherit;color:inherit;min-width:0;cursor:pointer}button,select{border:0;background:none;border-radius:12px;padding:10px 15px;font-weight:600}button:hover,select:hover{background:#e6edf6}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #3b90ff}main{width:min(1180px,94%);margin:auto;padding-bottom:5vh}header,.brand,nav,.flex,.between,.pills,.version{display:flex;align-items:center;gap:12px}header,.between{justify-content:space-between}header{height:86px}.brand{font-size:25px;font-weight:780;letter-spacing:-1px}.brand svg{width:39px}.muted,small,footer{color:#576e87}.brand small{font-size:14px;font-weight:500;letter-spacing:0;padding-left:14px;border-left:1px solid #bac9db}nav{gap:4px}nav .on{background:#e1ecff;color:#1d5cb0}.hero{background:radial-gradient(ellipse at 93% 85%,#21557a,transparent 52%),linear-gradient(125deg,#102842,#193754);border-radius:28px;padding:34px 42px;color:#fff;display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:16px}.hero svg{width:100%;max-height:227px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:1.45px;text-transform:uppercase;color:#99f3d7}.dot{background:#6de7bd;box-shadow:0 0 0 5px #6de7bd22;border-radius:50%;width:8px;height:8px;display:inline-block;margin:0 8px 1px 3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,3.7vw,51px);line-height:1.1;letter-spacing:-.045em;margin:14px 0 12px}h2{font-size:27px;letter-spacing:-.7px;line-height:1.25}h3{font-size:17px}.hero p{font-size:16px;max-width:490px;color:#d4e2f1}.pills{gap:8px;flex-wrap:wrap;margin-top:22px}.pills button{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff36;background:#ffffff0d;padding:7px 13px;border-radius:30px;font-size:13px}.pills button:hover{background:#ffffff28}.toolbar{margin:24px 0 18px;flex-wrap:wrap}.platform{padding:4px;background:#e4ebf4;border-radius:14px;gap:2px}.platform button{font-size:14px;padding:8px 17px}.platform .on{background:#fff;color:#1c5ca8;box-shadow:0 2px 5px #15335412}.toolbar select{background:#fff;border:1px solid #dbe5ef;font-size:14px}.grid{display:grid;grid-template-columns:315px minmax(0,1fr);gap:22px}.panel{background:#fff;border:1px solid #dce5ef;box-shadow:0 6px 26px #233b5d04;border-radius:22px;padding:27px;align-self:start}aside.panel{padding:12px}aside h3{margin:8px 10px 14px}aside button{display:flex;align-items:center;width:100%;gap:12px;padding:11px;text-align:left;font-size:14px}aside b,.num{font-size:12px;font-variant-numeric:tabular-nums;color:#55708c;background:#eff4f9;border-radius:9px;display:grid;place-items:center;flex:none;width:32px;height:32px}aside .on{background:#e7f0ff;color:#215ca3}aside .on b,.num{background:#246bc2;color:#fff}aside span{margin-left:auto;color:#647c93;font-weight:500}.question{margin:10px 0 19px;color:#4b627c}.task,.columns{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--count),128px) 20px;align-items:center;gap:10px}.columns{font-size:12px;color:#63758a;margin-bottom:8px;font-weight:600}.task{padding:17px 0;cursor:pointer;font-weight:600}.badge{font-size:12px;border-radius:99px;padding:5px 11px;justify-self:start;font-weight:600;white-space:nowrap;background:#eff3f7;color:#52677c}.built{color:#08664e;background:#dbf6e9}.trial{color:#85500f;background:#fff0d7}.demo{color:#6a49ab;background:#eee8ff}.chev{font-weight:400;font-size:21px;line-height:1;color:#6d8397}details{border-top:1px solid #e6edf4}details[open] .chev{transform:rotate(45deg)}details p{max-width:580px;color:#4d6279;padding:0 0 18px}summary::-webkit-details-marker{display:none}summary:hover{color:#1962ae}.check{margin-top:14px;background:#edf5ff;border-radius:16px;padding:18px 20px;color:#204d80}.check b{display:block;margin-bottom:5px}.version{border-bottom:1px solid #e1e9f1;padding:18px 0;align-items:flex-start}.version b{flex:0 0 235px;color:#1864ad}.version p{max-width:690px}.legend{font-size:13px;line-height:1.7;margin:20px 4px}footer{font-size:13px;margin:20px 4px}.smallnav{display:none}#clear{color:#1565bc}
+@media(max-width:935px){.grid{grid-template-columns:1fr}aside.panel{display:none}.smallnav{display:block;width:100%}.hero{padding:25px}.brand small{display:none}.toolbar{gap:10px}.smallnav select{width:100%}}
+@media(max-width:690px){main{width:94%}header{height:66px}.brand{font-size:22px;gap:6px}.brand svg{width:28px}nav button{font-size:13px;padding:9px}.hero{grid-template-columns:1fr;padding:23px;gap:6px;border-radius:22px}.hero svg{height:118px}.hero p{font-size:14px}.pills{margin-top:14px}.pills button{font-size:12px;padding:6px 10px}.platform button,.toolbar select{font-size:13px;padding:7px 10px}.panel{padding:17px}.task,.columns{grid-template-columns:repeat(var(--count),1fr) 20px;gap:5px}.columns span:first-child{display:none}.task strong{grid-column:1/-1}.task{padding:12px 0}h2{font-size:22px}.version{display:grid;gap:6px}.badge{font-size:12px}.toolbar{margin:14px 0}.check{padding:14px}.eyebrow{font-size:10px}.muted{font-size:13px}}
+.grid{grid-template-columns:minmax(0,1fr)}.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:16px 0 30px;scroll-margin-top:16px}
+.level{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:19px 8px 14px;border-radius:23px;background:white;color:#162e49;box-shadow:0 4px 0 #dce6f1,inset 0 0 0 1px #dde7ee;transition:transform .16s}
+.level:hover{transform:translateY(-3px)}.level[aria-pressed=true]{background:#e8f4ff;box-shadow:0 4px #2566d4,inset 0 0 0 2px #3885ff}
+.emblem{width:66px;height:66px;border-radius:23px;background:linear-gradient(145deg,#ffffff40,transparent 70%),var(--h);display:grid;place-items:center;box-shadow:inset 0 -5px #14263e22,inset 0 2px #ffffff50,0 6px 13px color-mix(in srgb,var(--h) 23%,transparent);margin-bottom:4px}
+.level small{color:#5b6f87;font-weight:650;font-size:12px}.level .id{position:absolute;left:12px;top:9px;font-size:11px}
+.level .now{position:absolute;right:9px;top:8px;font-size:10px;color:#134697;background:#d6eaff;padding:3px 7px;border-radius:12px;font-weight:750}
+.stars{display:flex;gap:4px;color:#d8e2ef}.gold{color:#f3a721}.summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.summary strong{font-size:21px}.summary span{font-weight:650;color:#516984}
+.mission{padding:16px 18px;border-radius:18px;background:#edf5ff;margin:14px 0 18px}.mission p{margin:7px 0}.marks{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.marks button{border-radius:12px;padding:10px;background:white;font-weight:650;color:#254e80;box-shadow:0 2px #d3e2f3}.marks button[aria-pressed=true]{background:#176c50;color:white}#detail{scroll-margin-top:12px}
+@media(max-width:935px){.levels{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:600px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}.level{font-size:13px;gap:6px}.emblem{width:52px;height:52px;border-radius:18px}.level .now{top:3px;right:4px;font-size:9px}.summary strong{font-size:17px}.level small{font-size:11px}.mission{padding:12px}.hero svg{display:none}.hero{display:block}.marks button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.level:hover{transform:none}}
+
+.part{color:#275eae;background:#e7f0ff}
+.totals{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.totals button{background:#fff;color:#193550;display:flex;align-items:center;gap:7px;border-radius:14px;padding:10px 14px;box-shadow:0 2px 0 #dce6f1;font-size:14px}
+.totals button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2566d4;background:#f5faff}
+.totals i{width:10px;height:10px;border-radius:50%;background:var(--paint)}
+.totals b{font-size:18px}
+.level .track{display:flex;height:8px;width:86%;overflow:hidden;border-radius:6px;gap:2px;background:#eef3f8}
+.level .track i{background:var(--paint)}
+.level .done{font-weight:700;font-size:13px;color:#234561}
+.level .rest{font-weight:500;line-height:1.45;max-width:95%}
+.report{padding:16px 18px;border-radius:16px;background:#e7f7f1;color:#145c4c;margin:12px 0 18px;line-height:1.5}
+.report p{margin:4px 0 0}
+.meterNote{color:#52677c;font-size:13px}
+@media(max-width:600px){.totals button{font-size:12px;padding:6px 9px;gap:4px}.totals b{font-size:15px}.level .rest{font-size:11px}.level .done{font-size:12px}.level{gap:8px}.summary span{font-size:13px}}
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 36 34"><path stroke="#2169bf" stroke-width="3.8" stroke-linecap="round" d="M3 15v5M9 10v15M15 4v26M21 10v15M27 7v21M33 14v6"/></svg>Habla<small>Карта развития</small></div><nav><button id="map">План</button><button id="releases">Версии</button></nav></header>
+<section class="hero"><div><div class="eyebrow"><i class=dot></i> Сейчас проверяем · Этап 05</div><h1>Слова из кино</h1><p>Читай с первого слова. Нажми на испанское слово, чтобы сохранить его или добавить в повторение.</p><div class="pills"><button data-p="0">Mac · 0.14.0 ↗</button><button data-p="1">iPhone · Web 1.4 ↗</button></div></div>@ART@</section>
+<div class="between toolbar"><div class="flex platform"><button data-p="2">Обе платформы</button><button data-p="0">Mac</button><button data-p="1">iPhone</button></div><select aria-label="Статус" id="filter"><option value="">Все статусы</option></select><div class="smallnav"><select id="steps" aria-label="Этап"></select></div></div>
+<div id="content"></div>
+<footer>17 декабря 2026 · Экспериментальные сборки. Для iPhone показана PWA. Проверка на физическом устройстве и в живой групповой беседе ещё впереди.</footer></main>
+<script>
+const blocks=@BLOCKS@,versions=@HISTORY@,states=@STATES@
+const $=id=>document.getElementById(id)
+let p=2,log=false,index=5
+for(const [v,t] of Object.entries(states))$('filter').add(new Option(t,v))
+const badge=c=>'<span class="badge '+({'+':'built','~':'part',t:'trial',d:'demo'}[c]||'')+'">'+states[c]+'</span>'
+const labels=['Основа','Речь','Диалог','Словарь','Как сказать?','Кино','Голоса','Практика','Выпуск','Развитие']
+const colors=['#18a085','#3978ef','#8553db','#ef8250','#e84c7a','#4c59b6','#087bc6','#16a173','#dc7635','#8b56ce']
+const icons=[
+'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',
+'M3 10v4 M7 6v12 M12 2v20 M17 6v12 M21 10v4',
+'M3 4h18v13H9l-6 4Z M7 9h10 M7 13h6',
+'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6V20',
+'M3 5h12M9 2v3 M5 8q2 5 7 7 M13 5q-1 8-10 12 M12 22l5-13 5 13M14 18h6',
+'M2 4h20v16H2Z M9 8l7 4-7 4Z M6 4v16 M18 4v16',
+'M8 6a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0Z M4 11a8 8 0 0 0 16 0 M12 19v3',
+'M7 3h10v6a5 5 0 0 1-10 0Z M7 5H2q0 7 6 7 M17 5h5q0 7-6 7 M12 14v6 M7 21h10',
+'M4 14v6h16v-6 M12 16V3 M6 9l6-6 6 6',
+'M12 2a10 10 0 1 1-0.01 0M2 12h20 M12 2q-9 10 0 20 9-10 0-20']
+const key='habla-plan-v1'
+let marks={},temporary=false
+try{marks=JSON.parse(localStorage.getItem(key))||{}}catch{temporary=true}
+const checked=(i,j)=>marks[i+'-'+j]===true
+const titles=['План согласован','Проверено на Mac','Проверено на iPhone']
+const paints={'+':'#13a87d',t:'#f3a52d','~':'#548bee',d:'#9966dc','-':'#c2cddd'}
+const status=(b,i)=>p===2?b.combined[i]:b.tasks[i][2][p]
+const applicable=b=>b.tasks.map((t,i)=>status(b,i)).filter(c=>c!=='x')
+const tally=arr=>Object.keys(paints).map(c=>[c,arr.filter(x=>x===c).length]).filter(([,n])=>n)
+function level(b,i){
+ const all=applicable(b),counts=tally(all)
+ const done=all.filter(c=>c==='+').length
+ const track=counts.map(([c,n])=>'<i title="'+states[c]+' · '+n+'" style="flex:'+n+';--paint:'+paints[c]+'"></i>').join('')
+ const rest=counts.filter(([c])=>c!=='+').map(([c,n])=>states[c]+' '+n).join(' · ')
+ return '<button class="level" data-step="'+i+'" aria-pressed="'+(index===i)+'" style="--h:'+colors[i]+'"><small class="id">'+b.id+'</small>'+(i===5?'<span class="now">Сейчас</span>':'')+'<span class="emblem"><svg width="34" height="34" viewBox="0 0 24 24" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" fill="none"><path d="'+icons[i]+'"/></svg></span><b>'+labels[i]+'</b><span class="done">Готово '+done+' из '+all.length+'</span><span class="track">'+track+'</span><small class="rest">'+(rest||'Все функции в сборке')+'</small></button>'
+}
+function board(links){
+ const all=blocks.flatMap(applicable)
+ const totals=tally(all).map(([c,n])=>'<button data-state="'+c+'" aria-pressed="'+($('filter').value===c)+'"><i style="--paint:'+paints[c]+'"></i><b>'+n+'</b>'+states[c]+'</button>').join('')
+ return '<div class="summary"><strong>Готовность · '+all.length+' '+(all.length===61?'задача':'задач')+'</strong><span>'+['Mac','iPhone · PWA','Обе платформы'][p]+'</span></div><div class="totals">'+totals+'</div><div class="meterNote">'+(p===2?'Каждая задача учтена один раз. Готово, если функция есть на всех платформах, для которых задумана.':'Учтены только задачи этой платформы.')+' Испытания на физическом iPhone ещё впереди.</div><div class="levels">'+links+'</div>'
+}
+function mission(b){
+ return '<div class="report"><strong>Сейчас в приложении</strong><p>'+b.report+'</p></div><div><strong>Что решили</strong><p>'+b.decision+'</p><strong>Что осталось уточнить</strong><p>'+b.open+'</p></div><div class="mission"><strong>Как проверить</strong><p>'+b.test+'</p>'+(index===6?'<p>Начни с 1 минуты. С двумя собеседниками произнесите по пять новых фраз по очереди. Отметь чужие реплики справа, свои слева и фразы без автора. Повтори с короткими ответами и шумом. Если ошибается, сравни с 5 минутами.</p>':'')+'<p>Хочется ли пользоваться этим каждый день?</p><div class="marks">'+titles.map((t,j)=>'<button data-mark="'+j+'" aria-pressed="'+checked(index,j)+'">'+(checked(index,j)?'<span class="gold">★</span>':'☆')+' '+t+'</button>').join('')+'<button id="back">↑ К блокам</button></div><small>'+(temporary?'Хранилище недоступно. Отметки до закрытия страницы.':'За каждую личную отметку даётся звезда. Повторное нажатие снимает её.')+'</small></div>'
+}
+function mark(j){
+ marks[index+'-'+j]=!checked(index,j)
+ try{localStorage.setItem(key,JSON.stringify(marks))}catch{temporary=true}
+ render()
+}
+
+function render(){
+ const platforms=p===2?[0,1]:[p]
+ const platform=['Mac','iPhone · PWA']
+ document.documentElement.style.setProperty('--count',platforms.length)
+ for(const b of document.querySelectorAll('[data-p],nav button')){
+  const selected=b.id?b.id===(log?'releases':'map'):+b.dataset.p===p
+  b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected)
+ }
+ $('filter').hidden=log;$('steps').hidden=log
+ if(log){
+  $('content').innerHTML='<section class="panel"><h2>История версий</h2><p class="question">Основные изменения по сериям сборок. Нумерация Mac и Web независима.</p>'+versions.filter(v=>platforms.some(k=>v[k])).map(v=>'<div class="version"><b>'+platforms.filter(k=>v[k]).map(k=>(k?'Web ':'Mac ')+v[k]).join(' · ')+'</b><p>'+v[2]+'</p></div>').join('')+'</section>'
+  return
+ }
+ const filtered=blocks.map(b=>b.tasks.filter((t,i)=>!$('filter').value||($('filter').value==='x'?platforms.some(k=>t[2][k]==='x'):status(b,i)===$('filter').value)))
+ if(!filtered[index]?.length)index=filtered.findIndex(a=>a.length)
+ if(index===-1){$('content').innerHTML='<div class="panel">В этой версии нет таких задач. <button id="clear">Сбросить фильтр</button></div>';$('steps').hidden=true;return}
+ const block=blocks[index]
+ $('steps').replaceChildren()
+ let links=''
+ blocks.forEach((b,i)=>{
+   if(!filtered[i].length)return
+   $('steps').add(new Option(b.id+' · '+b.title,i,false,index===i))
+   links+=level(b,i)
+ })
+ const tasks=filtered[index].map(t=>'<details><summary class="task"><strong>'+t[0]+'</strong>'+platforms.map(k=>badge(t[2][k])).join('')+'<span class="chev">+</span></summary><p>'+t[1]+'</p></details>').join('')
+ $('content').innerHTML=board(links)+'<div class="grid"><article id="detail" class="panel"><div class="flex"><b class="num">'+block.id+'</b><h2>'+block.title+'</h2></div><p class="question">'+block.q+'</p><div class="columns"><span>Возможность</span>'+platforms.map(k=>'<span>'+platform[k]+'</span>').join('')+'</div>'+tasks+mission(block)+'</article></div><p class="muted legend">Готово — функция реализована. Проверяем — нужны испытания. Частично — часть сценария ещё отсутствует. Макет — демонстрация. В плане — предстоит сделать. Личные отметки хранятся только в этом браузере.</p>'
+
+}
+$('filter').onchange=render;$('steps').onchange=e=>{index=+e.target.value;render()}
+document.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ if(b.dataset.state){$('filter').value=$('filter').value===b.dataset.state?'':b.dataset.state}
+ if(b.dataset.p!=null){p=+b.dataset.p;if(b.closest('.hero'))log=true}
+ if(b.id==='map'||b.id==='releases')log=b.id==='releases'
+ if(b.dataset.step!=null){index=+b.dataset.step;render();$('detail').scrollIntoView({block:'start'});return}
+ if(b.dataset.mark){mark(b.dataset.mark);return}
+ if(b.id==='back'){document.querySelector('.levels').scrollIntoView();return}
+ if(b.id==='clear')$('filter').value=''
+ render()
+}
+render()
+</script></html>

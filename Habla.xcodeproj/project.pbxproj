@@ -1,0 +1,419 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = 1;
+	"classes" = {
+	};
+	"objectVersion" = 56;
+	"objects" = {
+		"000000000000000000000064" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/CaptionLayout.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000C8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000064";
+		};
+		"000000000000000000000065" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Cinema.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000C9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000065";
+		};
+		"000000000000000000000066" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/CinemaViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000CA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000066";
+		};
+		"000000000000000000000067" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Grammar.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000CB" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000067";
+		};
+		"000000000000000000000068" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/GrammarViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000CC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000068";
+		};
+		"000000000000000000000069" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Habla.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000CD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000069";
+		};
+		"00000000000000000000006A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Interface.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000CE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000006A";
+		};
+		"00000000000000000000006B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Learning.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000CF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000006B";
+		};
+		"00000000000000000000006C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/MovieAudio.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000006C";
+		};
+		"00000000000000000000006D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/MoviePages.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000006D";
+		};
+		"00000000000000000000006E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/OverlayPosition.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000006E";
+		};
+		"00000000000000000000006F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Recognition.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000006F";
+		};
+		"000000000000000000000070" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Store.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000070";
+		};
+		"000000000000000000000071" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Study.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D5" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000071";
+		};
+		"000000000000000000000072" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Subtitles.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D6" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000072";
+		};
+		"000000000000000000000073" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Teacher.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D7" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000073";
+		};
+		"000000000000000000000074" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/TeacherViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000074";
+		};
+		"000000000000000000000075" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/Voice.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000D9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000075";
+		};
+		"000000000000000000000076" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/VoiceViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000DA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000076";
+		};
+		"000000000000000000000077" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder.assetcatalog";
+			"path" = "Assets.xcassets";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000DB" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000077";
+		};
+		"000000000000000000000078" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "Data/Credits.txt";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000DC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000078";
+		};
+		"000000000000000000000079" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "Data/Silero-MIT.txt";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000DD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000079";
+		};
+		"00000000000000000000007A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "Data/TinyASR-GPL.txt";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000DE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000007A";
+		};
+		"00000000000000000000007B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "file";
+			"path" = "Data/en-es-it-pt.tzf";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000DF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000007B";
+		};
+		"00000000000000000000007C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "file";
+			"path" = "Data/silero_vad.onnx";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000E0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000007C";
+		};
+		"00000000000000000000007D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.json";
+			"path" = "Data/words.json";
+			"sourceTree" = "<group>";
+		};
+		"0000000000000000000000E1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "00000000000000000000007D";
+		};
+		"000000000000000000000003" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"path" = "Habla.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"000000000000000000000004" = {
+			"isa" = "PBXGroup";
+			"children" = ("000000000000000000000003");
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000005" = {
+			"isa" = "PBXGroup";
+			"children" = ("000000000000000000000064","000000000000000000000065","000000000000000000000066","000000000000000000000067","000000000000000000000068","000000000000000000000069","00000000000000000000006A","00000000000000000000006B","00000000000000000000006C","00000000000000000000006D","00000000000000000000006E","00000000000000000000006F","000000000000000000000070","000000000000000000000071","000000000000000000000072","000000000000000000000073","000000000000000000000074","000000000000000000000075","000000000000000000000076","000000000000000000000077","000000000000000000000078","000000000000000000000079","00000000000000000000007A","00000000000000000000007B","00000000000000000000007C","00000000000000000000007D","000000000000000000000004");
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000000A" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("0000000000000000000000C8","0000000000000000000000C9","0000000000000000000000CA","0000000000000000000000CB","0000000000000000000000CC","0000000000000000000000CD","0000000000000000000000CE","0000000000000000000000CF","0000000000000000000000D0","0000000000000000000000D1","0000000000000000000000D2","0000000000000000000000D3","0000000000000000000000D4","0000000000000000000000D5","0000000000000000000000D6","0000000000000000000000D7","0000000000000000000000D8","0000000000000000000000D9","0000000000000000000000DA");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"00000000000000000000000B" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"00000000000000000000000C" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = ("0000000000000000000000DB","0000000000000000000000DC","0000000000000000000000DD","0000000000000000000000DE","0000000000000000000000DF","0000000000000000000000E0","0000000000000000000000E1");
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"000000000000000000000014" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "26.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"SWIFT_VERSION" = "5.0";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+			};
+		};
+		"000000000000000000000015" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "26.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"SWIFT_VERSION" = "5.0";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+		};
+		"00000000000000000000001E" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("000000000000000000000014","000000000000000000000015");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"000000000000000000000016" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "Habla";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "local.habla.dialog.personal";
+				"MARKETING_VERSION" = "0.11.0";
+				"CURRENT_PROJECT_VERSION" = "26";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"INFOPLIST_KEY_NSMicrophoneUsageDescription" = "Для испанских субтитров. Звук не сохраняется.";
+				"INFOPLIST_KEY_NSSpeechRecognitionUsageDescription" = "Для распознавания испанской речи на устройстве.";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"SWIFT_OBJC_BRIDGING_HEADER" = "Vendor/ASR/include/tinyasr.h";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"ARCHS" = "arm64";
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = ("$(inherited)","$(SRCROOT)/Lib/aarch64-apple-ios.a");
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = ("$(inherited)","$(SRCROOT)/Lib/aarch64-apple-ios-sim.a");
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+			};
+		};
+		"000000000000000000000017" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "Habla";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "local.habla.dialog.personal";
+				"MARKETING_VERSION" = "0.11.0";
+				"CURRENT_PROJECT_VERSION" = "26";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"INFOPLIST_KEY_NSMicrophoneUsageDescription" = "Для испанских субтитров. Звук не сохраняется.";
+				"INFOPLIST_KEY_NSSpeechRecognitionUsageDescription" = "Для распознавания испанской речи на устройстве.";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"SWIFT_OBJC_BRIDGING_HEADER" = "Vendor/ASR/include/tinyasr.h";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"ARCHS" = "arm64";
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = ("$(inherited)","$(SRCROOT)/Lib/aarch64-apple-ios.a");
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = ("$(inherited)","$(SRCROOT)/Lib/aarch64-apple-ios-sim.a");
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+		};
+		"00000000000000000000001F" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("000000000000000000000016","000000000000000000000017");
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"000000000000000000000002" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "Habla";
+			"productName" = "Habla";
+			"productType" = "com.apple.product-type.application";
+			"productReference" = "000000000000000000000003";
+			"buildConfigurationList" = "00000000000000000000001F";
+			"buildPhases" = ("00000000000000000000000A","00000000000000000000000B","00000000000000000000000C");
+			"buildRules" = ();
+			"dependencies" = ();
+		};
+		"000000000000000000000001" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"BuildIndependentTargetsInParallel" = "YES";
+			};
+			"mainGroup" = "000000000000000000000005";
+			"productRefGroup" = "000000000000000000000004";
+			"targets" = ("000000000000000000000002");
+			"buildConfigurationList" = "00000000000000000000001E";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "ru";
+			"knownRegions" = ("ru","Base");
+			"projectDirPath" = "";
+			"projectRoot" = "";
+		};
+	};
+	"rootObject" = "000000000000000000000001";
+}

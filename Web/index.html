@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f0f4f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<title>Habla · Испанский</title>
+</head>
+<body>
+<header><div class="bar"><button class="logo" data-a="dialog"><img src="icon.png" alt="">Habla</button><div class="row"><button id="status" data-a="dialog" hidden></button><span id="lang">ES → RU</span><button class="icon" aria-label="Настройки" data-a="settings" id="gear"></button></div></div></header>
+<main id="app"></main>
+<nav aria-label="Разделы"></nav>
+<dialog id="sheet"><div id="panel"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Включи JavaScript для работы Habla.</noscript>
+<script type="module" src="app.js"></script>
+</body></html>

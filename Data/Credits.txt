@@ -1,0 +1,11 @@
+TinyASR — dkaraush, GPL-3.0-or-later, including model files.
+https://github.com/dkaraush/tinyasr/tree/525b2b7746dc7d08d89227741956cae111c31232
+Local source and build instructions in Vendor/ASR. Silero VAD (MIT).
+Data source noted by the author: YODAS v3, ESPnet, CC BY 3.0.
+
+Словарь основан на материалах авторов русского Викисловаря через Wiktextract и Kaikki.org, полученных 14.12.2026.
+https://kaikki.org/ruwiktionary/rawdata.html
+Авторы и история правок по заголовку статьи на https://ru.wiktionary.org/wiki/
+Изменения — выбор испанских статей, сокращение значений, индекс словоформ, собственные примеры и дополнения.
+Словарный пакет распространяется по CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/

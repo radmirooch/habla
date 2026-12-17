@@ -1,0 +1,32 @@
+#voices{display:grid;gap:10px}
+#voices .check{justify-content:space-between}
+#voices input{order:2;appearance:none;border-radius:30px;background:#c8d4e1;width:36px;height:22px;padding:3px;transition:background .2s}
+#voices input:checked{background:#236ab9}
+#voices input:before{content:"";display:block;background:white;border-radius:50%;width:16px;height:16px;transition:transform .2s}
+#voices input:checked:before{transform:translateX(14px)}
+.dialog #box{border:0;background:transparent}
+.dialog #track .row{left:0;right:auto;top:0;padding:30px 14px 9px;border-radius:16px;background:#fff;color:#162e48;box-shadow:0 1px 4px #274d7210;translate:var(--x) 0}
+.dialog #track .row.flow{transition:translate var(--motion) cubic-bezier(.22,.75,.23,1),background-color .32s,border-radius .32s}
+.dialog #track .row.flow.slide{transition:translate var(--motion) cubic-bezier(.22,.75,.23,1),background-color .32s,border-radius .32s,transform var(--motion) cubic-bezier(.24,.7,.23,1)}
+.dialog #track .row[data-voice="me"]{background:#c5e2ff;border-bottom-right-radius:4px}
+.dialog #track .row[data-voice="one"]{background:#d1f5e9;--hint:#10604f;border-bottom-left-radius:4px}
+.dialog #track .row[data-voice="two"]{background:#eadfff;--hint:#674696;border-bottom-left-radius:4px}
+.nameTag{position:absolute;left:12px;top:3px;font-size:12px;display:flex;align-items:center;gap:6px;font-weight:650;color:var(--hint);padding:5px 3px;max-width:calc(100% - 20px)}
+.nameTag:before{content:'';background:currentColor;width:7px;height:7px;border-radius:50%;flex:none}
+.nameTag:hover{background:#ffffff80}
+.row[data-voice=pending] .nameTag,.row[data-voice=unknown] .nameTag,.row[data-voice=off] .nameTag{color:#536982}
+.row[data-voice=pending] .nameTag:before{background:none;border:2px solid #cddced;border-top-color:#3277bd;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#roles{color:#162e48;border:none;padding:22px;width:min(390px,94vw);border-radius:18px;box-shadow:0 12px 60px #19304435}
+#roles::backdrop{background:#182f4860}
+#roles p{font-size:19px;font-weight:550}
+#roles button{display:block;text-align:left;width:100%;margin-top:5px}
+#roles button[aria-pressed=true]{background:#e1efff;color:#125dac}
+#roles small{display:block;line-height:1.4;color:#496079;margin:12px 0}
+#voices small{line-height:1.4;color:#516982}
+@media(max-width:960px){#voices{grid-column:1/-1}#voices~#variants,#voices~.sliders{grid-row:auto}}
+@media(prefers-reduced-motion:reduce){#track .row.flow,#track .row.flow.slide{transition:none!important}}
+#stream .turn.listening{position:relative;align-self:flex-start;left:50%;transform:translateX(-50%);transition:left .42s ease,transform .42s ease,background-color .32s;border-radius:15px}
+#stream .turn.myVoice{left:100%;transform:translateX(-100%);background:#c5e2ff;border-bottom-right-radius:4px}
+#stream .turn.theirVoice{left:0;transform:translateX(0);background:#d1f5e9;border-bottom-left-radius:4px}
+@media(prefers-reduced-motion:reduce){#stream .turn.listening{transition:none}}

@@ -1,0 +1,72 @@
+import {levels,normalize,importWords,id} from './model.js'
+
+const iso=ms=>ms?new Date(ms).toISOString().replace(/\.\d{3}Z$/,'Z'):undefined
+const signature=l=>JSON.stringify([normalize(l.source),normalize(l.correction)])
+const valid=(s,n)=>typeof s==='string'&&s.length<=n&&!!normalize(s)
+const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000
+export function studyFile(db,words,grammar){
+  const file={version:1,sourceLanguage:'es',translationLanguage:'ru',entries:[]}
+  if(words)file.entries=db.words.map(w=>({
+    word:w.key,lemma:w.lemma||w.key,translation:w.meaning,favorite:!!w.favorite,lookups:w.hits||0,
+    practice:{knowledge:levels[w.level],scheduled:w.scheduled!==false,due:iso(w.due),
+      interval:w.interval||0,attempts:w.attempts||0,last:iso(w.last)}
+  }))
+  if(grammar){
+    const allowed=new Map()
+    for(const c of db.chats)if(!c.movie)for(const r of c.rows)if(r.role==='me')allowed.set(r.id,[c.id,r.spoken])
+    file.lessons=[]
+    for(const l of db.lessons){
+      const owner=allowed.get(l.row)
+      if(!owner||owner[0]!==l.chat||owner[1]!==l.source)continue
+      file.lessons.push({role:'me',source:l.source,topic:l.topic,correction:l.correction,note:l.note,
+        questions:l.questions,due:iso(l.due),streak:l.streak||0})
+    }
+  }
+  if(!file.entries.length&&!file.lessons?.length)throw Error('В выбранных разделах пока нет материала.')
+  const json=JSON.stringify(file)
+  if(new Blob([json]).size>5000000)throw Error('Файл больше 5 МБ. Выгрузи слова и задания отдельно.')
+  previewStudy({words:[],lessons:[]},file)
+  return json
+}
+export function previewStudy(db,file){
+  const invalid=()=>{throw Error('Проверь формат файла занятий Habla ES → RU')}
+  if(!file||file.version!==1||!Array.isArray(file.entries)||file.entries.length>20000||
+     (file.lessons!==undefined&&(!Array.isArray(file.lessons)||file.lessons.length>2000)))invalid()
+  for(const w of file.entries){
+    if(!valid(w?.word,120)||!valid(w.translation,600))invalid()
+    if(w.lemma!=null&&(typeof w.lemma!=='string'||w.lemma.length>200))invalid()
+    if(w.lookups!=null&&!count(w.lookups))invalid()
+    if(w.practice){
+      const p=w.practice
+      if(!levels.includes(p.knowledge)||typeof p.scheduled!=='boolean'||
+         (p.attempts!=null&&!count(p.attempts))||(p.interval!=null&&(!count(p.interval)||p.interval>180)))invalid()
+      for(const d of [p.due,p.last])if(d!=null&&(typeof d!=='string'||!Number.isFinite(Date.parse(d))))invalid()
+    }
+  }
+  const snapshot={words:db.words.slice()}
+  importWords(snapshot,file)
+  const words=snapshot.words.slice(db.words.length)
+  const lessons=[],seen=new Set(db.lessons.map(signature))
+  for(const l of file.lessons||[]){
+    if(l?.role!=='me'||!valid(l.source,500)||!valid(l.topic,800)||!valid(l.correction,800)||
+        normalize(l.source)===normalize(l.correction)||typeof l.note!=='string'||l.note.length>800||
+        !count(l.streak)||l.streak>4||!Array.isArray(l.questions)||![1,2].includes(l.questions.length)||
+        !l.questions.every(q=>Array.isArray(q)&&q.length===2&&q.every(s=>valid(s,800)))||
+        (l.due!=null&&(typeof l.due!=='string'||!Number.isFinite(Date.parse(l.due)))))invalid()
+    if(seen.has(signature(l)))continue
+    seen.add(signature(l))
+    lessons.push({topic:l.topic,source:l.source,correction:l.correction,note:l.note,questions:l.questions,
+      streak:l.streak,due:Date.parse(l.due)||0})
+  }
+  return {words,lessons}
+}
+export function withStudy(db,added){
+  const chats=[],lessons=[]
+  for(const l of added.lessons){
+    const row={id:id(),text:l.source,role:'me',spoken:l.source}
+    const c={id:id(),date:Date.now(),movie:false,studyPhrase:true,rows:[row]}
+    chats.push(c)
+    lessons.push({...l,id:id(),row:row.id,chat:c.id})
+  }
+  return {...db,words:[...added.words,...db.words],chats:[...chats,...db.chats],lessons:[...lessons,...db.lessons]}
+}

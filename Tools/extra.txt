@@ -1,0 +1,160 @@
+hola|привет;здравствуйте
+buenos días|доброе утро;добрый день
+buenas tardes|добрый день;добрый вечер
+buenas noches|добрый вечер;спокойной ночи
+gracias|спасибо
+muchas gracias|большое спасибо
+por favor|пожалуйста
+de nada|не за что
+cómo estás|как дела?
+cómo te llamás|как тебя зовут?
+cómo te llamas|как тебя зовут?
+qué tal|как дела?
+me di cuenta de que|я понял, что
+me di cuenta|я понял;я заметил
+tenías razón|ты был прав;ты была права
+tenés razón|ты прав;ты права
+tener razón|быть правым
+tener que|быть должным;приходиться
+tengo que|мне нужно
+no sé|я не знаю
+no entiendo|я не понимаю
+no pasa nada|ничего страшного
+más despacio|помедленнее
+por qué|почему
+hasta luego|до встречи
+hasta mañana|до завтра
+buen día|добрый день
+me gusta|мне нравится
+te quiero|я тебя люблю
+por supuesto|конечно
+a veces|иногда
+un poco|немного
+vos|ты (в Аргентине и других странах)
+che|эй;слушай (разг.)
+dale|давай;ладно
+acá|здесь;сюда
+laburo|работа (разг.)
+bondi|автобус (разг.)
+plata|деньги;серебро
+boludo|дурак;приятель (грубо, зависит от контекста)
+sí|да
+si|если
+no|нет;не
+me|меня;мне
+te|тебя;тебе
+lo|его;это
+se|себя;себе
+de|из;от;о
+que|что;который
+qué|что;какой
+cómo|как
+como|как;подобно
+y|и
+el|определённый артикль мужского рода
+la|определённый артикль женского рода;её
+un|один;неопределённый артикль
+una|одна;неопределённый артикль
+día|день
+bueno|хороший;ладно
+razón|причина;правота;разум
+cuenta|счёт;учёт
+tener|иметь;обладать
+poder|мочь;быть в состоянии
+querer|хотеть;любить
+ir|идти;ехать
+ser|быть;являться
+estar|быть;находиться
+decir|говорить;сказать
+hacer|делать
+saber|знать;уметь
+venir|приходить;приезжать
+dar|давать
+ver|видеть;смотреть
+repetir|повторять
+hablar|говорить;разговаривать
+entender|понимать
+llamarse|зваться
+fui|я был (ser);я пошёл, поехал (ir)
+fue|был, была (ser);пошёл, поехал (ir)
+decímelo|скажи мне это
+dímelo|скажи мне это
+bueno|buenos buena buenas buen|
+día|días|
+tener|tenés tienes tenías tengo tenía tiene teníamos tienen tuve tuvo tendremos tendrás tenía tendrán tendría tuvimos tuvieron|
+estar|estás estoy está estamos están estaba estabas estaban estuve estuvieron estuvo|
+poder|podés puedes puedo puede podían pueden podemos podría podrías pude pudo|
+querer|querés quieres quiero quiere queremos quieren quería querías|
+ir|voy vas va vamos van andá iba ibas|
+ser|sos soy es son somos era eras éramos fueron|
+decir|decís decí digo dices dijo dice dicen dije decía dijeron|
+hacer|hacés haces hace hago hice hizo hacemos hacen hacé|
+saber|sabés sabes sé sabe sabemos saben sabía|
+dar|di das doy da dan damos dio dieron|
+venir|venís vení vengo viene venimos vienen|
+ver|veo ves vi vio vimos ven mirá|
+repetir|repetí repetís repite repetirlo|
+hablar|hablás habla hablo hablamos hablan hablaba hablaste|
+entender|entendés entiendo entiendes entiende entendí|
+llamarse|llamás llamas llamo|
+café|кофе;кафе;кофейное дерево
+un café|чашка кофе;кафе
+tomar un café|выпить кофе
+tomar algo|выпить что-нибудь
+vamos a tomar un café|давай выпьем кофе;мы выпьем кофе
+tengo hambre|я хочу есть
+tengo mucha hambre|я очень хочу есть
+tengo sed|я хочу пить
+tengo sueño|я хочу спать
+tengo frío|мне холодно
+tengo calor|мне жарко
+tengo prisa|я спешу
+tengo mucha prisa|я очень спешу
+tengo ganas de|мне хочется
+tengo miedo|мне страшно
+estoy de acuerdo|я согласен;я согласна
+no estoy de acuerdo|я не согласен;я не согласна
+de acuerdo|договорились;хорошо
+me parece que|мне кажется, что
+me parece bien|меня устраивает
+me da igual|мне всё равно
+no importa|неважно
+no hace falta|не нужно
+hace falta|нужно
+por si acaso|на всякий случай
+de vez en cuando|время от времени
+al final|в конце;в итоге
+en serio|серьёзно
+ahora mismo|прямо сейчас
+por ahora|пока что
+en un rato|через некоторое время
+esta mañana|сегодня утром
+mañana por la mañana|завтра утром
+por la tarde|днём;вечером
+por la noche|вечером;ночью
+nos vemos|увидимся
+hasta ahora|до сих пор;до скорого
+cuánto cuesta|сколько стоит
+cuánto sale|сколько стоит
+me podés ayudar|можешь мне помочь
+me puedes ayudar|можешь мне помочь
+podés repetir|можешь повторить
+puedes repetir|можешь повторить
+podés hablar|можешь говорить
+puedes hablar|можешь говорить
+tenés tiempo|у тебя есть время
+tienes tiempo|у тебя есть время
+qué hacés|что делаешь;как дела
+cómo andás|как дела
+todo bien|всё хорошо
+dale gracias|хорошо, спасибо
+no tengo hambre|я не хочу есть
+no tengo sed|я не хочу пить
+no tengo sueño|я не хочу спать
+no tengo frío|мне не холодно
+no tengo calor|мне не жарко
+no tengo prisa|я не спешу
+no tengo miedo|мне не страшно
+no tengo ganas de|мне не хочется
+no me gusta|мне не нравится
+no me parece bien|меня не устраивает

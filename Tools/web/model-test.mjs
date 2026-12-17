@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import {empty,suggestion,review,mark,removeChat,importWords,endpoint,parseLesson,blocks} from '../../Web/model.js'
+import {Transcript} from '../../Web/recognizer.mjs'
+import {readFileSync} from 'node:fs'
+import vm from 'node:vm'
+const source='Yo no sabe dónde está.'
+assert.equal(suggestion(source).correction,'Yo no sé dónde está.')
+assert.equal(suggestion('Nosotros tengo tiempo').correction,'Nosotros tenemos tiempo')
+for(const v of ['Vos tenés frío','Yo sé','Nosotros tenemos','Yo y ella sabemos'])assert.equal(suggestion(v),undefined)
+assert.equal(parseLesson('{"correct":true}',source),null)
+assert.throws(()=>parseLesson('{}',source))
+for(const url of ['http://teacher.test','https://someone:pass@teacher.test','https://teacher.test/?key=test'])assert.throws(()=>endpoint(url))
+const db=empty(), c={id:'a',rows:[{id:'b'}]}
+db.chats.push(c)
+mark(db,c,0,'me',source)
+db.lessons.push({row:'b',chat:'a'})
+mark(db,c,0,'other',source)
+assert.equal(db.lessons.length,0)
+assert.throws(()=>mark(db,{...c,movie:true},0,'me',source))
+removeChat(db,c)
+assert.equal(db.chats.length,0)
+const file={sourceLanguage:'es',translationLanguage:'ru',entries:[{word:'Hola',translation:'Привет'}]}
+assert.equal(importWords(db,file),1)
+assert.equal(importWords(db,file),0)
+const card=db.words[0]
+review(card,true,0);review(card,false,1)
+assert.equal(card.due,86400000)
+review(card,false,86400000)
+assert.equal(card.due,87000000)
+const dict=JSON.parse(readFileSync('Data/words.json'))
+assert.equal(blocks('Me di cuenta de que tenías razón.',dict,new Map()).length,2)
+const tr=new Transcript(), word={text:'Hola',start:0,end:1}, next={...word,start:1,end:2}
+assert.deepEqual(tr.take([{type:'partial',open:[word],tail:[next]},{type:'commit',words:[word]}]),{lines:['Hola'],draft:'Hola'})
+assert.deepEqual(tr.take([{type:'commit',words:[word,next]}]),{lines:['Hola'],draft:''})
+for(const sampleRate of [44100,48000]){
+ let n=0, processor
+ class AudioWorkletProcessor{port={postMessage:data=>{if(data!=='end')n+=data.length}}}
+ vm.runInNewContext(readFileSync('Web/mic.js','utf8'),{sampleRate,AudioWorkletProcessor,registerProcessor:(_,Ctor)=>processor=new Ctor()})
+ for(let i=0;i<sampleRate;i+=128)processor.process([[new Float32Array(Math.min(128,sampleRate-i))]])
+ processor.port.onmessage()
+ assert.equal(n,16000)
+}
+console.log('PASS',Object.keys(dict).length,'entries, grammar, roles, reviews, import, AI format, overlap, audio rates')
+const {splitLine,answerFeedback,daily,gradeWord}=await import('../../Web/model.js')
+const {translation,replies}=await import('../../Web/phrases.js')
+assert.deepEqual(splitLine('La Dra. Peña llegó. ¿Podés venir? ¡'),['La Dra. Peña llegó.','¿Podés venir?'])
+assert.deepEqual(splitLine('El precio es 3.50 euros.'),['El precio es 3.50 euros.'])
+assert.deepEqual(splitLine('Hola, buenos días. Me di cuenta de que tenías razón. ¿Cómo estás?'),['Hola, buenos días.','Me di cuenta de que tenías razón.','¿Cómo estás?'])
+const long='Si querés podemos ir a la plaza y después podemos tomar algo en el café que está al lado del parque.'
+const parts=splitLine(long)
+assert(parts.every(x=>x.length<=58&&x.split(' ').length<=10))
+assert.equal(parts.join(' '),long)
+const map=new Map([['razón',{meaning:'смысл',level:3}]])
+assert.equal(blocks('tenías razón',dict,map,'Из словаря')[1].key,'razón')
+assert.equal(blocks('tenías razón',dict,map,'Незнакомые').length,2)
+assert.equal(blocks('tenías razón',dict,map,'Под словами').length,1)
+assert.equal(answerFeedback('se','sé'),'Проверь знак ударения или диерезис')
+assert.equal(answerFeedback('año','ano'),'Сравни с ответом')
+assert.equal(answerFeedback('SÉ.','sé'),'Верно')
+assert.equal(translation('¿Podés hablar más despacio?'),'Можно помедленнее?')
+assert.equal(translation('No tengo sed.'),undefined)
+assert.equal(replies('счет','Общение')[0].es,'La cuenta, por favor.')
+for(const [wrong,correct] of [['Yo habla español','Yo hablo español'],['Nosotras quiere comer','Nosotras queremos comer'],['Yo vas al centro','Yo voy al centro'],['Yo no puede','Yo no puedo'],['Yo viene','Yo vengo'],['Nosotros dice','Nosotros decimos'],['Yo hace','Yo hago'],['Nosotros vivo acá','Nosotros vivimos acá']]){
+ assert.equal(suggestion(wrong).correction,correct)
+ assert.equal(suggestion(correct),undefined)
+}
+for(const ok of ['Yo. Habla con Ana.','No sé.','Vos tenés hambre.','¡Vos podés!','Vos decís eso.','Soy 999 años.'])assert.equal(suggestion(ok),undefined)
+const early={level:1,scheduled:true,due:1000}
+gradeWord(early,'easy',100)
+assert.equal(early.level,1)
+gradeWord(early,'easy',1000)
+assert.equal(early.interval,5)
+assert.equal(early.level,3)
+const lesson1={due:0},lesson2={due:80},w1={scheduled:false},w2={scheduled:true,due:20},w3={scheduled:true,due:120}
+assert.deepEqual(daily({lessons:[lesson1,lesson2],words:[w1,w2,w3]},100),[lesson2,w2,lesson1])
+const fresh=new Transcript()
+fresh.take([{type:'commit',words:[word]},{type:'partial',open:[next],tail:[]}])
+assert.equal(fresh.take([{type:'partial',open:[word],tail:[]}]).draft,'Hola')
+assert.equal(fresh.take([{type:'partial',open:[],tail:[]}]).draft,'')
+console.log('PASS · phrase boundaries, adaptive hints, repetitions, additional verbs, voseo, practice and offline replies')
+const {recallFeedback,wordResults}=await import('../../Web/model.js')
+const cafe={key:'café',meaning:'кофе · кафе',favorite:true,level:2,hits:2}, hello={key:'hola',meaning:'привет; здравствуйте',level:4,hits:7}, people={key:'jóvenes',meaning:'молодые люди',lemma:'joven',level:2,scheduled:false}
+assert.equal(recallFeedback('Cafe',cafe,true),'Проверь знак ударения или диерезис')
+assert.equal(recallFeedback('Здравствуйте!',hello,false),'Верно')
+assert.deepEqual(wordResults([hello,cafe,people],'кафе cafe',true,'Все слова','Частые'),[cafe])
+assert.deepEqual(wordResults([cafe,people,hello],'',false,'В колоде','Частые'),[hello,cafe])
+assert.deepEqual(wordResults([hello,cafe,people],'joven',false,'Ещё учу','Частые'),[people])
+console.log('PASS · word directions, accent hints, recall and dictionary scopes')
+for(const [text,first] of [['¿Tomamos café?','выпьем кофе'],['No tengo tiempo.','у меня нет времени'],['No voy a poder.','я не смогу'],['¿Me lo podés escribir?','можешь мне это написать']]){
+ const gs=blocks(text,dict,new Map())
+ assert.equal(gs.length,1)
+ assert.equal(gs[0].meaning.split(' · ')[0],first)
+}
+assert.equal(blocks('A veces no tengo tiempo.',dict,new Map())[1].key,'no tengo tiempo')
+assert.equal(blocks('No. Tengo tiempo.',dict,new Map())[0].key,'no')
+assert.equal(dict['querés'][0],'querer')
+console.log('PASS · daily phrases, negation, context and infinitives')
+const validLesson={topic:'Saber',correction:'Yo no sé dónde está.',note:'От первого лица',prompt:'Yo ___ leer.',answer:'sé'}
+assert.equal(parseLesson(JSON.stringify(validLesson),source).questions[1][1],'sé')
+for(const sample of ['null','oops',...[{prompt:'___ y ___'},{answer:'_'},{prompt:'____ a'},{correction:'...'}].map(o=>JSON.stringify({...validLesson,...o}))]){
+  assert.throws(()=>parseLesson(sample,source),/ИИ не вернул/)
+}
+console.log('PASS · validate exercise format and single blank')

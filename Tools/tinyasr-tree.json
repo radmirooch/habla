@@ -1,0 +1,585 @@
+{
+  "sha": "525b2b7746dc7d08d89227741956cae111c31232",
+  "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/525b2b7746dc7d08d89227741956cae111c31232",
+  "tree": [
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aba1c93ae74ea3eda444b7189cd6009eace9d1cb",
+      "size": 28,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/aba1c93ae74ea3eda444b7189cd6009eace9d1cb"
+    },
+    {
+      "path": "Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1a2a03bc535481ae6acbfc1dc8ed34e2d9b760f5",
+      "size": 279,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/1a2a03bc535481ae6acbfc1dc8ed34e2d9b760f5"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "size": 35149,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a64f45fe2801e7ffd87f6ddb0dd5a2bd634e0154",
+      "size": 6657,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/a64f45fe2801e7ffd87f6ddb0dd5a2bd634e0154"
+    },
+    {
+      "path": "include",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6931c68c14d06b389d2fc9b4a333cc0f83cc0b2b",
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/6931c68c14d06b389d2fc9b4a333cc0f83cc0b2b"
+    },
+    {
+      "path": "include/tinyasr.h",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "75e935d5f4a4ba30280b3be578fbc386d1853943",
+      "size": 10160,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/75e935d5f4a4ba30280b3be578fbc386d1853943"
+    },
+    {
+      "path": "models",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ca0bcc900b24fcddbb0663cd4b4d7b2faf9b8796",
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/ca0bcc900b24fcddbb0663cd4b4d7b2faf9b8796"
+    },
+    {
+      "path": "models/ar.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e5b5af55e1ffcb6a8810ac80c3f84070c519e02d",
+      "size": 31288207,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/e5b5af55e1ffcb6a8810ac80c3f84070c519e02d"
+    },
+    {
+      "path": "models/bg-sr-hr-bs-sl-mk.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b9ac452fb4267758da0232cb4420d6fa2fa7e804",
+      "size": 36792926,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/b9ac452fb4267758da0232cb4420d6fa2fa7e804"
+    },
+    {
+      "path": "models/el.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5818dac493899ecc51719473660717419e3ff072",
+      "size": 35845004,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/5818dac493899ecc51719473660717419e3ff072"
+    },
+    {
+      "path": "models/en-es-it-pt.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fa7fd4dd5521159511303a93b307cef17dfbd7b7",
+      "size": 32201841,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/fa7fd4dd5521159511303a93b307cef17dfbd7b7"
+    },
+    {
+      "path": "models/en-fa.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7e05ada18689b74815f301c02157c898bbd855a5",
+      "size": 30111631,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/7e05ada18689b74815f301c02157c898bbd855a5"
+    },
+    {
+      "path": "models/en-km.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d27d2c9df9ecf6fdb60a7a4f5a08e22a402c2264",
+      "size": 30127841,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/d27d2c9df9ecf6fdb60a7a4f5a08e22a402c2264"
+    },
+    {
+      "path": "models/en-ru-uk.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b3c9fc7d8f0270eaeae847dfb85d43e81450308f",
+      "size": 33400935,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/b3c9fc7d8f0270eaeae847dfb85d43e81450308f"
+    },
+    {
+      "path": "models/fr-de.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12ade73014b8d33d2b7b12fa23b8e8fd5e9180e0",
+      "size": 32274593,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/12ade73014b8d33d2b7b12fa23b8e8fd5e9180e0"
+    },
+    {
+      "path": "models/gu-bn-pa-si-or-as.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "55dd275c1bdfaf5ed1d01f5681bac8d145a0c1f2",
+      "size": 38290793,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/55dd275c1bdfaf5ed1d01f5681bac8d145a0c1f2"
+    },
+    {
+      "path": "models/he.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "31950e1a4d12af7f8964f91aefaf7d0b8449eb45",
+      "size": 37799563,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/31950e1a4d12af7f8964f91aefaf7d0b8449eb45"
+    },
+    {
+      "path": "models/hi-mr-ur.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "27176a4e7ca0cb5f1b4fe709a5c60c257c372aeb",
+      "size": 31845599,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/27176a4e7ca0cb5f1b4fe709a5c60c257c372aeb"
+    },
+    {
+      "path": "models/hu-fi-et.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "06470ed242f8447ce4fbd9ff5474ab6a1bc18161",
+      "size": 37774766,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/06470ed242f8447ce4fbd9ff5474ab6a1bc18161"
+    },
+    {
+      "path": "models/id-ms.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e62b09365ba24bfeb475a8704dd6c37104669bf6",
+      "size": 31307751,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/e62b09365ba24bfeb475a8704dd6c37104669bf6"
+    },
+    {
+      "path": "models/ja.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "72c82e4d2acc91d8a00adabec8f50d2e7c1266e4",
+      "size": 38764152,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/72c82e4d2acc91d8a00adabec8f50d2e7c1266e4"
+    },
+    {
+      "path": "models/ka-hy.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "912d07579523bce90740b97f6c34507873ecd3dd",
+      "size": 36813389,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/912d07579523bce90740b97f6c34507873ecd3dd"
+    },
+    {
+      "path": "models/kk-ky.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2c7ee4f5d434a94861f4b47bc2fa406a59605ee1",
+      "size": 37766871,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/2c7ee4f5d434a94861f4b47bc2fa406a59605ee1"
+    },
+    {
+      "path": "models/ko.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f9bdfb76ffc02fc10a2ae16b1b759f62f5679b08",
+      "size": 37771646,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/f9bdfb76ffc02fc10a2ae16b1b759f62f5679b08"
+    },
+    {
+      "path": "models/ku.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "78efd7b7847bc795aafcf78c6fe7fc1a73ce7796",
+      "size": 36824880,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/78efd7b7847bc795aafcf78c6fe7fc1a73ce7796"
+    },
+    {
+      "path": "models/lt-lv.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "86b59bf69fd4cba0d93dbf651f8c6f20320f57d8",
+      "size": 36807639,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/86b59bf69fd4cba0d93dbf651f8c6f20320f57d8"
+    },
+    {
+      "path": "models/mn.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a41a44c3da359041fa0ba9e0a9220cd4bd11a799",
+      "size": 36715471,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/a41a44c3da359041fa0ba9e0a9220cd4bd11a799"
+    },
+    {
+      "path": "models/my.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43675ed1906ef782fd3e6638925d9512b7a50d9a",
+      "size": 35838550,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/43675ed1906ef782fd3e6638925d9512b7a50d9a"
+    },
+    {
+      "path": "models/nl-sv-no-da-is-af.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3899856af968762647f00c6d296a93497e87b93b",
+      "size": 38278216,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/3899856af968762647f00c6d296a93497e87b93b"
+    },
+    {
+      "path": "models/pl-cs-sk.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "793fdfaa21522e330f0e2d62b8bd8154be4d40df",
+      "size": 31813790,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/793fdfaa21522e330f0e2d62b8bd8154be4d40df"
+    },
+    {
+      "path": "models/ro-sq.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46092b338d97dc2892daa5025f33ea5ce5cccf6c",
+      "size": 36809390,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/46092b338d97dc2892daa5025f33ea5ce5cccf6c"
+    },
+    {
+      "path": "models/silero_vad.onnx.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7c248644718ed29544de783889463a292995045",
+      "size": 1936861,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/a7c248644718ed29544de783889463a292995045"
+    },
+    {
+      "path": "models/ta-te-kn-ml.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "023013fca051f4992c716fc187a42eb3ffd15deb",
+      "size": 38749394,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/023013fca051f4992c716fc187a42eb3ffd15deb"
+    },
+    {
+      "path": "models/tg.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "85191ee383a1af255ef85f5ef73e06a887e42c99",
+      "size": 36748510,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/85191ee383a1af255ef85f5ef73e06a887e42c99"
+    },
+    {
+      "path": "models/th-lo.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "63c26a1290c918b402e7cb198f3a9e934bc73ff5",
+      "size": 36804890,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/63c26a1290c918b402e7cb198f3a9e934bc73ff5"
+    },
+    {
+      "path": "models/tinylid.bin.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bd9fb15e1a00b41bc23e5e8994e2f63b3ab2c83a",
+      "size": 3873157,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/bd9fb15e1a00b41bc23e5e8994e2f63b3ab2c83a"
+    },
+    {
+      "path": "models/tinypar.tpar.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "32979b5bb15f2d83da7d5de3a78cd2c402d41011",
+      "size": 714848,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/32979b5bb15f2d83da7d5de3a78cd2c402d41011"
+    },
+    {
+      "path": "models/tr-az.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1aaa2c366bd33dc6d269f126d5704a2b4aecc2c7",
+      "size": 31313514,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/1aaa2c366bd33dc6d269f126d5704a2b4aecc2c7"
+    },
+    {
+      "path": "models/tt-ba.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a1416247f9cfb009222f5ae4fe6ee2463b132fdb",
+      "size": 37754690,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/a1416247f9cfb009222f5ae4fe6ee2463b132fdb"
+    },
+    {
+      "path": "models/uz.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c401f86636f691edb358866ac1deafed68cc812f",
+      "size": 34192850,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/c401f86636f691edb358866ac1deafed68cc812f"
+    },
+    {
+      "path": "models/vi.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eeb9ddeb0ea627bf6e808eb1381d3c5a2d6fd790",
+      "size": 36794081,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/eeb9ddeb0ea627bf6e808eb1381d3c5a2d6fd790"
+    },
+    {
+      "path": "models/yue.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "072482a3ba57013df0d1028769ff7af8dfa1e42d",
+      "size": 39728127,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/072482a3ba57013df0d1028769ff7af8dfa1e42d"
+    },
+    {
+      "path": "models/zh.tzf.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba43ae0609a817720c61a403bf7f7dd3039740b4",
+      "size": 37248441,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/ba43ae0609a817720c61a403bf7f7dd3039740b4"
+    },
+    {
+      "path": "src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c0532e4eadd17c469d806262be08cfd79381fb9c",
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/c0532e4eadd17c469d806262be08cfd79381fb9c"
+    },
+    {
+      "path": "src/compat.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bf303a71bcf786a2d7cec7d178fff39321e1d344",
+      "size": 2442,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/bf303a71bcf786a2d7cec7d178fff39321e1d344"
+    },
+    {
+      "path": "src/fbank.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8965e782592bc9c88d632fa253e342ed735666fe",
+      "size": 5723,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/8965e782592bc9c88d632fa253e342ed735666fe"
+    },
+    {
+      "path": "src/ffi.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "41c1a5bdc950d9ad3dd8f629e5fe77142330dd12",
+      "size": 15389,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/41c1a5bdc950d9ad3dd8f629e5fe77142330dd12"
+    },
+    {
+      "path": "src/file.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "75f99ecdca3e7ad1072bc344bf823f40760fcac0",
+      "size": 11662,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/75f99ecdca3e7ad1072bc344bf823f40760fcac0"
+    },
+    {
+      "path": "src/kernels.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "02ff677fb4cb50eea4662d494f9c961467bfccd8",
+      "size": 197358,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/02ff677fb4cb50eea4662d494f9c961467bfccd8"
+    },
+    {
+      "path": "src/lib.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22bf503d46ffc4c3d40390341f515a55b8b95964",
+      "size": 10515,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/22bf503d46ffc4c3d40390341f515a55b8b95964"
+    },
+    {
+      "path": "src/model.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "99289489ea57a1bf59f7b274f84409c3f2fa3aeb",
+      "size": 101695,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/99289489ea57a1bf59f7b274f84409c3f2fa3aeb"
+    },
+    {
+      "path": "src/no_std_runtime.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5ff1bd27becf34e61c227847e67ee68bc4b36775",
+      "size": 2397,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/5ff1bd27becf34e61c227847e67ee68bc4b36775"
+    },
+    {
+      "path": "src/onnx.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6835a91c979cbbdaa8c4d21573bd27d5ddd08d4f",
+      "size": 9121,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/6835a91c979cbbdaa8c4d21573bd27d5ddd08d4f"
+    },
+    {
+      "path": "src/par.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a413728d355827bbeb4149a4a790f56f4b7f4155",
+      "size": 20308,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/a413728d355827bbeb4149a4a790f56f4b7f4155"
+    },
+    {
+      "path": "src/pool.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2952dcb4b3853687a022c3ce7e1afd3b0fd80773",
+      "size": 2935,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/2952dcb4b3853687a022c3ce7e1afd3b0fd80773"
+    },
+    {
+      "path": "src/session.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "616d65e8c854c2d1d9a11d5802c2950a63e3019a",
+      "size": 30926,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/616d65e8c854c2d1d9a11d5802c2950a63e3019a"
+    },
+    {
+      "path": "src/text.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d51974b7e829618cfbff0a12dca1e509ebb4ffc",
+      "size": 15114,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/3d51974b7e829618cfbff0a12dca1e509ebb4ffc"
+    },
+    {
+      "path": "src/tinypar.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0e0b47e9f3de1770d94b1dd98a167affe6dcae5",
+      "size": 44163,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/b0e0b47e9f3de1770d94b1dd98a167affe6dcae5"
+    },
+    {
+      "path": "src/vad.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "96a3e3826827bf46eaea4f889fd653f08bd45a20",
+      "size": 5823,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/96a3e3826827bf46eaea4f889fd653f08bd45a20"
+    },
+    {
+      "path": "src/zapformer.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "058712a3c17334c260ac1a287da1ba7197e004ad",
+      "size": 29745,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/058712a3c17334c260ac1a287da1ba7197e004ad"
+    },
+    {
+      "path": "web",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "31b63c1afba6ad0b7fe3b69cb46562b308143e6a",
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/31b63c1afba6ad0b7fe3b69cb46562b308143e6a"
+    },
+    {
+      "path": "web/build.sh",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "b9336f2ea604df672775c5ec9b6920fa7d76d040",
+      "size": 1853,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/b9336f2ea604df672775c5ec9b6920fa7d76d040"
+    },
+    {
+      "path": "web/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9fe25c76cdb48aeeb2c747f4351e7630c35eeea5",
+      "size": 53122,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/9fe25c76cdb48aeeb2c747f4351e7630c35eeea5"
+    },
+    {
+      "path": "web/sw.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2c0b87fcff0b37b15ca3524311352bbfd804e417",
+      "size": 927,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/2c0b87fcff0b37b15ca3524311352bbfd804e417"
+    },
+    {
+      "path": "web/tinyasr-mt-relaxed.wasm",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "4535d965cf2a7f1e9951691d22a439a7b7c393c9",
+      "size": 795882,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/4535d965cf2a7f1e9951691d22a439a7b7c393c9"
+    },
+    {
+      "path": "web/tinyasr-mt.wasm",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "35f85009e5b7c97c357ae04c312e4af20040d455",
+      "size": 795542,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/35f85009e5b7c97c357ae04c312e4af20040d455"
+    },
+    {
+      "path": "web/tinyasr-relaxed.wasm",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "aebe464853be8b91e84238cf4e150814b06c1b79",
+      "size": 752804,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/aebe464853be8b91e84238cf4e150814b06c1b79"
+    },
+    {
+      "path": "web/tinyasr.wasm",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "e0b8fd4665303ccaed9a05a0543deab472315b8f",
+      "size": 753167,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/e0b8fd4665303ccaed9a05a0543deab472315b8f"
+    },
+    {
+      "path": "web/tinylid.wasm",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "3369c1c634eb0c7731bdc7e7343a117d0bcd553c",
+      "size": 94406,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/3369c1c634eb0c7731bdc7e7343a117d0bcd553c"
+    },
+    {
+      "path": "web/wasm",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c82566bc3a399d5e4a1147b9e6c414756f1203d2",
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/c82566bc3a399d5e4a1147b9e6c414756f1203d2"
+    },
+    {
+      "path": "web/wasm/Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eecfad70cb208d40980a3060bd8e767b2057d75c",
+      "size": 378,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/eecfad70cb208d40980a3060bd8e767b2057d75c"
+    },
+    {
+      "path": "web/wasm/src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c3c0fee66f7729073e4d0468afbb84ddc3dab6c7",
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/trees/c3c0fee66f7729073e4d0468afbb84ddc3dab6c7"
+    },
+    {
+      "path": "web/wasm/src/lib.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d944a0a74832bf17d6765054b4a86b3bcc941804",
+      "size": 2968,
+      "url": "https://api.github.com/repos/dkaraush/tinyasr/git/blobs/d944a0a74832bf17d6765054b4a86b3bcc941804"
+    }
+  ],
+  "truncated": false
+}
