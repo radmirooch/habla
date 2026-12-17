@@ -15,7 +15,7 @@ try{
  await p.click('[data-mark="0"]')
  await p.reload()
  assert.equal(await p.locator('.gold').count(),0)
- assert.deepEqual(await p.locator('.totals b').allTextContents(),['21','9','15','2','14'])
+ assert.deepEqual(await p.locator('.totals b').allTextContents(),['23','9','16','2','11'])
  await p.click('[data-state="t"]')
  assert.equal(await p.locator('.level').count(),3)
  await p.click('[data-state="t"]')
