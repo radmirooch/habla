@@ -29,10 +29,13 @@ done
 step() { printf '\n== %s\n' "$1"; }
 command -v python3 >/dev/null || { echo "Нужен Python 3 (входит в Xcode Command Line Tools)" >&2; exit 1; }
 
-step "1/5 TinyASR: исходники и модели закреплённого коммита"
-if [ -n "$from" ]; then python3 Tools/fetch.py --offline-from "$from"; else python3 Tools/fetch.py; fi
-
-step "2/5 Rust: статические библиотеки TinyASR"
+# Match Tools/rust.sh so the preflight and the build see the same compiler.
+if [ -z "${RUSTUP_HOME:-}" ] && [ -x .build/cargo/bin/cargo ] && [ -d .build/rustup ]; then
+    export RUSTUP_HOME="$PWD/.build/rustup" CARGO_HOME="$PWD/.build/cargo"
+fi
+if [ -n "${CARGO_HOME:-}" ] && [ -d "$CARGO_HOME/bin" ]; then
+    export PATH="$CARGO_HOME/bin:$PATH"
+fi
 # Without a toolchain here or in PATH, an offline source checkout may lend its project-local one.
 if [ -z "${RUSTUP_HOME:-}" ] && [ ! -x .build/cargo/bin/cargo ] && ! command -v cargo >/dev/null 2>&1 \
    && [ -n "$from" ] && [ -x "$from/.build/cargo/bin/cargo" ] && [ -d "$from/.build/rustup" ]; then
@@ -40,6 +43,26 @@ if [ -z "${RUSTUP_HOME:-}" ] && [ ! -x .build/cargo/bin/cargo ] && ! command -v 
     mkdir -p .build/cargo-home
     export RUSTUP_HOME="$from/.build/rustup" CARGO_HOME="$PWD/.build/cargo-home" PATH="$from/.build/cargo/bin:$PATH"
 fi
+if ! command -v rustc >/dev/null 2>&1 || ! sysroot="$(rustc --print sysroot 2>/dev/null)" ||
+   { [ "$web" = 0 ] && ! command -v cargo >/dev/null 2>&1; }; then
+    cat >&2 <<'EOF'
+Rust не найден или не настроен. Нужен rustc, для Mac также нужен cargo.
+Установи Rust через https://rustup.rs или добавь установленный Rust в PATH.
+До перехода в офлайн подготовь цели и проверь их наличие:
+    rustup target add aarch64-apple-darwin wasm32-unknown-unknown
+    rustup target list --installed
+Затем повтори запуск Tools/bootstrap.sh с теми же параметрами.
+EOF
+    exit 1
+fi
+if [ -n "$from" ] && [ "${RUSTUP_HOME:-}" = "$from/.build/rustup" ]; then
+    echo "Для следующей сборки в отдельном процессе также нужен Rust в PATH."
+fi
+
+step "1/5 TinyASR: исходники и модели закреплённого коммита"
+if [ -n "$from" ]; then python3 Tools/fetch.py --offline-from "$from"; else python3 Tools/fetch.py; fi
+
+step "2/5 Rust: статические библиотеки TinyASR"
 if [ "$web" = 1 ]; then
     echo "Пропущено (--web): библиотеки для Mac не нужны"
 else
@@ -94,7 +117,7 @@ if [ "$voice" = 1 ]; then
         if [ -e "$f" ]; then echo "ok $f"; else echo "НЕТ $f"; missing=1; fi
     done
 fi
-if command -v rustc >/dev/null 2>&1 && [ -d "$(rustc --print sysroot)/lib/rustlib/wasm32-unknown-unknown" ]; then
+if [ -d "$sysroot/lib/rustlib/wasm32-unknown-unknown" ]; then
     echo "ok Rust wasm32-unknown-unknown (сборка PWA)"
 else
     echo "нет цели wasm32-unknown-unknown — для сборки PWA: rustup target add wasm32-unknown-unknown"
@@ -106,12 +129,12 @@ if [ "$web" = 0 ]; then
         *) echo "macOS SDK ${sdk:-не найден} — для сборки Mac нужен Xcode с SDK macOS 26" ;;
     esac
 fi
-command -v node >/dev/null 2>&1 && echo "ok Node $(node -v)" || echo "нет Node.js — нужен для тестов (node Tools/web/model-test.mjs)"
+command -v node >/dev/null 2>&1 && echo "ok Node $(node -v)" || echo "нет Node.js 20+ — нужен для тестов (node Tools/web/model-test.mjs)"
 [ "$missing" = 0 ] || { echo "Подготовка не завершена" >&2; exit 1; }
 cat <<'EOF'
 
 Готово. Дальше:
   bash Tools/mac.sh dist/Habla.app  # приложение для Mac
-  bash Tools/web/build.sh           # PWA (статический сайт)
+  bash Tools/web/build.sh           # engine.wasm, затем Tools/web/site.py → dist/site/
   node Tools/web/model-test.mjs     # быстрые тесты логики
 EOF

@@ -17,12 +17,14 @@
 Нужны Mac с процессором Apple, Xcode с SDK macOS 26, Python 3, [Rust](https://rustup.rs) (цели `aarch64-apple-darwin` и `wasm32-unknown-unknown`) и Node.js 20 или новее.
 
 ```bash
+rustup target add aarch64-apple-darwin wasm32-unknown-unknown
+rustup target list --installed
 bash Tools/bootstrap.sh           # TinyASR, библиотеки Rust, модели и проверка хешей
 bash Tools/mac.sh dist/Habla.app  # приложение для Mac
-bash Tools/web/build.sh           # PWA в dist/site/
+bash Tools/web/build.sh           # engine.wasm, затем Tools/web/site.py → dist/site/
 ```
 
-`Tools/bootstrap.sh --offline-from <путь>` берёт модели и ассеты из другой копии проекта без сети. `--no-voice` пропускает компоненты эксперимента с голосом.
+`bash Tools/bootstrap.sh --offline-from "<путь>"` берёт модели и ассеты из другой копии проекта без сети. Заранее подготовь Rust и цели сборки в текущем окружении. `--no-voice` пропускает компоненты эксперимента с голосом.
 
 Номер версии один для Mac и PWA и хранится в файле `VERSION`. Скрипты сборки читают его оттуда.
 
@@ -33,6 +35,7 @@ bash Tools/web/build.sh           # PWA в dist/site/
 ```bash
 node Tools/web/model-test.mjs   # логика PWA: словарь, история, миграции, повторение
 bash Tools/test.sh              # проверки Mac (Swift)
+bash Tools/web/transfer-test.sh # перенос Mac → PWA → Mac
 ```
 
 Браузерные тесты используют [Playwright](https://playwright.dev) и Google Chrome с искусственным микрофоном:
@@ -63,7 +66,7 @@ Habla может распознавать и переводить новые я�
 ## Сообщения об ошибках и приватность
 
 - Используй шаблоны issue: устройство, версия ОС, браузер или версия Habla, шаги воспроизведения.
-- **Не прикладывай** записи речи, полные расшифровки личных разговоров, `History.json`, профиль голоса, ключи доступа и личные данные других людей.
+- **Не прикладывай** записи речи, полные расшифровки личных разговоров, файлы `History*.json`, профиль голоса, ключи доступа и личные данные других людей.
 - Если для воспроизведения нужен текст, придумай пример.
 - Об уязвимостях сообщай не в открытом issue, а по [SECURITY.md](SECURITY.md).
 
