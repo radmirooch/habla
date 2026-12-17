@@ -1,6 +1,6 @@
 """Exercise the native network code with fictional messages on localhost only."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import subprocess,threading,json
+import os,subprocess,threading,json
 requests=[]
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -30,6 +30,6 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    subprocess.run(['.build/teacher-test',str(server.server_port)],check=True,timeout=30)
+    subprocess.run([os.environ.get('HABLA_OUT','.build')+'/teacher-test',str(server.server_port)],check=True,timeout=30)
     server.shutdown()
     assert requests==['/chat','/chat','/307','/401','/429','/503','/bad']

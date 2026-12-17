@@ -18,7 +18,7 @@ import Foundation
                        "No tengo hambre pero tengo mucha sed.", "Mañana vamos a tomar un café.",
                        "¿Vos tenés tiempo para tomar un café mañana?",
                        "¿Me podés ayudar a encontrar la estación de trenes?"]
-        let glossary = Glossary(try DictionaryES(directory:URL(fileURLWithPath:"Data")),[])
+        let glossary = Glossary(try Lexicon(directory:URL(fileURLWithPath:"Data")),[])
         for length in [0,500,5000,20000] {
             let confirmed = (0..<length).map { phrases[$0 % phrases.count] }
             measure("rows=\(length)") { i in

@@ -46,9 +46,10 @@ extension Entry {
 }
 extension Archive {
     mutating func edit(_ entry: Entry, _ change: (inout Entry) -> Void) {
-        if let i = words.firstIndex(where: { $0.id == entry.id }) { change(&words[i]) }
+        if let i = words.firstIndex(where: { $0.same(entry) }) { change(&words[i]) }
         else {
             var new = entry
+            if new.lang == nil { new.lang = new.language }
             change(&new)
             words.insert(new,at:0)
         }
@@ -60,8 +61,8 @@ extension Archive {
             value.study = p
         }
     }
-    func due(at date: Date) -> [Entry] {
-        words.filter { $0.readyForReview && ($0.progress.due ?? .distantPast) <= date }
+    func due(at date: Date, language: String = "es") -> [Entry] {
+        words.filter { $0.language == language && $0.readyForReview && ($0.progress.due ?? .distantPast) <= date }
             .sorted { ($0.progress.due ?? .distantPast) < ($1.progress.due ?? .distantPast) }
     }
 }
@@ -79,8 +80,8 @@ private extension String {
 struct Glossary {
     let index:WordIndex
     var saved: [String:Entry]
-    let dictionary: DictionaryES?
-    init(_ dictionary: DictionaryES?, _ entries: [Entry]) {
+    let dictionary: Lexicon?
+    init(_ dictionary: Lexicon?, _ entries: [Entry]) {
         index = WordIndex(entries)
         self.dictionary = dictionary
         saved = Dictionary(entries.map { ($0.id,$0) }, uniquingKeysWith:{ a,_ in a })
@@ -345,6 +346,9 @@ extension Glossary {
 }
 
 enum DemoScript {
+    // One tap target per built-in language on the empty Dialog screen.
+    static let sample = ["es":"Me di cuenta de que tenías razón.","en":"I realized that you were right.",
+                         "it":"Mi sono reso conto che avevi ragione.","pt":"Percebi que você tinha razão."]
     static let phrases = [
         ["Hola,", "Hola, ¿cómo", "Hola, ¿cómo estás?"],
         ["¿Podés", "¿Podés hablar", "¿Podés hablar un poco", "¿Podés hablar un poco más despacio?"],
@@ -488,8 +492,7 @@ struct WordIndex {
         case .recent: return found
         case .frequent: return found.sorted { $0.hits > $1.hits }
         case .alphabet:
-            let spanish = Locale(identifier:"es")
-            return found.sorted { $0.word.compare($1.word,options:.caseInsensitive,locale:spanish) == .orderedAscending }
+            return found.sorted { $0.word.compare($1.word,options:.caseInsensitive,locale:Locale(identifier:$0.language)) == .orderedAscending }
         }
     }
 }
@@ -532,7 +535,7 @@ enum VocabularyFormat:String,CaseIterable {
 
 struct VocabularyExport:Encodable {
     let version = 1
-    let sourceLanguage = "es"
+    let sourceLanguage:String
     let translationLanguage = "ru"
     struct Word:Encodable {
         let word,lemma,translation:String
@@ -544,6 +547,7 @@ struct VocabularyExport:Encodable {
     let entries:[Word]
 
     init(_ words:[Entry],selected:Set<String>,includeExamples:Bool = false) {
+        sourceLanguage = words.first?.language ?? "es"
         entries = words.filter { selected.contains($0.id) }.map {
             Word(word:$0.word,lemma:$0.lemma,translation:$0.definition,
                  example:includeExamples && !$0.example.isEmpty ? $0.example : nil,
@@ -561,7 +565,7 @@ struct VocabularyExport:Encodable {
             let plain = text.split(whereSeparator: \.isNewline).joined(separator:" ")
             return plain.map { "\\`*_[]<>#|~&!".contains($0) ? "\\"+String($0) : String($0) }.joined()
         }
-        var lines = ["# Habla · ES → RU",""]
+        var lines = ["# Habla · \(sourceLanguage.uppercased()) → RU",""]
         for entry in entries {
             lines.append("## " + escaped(entry.word))
             if entry.lemma.lowercased() != entry.word.lowercased() { lines.append("Начальная форма · " + escaped(entry.lemma)) }

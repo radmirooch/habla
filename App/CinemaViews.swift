@@ -189,6 +189,7 @@ struct FloatingCaptions: View {
     @State private var pump = TranslationPump()
     @State private var last:FloatingRequest?
     @State private var translator:TranslationSession?
+    @State private var translatorLanguage = ""
     @State private var expired:FloatingRequest?
     @State private var error = false
     private var active:Bool { c.runningDemo || s.phase != .idle }
@@ -305,7 +306,7 @@ struct FloatingCaptions: View {
                     Text("Проверь сообщение в Habla").font(.headline)
                     Button("Открыть Habla") { c.reveal() }
                 } else if waiting {
-                    Text(paused ? "На паузе" : active ? (s.finalOnly && (c.runningDemo || !s.transcript.preview.isEmpty) ? "Жду подтверждения…" : "Жду испанскую речь…") : "Субтитры Habla").font(.title2.weight(.medium))
+                    Text(paused ? "На паузе" : active ? (s.finalOnly && (c.runningDemo || !s.transcript.preview.isEmpty) ? "Жду подтверждения…" : "Жду речь · " + s.pack.short) : "Субтитры Habla").font(.title2.weight(.medium))
                     Text(active ? (c.runningDemo ? "Демо без звука" : s.fromPlayer ? "Проверь звук и выбранное приложение" : "Здесь появится текст") : "Перетащи окно и нажми «Начать» в Habla")
                         .font(.callout).foregroundStyle(.white.opacity(0.77))
                 } else if pageMode {
@@ -381,11 +382,14 @@ struct FloatingCaptions: View {
             let scope = (next.demo ? "demo" : next.chat?.uuidString ?? "") + "/"+String(next.index)
             let request = SubtitleRequest(text:next.source,partial:next.partial,enabled:true)
             pump.submit(request,scope:scope,translate:{ text in
-                if translator == nil {
-                    let status = await LanguageAvailability().status(from:Subtitles.spanish,to:Subtitles.russian)
+                let code = s.language
+                if translator == nil || translatorLanguage != code {
+                    let source = Locale.Language(identifier:code)
+                    let status = await LanguageAvailability().status(from:source,to:Subtitles.russian)
                     try Task.checkCancellation()
                     guard status == .installed else { throw Problem("Нет пакета перевода") }
-                    translator = TranslationSession(installedSource:Subtitles.spanish,target:Subtitles.russian)
+                    translator = TranslationSession(installedSource:source,target:Subtitles.russian)
+                    translatorLanguage = code
                 }
                 guard let translator else { throw CancellationError() }
                 return try await translator.translate(text).targetText
@@ -530,7 +534,7 @@ struct MovieView: View {
                             Toggle("Пропускать клики к видео",isOn:Binding(get:{ !c.unlocked },set:{ _ in c.toggleLock() }))
                             Button("Закрыть плавающее окно") { c.hide() }.buttonStyle(.borderless)
                         }
-                        Text("Нажми на испанское слово, чтобы сохранить его или добавить в повторение. Перетаскивай окно за свободное место, меняй размер за угол. При пропуске кликов выбор слов отключён. Наведи курсор для управления. Когда Habla свёрнута, нажми значок субтитров в строке меню.")
+                        Text("Нажми на слово, чтобы сохранить его или добавить в повторение. Перетаскивай окно за свободное место, меняй размер за угол. При пропуске кликов выбор слов отключён. Наведи курсор для управления. Когда Habla свёрнута, нажми значок субтитров в строке меню.")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                     }.padding(16).background(.regularMaterial,in:RoundedRectangle(cornerRadius:18))
                     if s.phase == .idle {

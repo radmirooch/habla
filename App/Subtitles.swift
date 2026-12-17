@@ -3,8 +3,10 @@ import Translation
 
 @MainActor
 final class Subtitles: ObservableObject {
-    static let spanish = Locale.Language(identifier:"es")
     static let russian = Locale.Language(identifier:"ru")
+    // Source of phrase translation. Follows the learned language.
+    @Published private(set) var source = Locale.Language(identifier:UserDefaults.standard.string(forKey:"language") ?? "es")
+    var code: String { source.minimalIdentifier.uppercased() }
     @Published var mode = ReadingMode(rawValue: UserDefaults.standard.string(forKey:"readingMode") ?? "") ??
         (UserDefaults.standard.object(forKey:"parallelRU") as? Bool == false ? .original : .gloss) {
         didSet { UserDefaults.standard.set(mode.rawValue,forKey:"readingMode") }
@@ -18,10 +20,22 @@ final class Subtitles: ObservableObject {
     private var serial = 0
 
     var active: Bool { enabled && status == .installed }
+    func use(_ language:String) {
+        let next = Locale.Language(identifier:language)
+        guard next != source else { return }
+        source = next
+        translator = nil
+        request = nil
+        status = nil
+        preparing = false
+        monitor?.cancel()
+        monitor = nil
+        Task { await check() }
+    }
     func check() async {
         serial += 1
         let revision = serial
-        let result = await LanguageAvailability().status(from:Self.spanish,to:Self.russian)
+        let result = await LanguageAvailability().status(from:source,to:Self.russian)
         guard serial == revision else { return }
         if result != .installed { translator = nil }
         if result == .installed {
@@ -34,7 +48,7 @@ final class Subtitles: ObservableObject {
     func download() {
         guard !preparing else { return }
         preparing = true
-        if request == nil { request = .init(source: Self.spanish,target: Self.russian) }
+        if request == nil { request = .init(source: source,target: Self.russian) }
         else { request?.invalidate() }
         // System downloads can outlive the confirmation sheet.
         monitor?.cancel()
@@ -51,7 +65,7 @@ final class Subtitles: ObservableObject {
     func translate(_ text: String) async throws -> String {
         try Task.checkCancellation()
         guard active else { throw CancellationError() }
-        let session = translator ?? TranslationSession(installedSource:Self.spanish,target:Self.russian)
+        let session = translator ?? TranslationSession(installedSource:source,target:Self.russian)
         translator = session
         let result = try await session.translate(text)
         try Task.checkCancellation()
@@ -69,10 +83,10 @@ struct TranslationBar: View {
                     ProgressView().controlSize(.small)
                     Text("Подготовка перевода…")
                 } else if status == .supported {
-                    Text("Для перевода нужен пакет ES → RU")
+                    Text("Для перевода нужен пакет \(subtitles.code) → RU")
                     Spacer()
                     Button("Загрузить") { subtitles.download() }.buttonStyle(.bordered)
-                } else { Text("Перевод ES → RU недоступен на устройстве") }
+                } else { Text("Перевод \(subtitles.code) → RU недоступен на устройстве") }
             }.font(.callout).padding(.horizontal,16).padding(.vertical,6)
         }
     }
@@ -222,6 +236,7 @@ struct Bubble: View {
 
 // Ephemeral reply aid. This view has no archive or audio input dependency.
 struct ReplyComposer:View {
+    @EnvironmentObject private var subtitles:Subtitles
     @State private var input:String
     @State private var output = ""
     @State private var status:LanguageAvailability.Status?
@@ -240,11 +255,11 @@ struct ReplyComposer:View {
 
     private var phrase:String { input.trimmingCharacters(in:.whitespacesAndNewlines) }
     private func check() async {
-        let availability = await LanguageAvailability().status(from:Subtitles.russian,to:Subtitles.spanish)
+        let availability = await LanguageAvailability().status(from:Subtitles.russian,to:subtitles.source)
         guard !Task.isCancelled else { return }
         status = availability
         if availability == .installed {
-            translator = TranslationSession(installedSource:Subtitles.russian,target:Subtitles.spanish)
+            translator = TranslationSession(installedSource:Subtitles.russian,target:subtitles.source)
             attempt += 1
         } else { translator = nil }
     }
@@ -252,7 +267,7 @@ struct ReplyComposer:View {
         VStack(alignment:.leading,spacing:10) {
             HStack {
                 Text("Как сказать?").font(.headline)
-                Text("RU → ES").font(.caption).foregroundStyle(.secondary)
+                Text("RU → " + subtitles.code).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(action:close) { Image(systemName:"xmark.circle.fill").font(.title2) }
                     .buttonStyle(.plain).accessibilityLabel("Закрыть подсказку")
@@ -268,14 +283,14 @@ struct ReplyComposer:View {
             if preparing || status == nil {
                 ProgressView("Проверяю языковые пакеты…").controlSize(.small)
             } else if status == .supported {
-                Button("Загрузить перевод RU → ES") {
+                Button("Загрузить перевод RU → " + subtitles.code) {
                     preparing = true
                     issue = nil
-                    if download == nil { download = .init(source:Subtitles.russian,target:Subtitles.spanish) }
+                    if download == nil { download = .init(source:Subtitles.russian,target:subtitles.source) }
                     else { download?.invalidate() }
                 }
             } else if status != .installed {
-                Text("Перевод на испанский недоступен на этом устройстве.").foregroundStyle(.secondary)
+                Text("Перевод RU → \(subtitles.code) недоступен на этом устройстве.").foregroundStyle(.secondary)
             } else if !phrase.isEmpty && issue == nil {
                 if output.isEmpty { ProgressView().controlSize(.small) }
                 else {

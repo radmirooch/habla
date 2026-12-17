@@ -34,7 +34,7 @@ struct TranslationCard: View {
     var body: some View {
         VStack(alignment:.leading,spacing:10) {
             HStack {
-                Text("ES   →   RU").font(.caption.bold()).foregroundStyle(accentInk)
+                Text(session.pack.short + "   →   RU").font(.caption.bold()).foregroundStyle(accentInk)
                 Spacer()
                 Button(action:close) { Image(systemName:"xmark.circle.fill").font(.title2) }.buttonStyle(.plain).accessibilityLabel("Закрыть")
             }
@@ -123,17 +123,16 @@ struct Feed: View {
                                 Label("Жду подтверждения…",systemImage:"waveform").foregroundStyle(.secondary).padding()
                             } else if session.phase == .idle {
                                 Welcome()
-                                if let playDemo {
+                                if let playDemo, session.language == "es" {
                                     Button("Демо без микрофона",systemImage:"play.circle.fill",action:playDemo)
                                         .buttonStyle(.borderless).frame(maxWidth:.infinity).padding(.top,4)
                                 }
-                                if selection == nil {
+                                if selection == nil, let example = DemoScript.sample[session.language] {
                                     Text("Попробуй перевод").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.top,16)
-                                    let example = "Me di cuenta de que tenías razón."
                                     Bubble(line:example) { open(example,$0) }
                                 }
                             } else {
-                                Label(session.phase == .paused ? "На паузе" : "Жду испанскую речь…",systemImage:"waveform").foregroundStyle(.secondary).padding()
+                                Label(session.phase == .paused ? "На паузе" : "Жду речь · " + session.pack.short,systemImage:"waveform").foregroundStyle(.secondary).padding()
                             }
                         }
                         Color.clear.frame(height:1).id("end")
@@ -199,6 +198,7 @@ struct Welcome: View {
 struct Live: View {
     @EnvironmentObject var s: Session
     @EnvironmentObject var subtitles: Subtitles
+    @EnvironmentObject var teacher: TeacherSession
     @State private var voiceSheet = false
     @State private var options = false
     @State private var reply = false
@@ -209,7 +209,7 @@ struct Live: View {
     func startDemo() {
         sampleDraft = "Hola,"
         ended = false
-        sample = Conversation(backend:s.backend,locale:s.locale)
+        sample = Conversation(backend:s.backend,locale:s.locale,lang:s.language)
     }
     func runDemo() async {
         guard let id = sample?.id else { return }
@@ -246,11 +246,14 @@ struct Live: View {
                 }
                 Spacer()
                 #if VOICE_ENGINE
-                Button {voiceSheet=true} label:{Label("Мой голос",systemImage:"person.wave.2")}
-                    .disabled(s.phase != .idle || sample != nil)
-                    .sheet(isPresented:$voiceSheet){VoiceSetup().environmentObject(s)}
+                if s.voiceExperiment {
+                    Button {voiceSheet=true} label:{Label("Мой голос",systemImage:"person.wave.2")}
+                        .disabled(s.phase != .idle || sample != nil)
+                        .sheet(isPresented:$voiceSheet){VoiceSetup().environmentObject(s)}
+                }
                 #endif
                 ModeMenu()
+                LanguageMenu().disabled(s.phase != .idle || sample != nil)
                 Button { options = true } label:{
                     Label(s.backend.rawValue,systemImage:"slider.horizontal.3")
                 }.buttonStyle(.bordered).disabled(s.phase != .idle || sample != nil)
@@ -282,59 +285,6 @@ struct Live: View {
                     Button { s.end() } label: { Label("Стоп",systemImage:"stop.fill") }.buttonStyle(.borderedProminent).tint(coral)
                 }
             }.controlSize(.large).font(.headline).padding(.horizontal,18).padding(.bottom,10)
-        }.background(paper).sheet(isPresented:$options) { Options() }
-    }
-}
-
-struct Options: View {
-    @EnvironmentObject var s: Session
-    @Environment(\.dismiss) var dismiss
-    var body: some View {
-        VStack {
-            HStack {
-                Text("Распознавание").font(.title2.bold())
-                Spacer()
-                Button("Готово") { dismiss() }.disabled(s.loading)
-            }.padding()
-            Form {
-                #if os(macOS)
-                if let url=Bundle.main.url(forResource:"roadmap",withExtension:"html"){
-                    Section("О Habla"){Button("План развития · версии Mac и iPhone"){NSWorkspace.shared.open(url)}}
-                }
-                #endif
-                Section("Показывать текст") { TimingPicker() }
-                Section("Испанская речь") {
-                    Picker("Модель",selection:$s.backend) {
-                        ForEach(Backend.allCases,id:\.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented).disabled(s.loading)
-                    if s.backend == .tiny {
-                        Label("TinyASR · готова офлайн",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk)
-                        Text("Испанский · 37 МиБ вместе с обнаружением речи. Входит в приложение.")
-                    } else if !s.checked { ProgressView() }
-                    else if s.locales.isEmpty { Text("Apple Speech не поддерживает испанский на этом устройстве.") }
-                    else {
-                        Picker("Испанский",selection:$s.locale) {
-                            ForEach(s.locales,id:\.self) { Text(Locale(identifier:"ru").localizedString(forIdentifier:$0) ?? $0).tag($0) }
-                        }.disabled(s.loading)
-                        if s.loading { ProgressView("Загрузка…") }
-                        else if s.ready { Label("Пакет установлен",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk) }
-                        else {
-                            Text("Для загрузки потребуется интернет. Размер пакета определяет система.")
-                            Button("Загрузить пакет Apple") { Task { await s.install() } }
-                        }
-                    }
-                }
-                Section("На этом устройстве") {
-                    Text("Звук обрабатывается в памяти. Текст остаётся в истории до удаления. Другие участники должны знать о расшифровке.")
-                    Text("Словарь ES → RU · \(s.dictionary?.items.count ?? 0) записей")
-                    Link("Викисловарь · авторы статей",destination:URL(string:"https://ru.wiktionary.org/")!)
-                    Link("Адаптировано через Kaikki · CC BY-SA 4.0",destination:URL(string:"https://creativecommons.org/licenses/by-sa/4.0/")!)
-                    Link("TinyASR · GPLv3+ · Silero VAD (MIT)",destination:URL(string:"https://github.com/dkaraush/tinyasr")!)
-                }
-            }.formStyle(.grouped)
-        }.interactiveDismissDisabled(s.loading)
-        #if os(macOS)
-        .frame(width:460,height:510)
-        #endif
+        }.background(paper).sheet(isPresented:$options) { Options().environmentObject(s).environmentObject(teacher).environmentObject(subtitles) }
     }
 }

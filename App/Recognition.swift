@@ -31,9 +31,14 @@ struct Update {
 final class Tiny {
     private let model: OpaquePointer
     private let session: OpaquePointer
-    init(directory: URL) throws {
-        let asr = try Data(contentsOf: directory.appendingPathComponent("en-es-it-pt.tzf"), options: .mappedIfSafe)
-        let vad = try Data(contentsOf: directory.appendingPathComponent("silero_vad.onnx"), options: .mappedIfSafe)
+    // The model file and its languages come from the pack manifest or a user import.
+    init(directory: URL, language: String = "es", model: URL? = nil) throws {
+        let catalog = PackCatalog(resources: directory)
+        guard let modelURL = model ?? catalog.pack(language)?.model, let vadURL = catalog.vad else {
+            throw Problem("Нет модели распознавания для языка " + language.uppercased())
+        }
+        let asr = try Data(contentsOf: modelURL, options: .mappedIfSafe)
+        let vad = try Data(contentsOf: vadURL, options: .mappedIfSafe)
         var error = [CChar](repeating: 0, count: 512)
         let pointer = asr.withUnsafeBytes { a in
             vad.withUnsafeBytes { b in
@@ -41,12 +46,17 @@ final class Tiny {
             }
         }
         guard let p = pointer else { throw Problem("TinyASR · " + String(cString: error)) }
+        let known = (0..<tinyasr_lang_count(p)).compactMap { tinyasr_lang(p, $0).map { String(cString: $0).lowercased() } }
+        guard known.contains(language.lowercased()) else {
+            tinyasr_free(p)
+            throw Problem("Модель TinyASR не поддерживает язык " + language.uppercased())
+        }
         tinyasr_set_threads(p, 2)
-        guard let s = tinyasr_session_new(p, "es", "es", nil, 4, 0) else {
+        guard let s = tinyasr_session_new(p, language, language, nil, 4, 0) else {
             tinyasr_free(p)
             throw Problem("Не удалось начать сеанс TinyASR")
         }
-        model = p
+        self.model = p
         session = s
     }
     deinit { tinyasr_session_free(session); tinyasr_free(model) }
@@ -100,9 +110,9 @@ final class Converter {
 typealias Audio = AsyncThrowingStream<AnalyzerInput, Error>
 typealias Report = @Sendable (Update) async -> Void
 
-func recognize(_ backend: Backend, locale: String, directory: URL, audio: Audio, voices:Bool = false, report: @escaping Report) async throws {
+func recognize(_ backend: Backend, locale: String, directory: URL, language: String = "es", model: URL? = nil, audio: Audio, voices:Bool = false, report: @escaping Report) async throws {
     if backend == .tiny {
-        let tiny = try Tiny(directory: directory)
+        let tiny = try Tiny(directory: directory, language: language, model: model)
         let converter = Converter(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!)
         #if VOICE_ENGINE
         var window=VoiceWindow()
@@ -132,6 +142,7 @@ func recognize(_ backend: Backend, locale: String, directory: URL, audio: Audio,
         return
     }
     guard SpeechTranscriber.isAvailable else { throw Problem("Apple Speech недоступен на устройстве") }
+    guard !locale.isEmpty else { throw Problem("Apple Speech не поддерживает выбранный язык на этом устройстве") }
     let transcriber = SpeechTranscriber(locale: Locale(identifier: locale), preset: .timeIndexedProgressiveTranscription)
     guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
         throw Problem("Скачайте пакет Apple в настройках приложения")

@@ -64,7 +64,7 @@ struct EditWord: View {
                 Button("Отмена") { dismiss() }
                 Spacer()
                 Button("Сохранить") {
-                    let word = existing ?? previous ?? Entry(word:key,lemma:suggestion?.first ?? key,meaning:suggestion?.last ?? "",example:"",source:nil)
+                    let word = existing ?? previous ?? Entry(word:key,lemma:suggestion?.first ?? key,meaning:suggestion?.last ?? "",example:"",source:nil,lang:s.language)
                     s.archive.edit(word) { item in
                         item.customMeaning = meaning == item.meaning ? nil : meaning
                         var p = item.progress
@@ -98,12 +98,12 @@ struct Study: View {
     @State private var grammar = false
     @State private var transfer = false
     @State private var seconds = Date()
-    private var deck: [Entry] { s.archive.words.filter(\.readyForReview) }
-    private var due: [Entry] { s.archive.due(at:seconds) }
+    private var deck: [Entry] { s.words.filter(\.readyForReview) }
+    private var due: [Entry] { s.archive.due(at:seconds,language:s.language) }
     private var next: Date? { deck.compactMap { $0.progress.due }.min() }
     private var current: Entry? { queue.first.flatMap { s.glossary.saved[$0] } }
     private var suggestions: [Entry] {
-        s.archive.words.filter { !$0.progress.scheduled && !$0.definition.isEmpty && $0.progress.knowledge.needsHint }
+        s.words.filter { !$0.progress.scheduled && !$0.definition.isEmpty && $0.progress.knowledge.needsHint }
     }
 
     func start(_ items:[Entry], scheduled:Bool = true) {
@@ -176,8 +176,8 @@ struct Study: View {
                                 Text("Добавь слова из разговора, словаря или введи свои.").foregroundStyle(.secondary)
                             }
                             Picker("Направление",selection:$reverse) {
-                                Text("ES → RU").tag(false)
-                                Text("RU → ES").tag(true)
+                                Text(s.pack.short + " → RU").tag(false)
+                                Text("RU → " + s.pack.short).tag(true)
                             }.labelsHidden().pickerStyle(.segmented)
                             Picker("Режим",selection:$written) {
                                 Text("Карточки").tag(false)
@@ -200,12 +200,12 @@ struct Study: View {
                                 candidate(word)
                             }
                         }
-                        if deck.isEmpty {
+                        if deck.isEmpty && s.language == "es" {
                             Text("Для начала").font(.headline)
                             ForEach(["buenos días","¿Cómo estás?","por favor","tenías razón","hasta mañana"],id:\.self) { word in
                                 let key = word.lowercased().trimmingCharacters(in:.punctuationCharacters)
                                 if s.glossary.saved[key] == nil, let pair = s.dictionary?.items[key] {
-                                    candidate(Entry(word:key,lemma:pair[0],meaning:pair[1],example:"",source:nil))
+                                    candidate(Entry(word:key,lemma:pair[0],meaning:pair[1],example:"",source:nil,lang:s.language))
                                 }
                             }
                         }
@@ -240,7 +240,7 @@ struct Study: View {
     func practiceView(_ entry:Entry) -> some View {
         VStack(spacing:14) {
             HStack {
-                Text(reverse ? "RU → ES":"ES → RU")
+                Text(reverse ? "RU → " + s.pack.short : s.pack.short + " → RU")
                 Text(round.scheduled ? "По плану" : "Тренировка")
                 Spacer()
                 Text("\(initial-queue.count+1) / \(initial)").monospacedDigit()
@@ -248,11 +248,11 @@ struct Study: View {
             ProgressView(value:Double(initial - queue.count),total:Double(max(1,initial)))
             ScrollView {
                 if written {
-                    WrittenRecall(entry:entry,reverse:reverse,answer:$answer,revealed:$revealed).id(entry.id)
+                    WrittenRecall(entry:entry,reverse:reverse,answer:$answer,revealed:$revealed,language:s.pack).id(entry.id)
                 } else {
                 Button { revealed.toggle() } label: {
                     VStack(spacing:16) {
-                        Text(reverse ? "РУССКИЙ":"ИСПАНСКИЙ").font(.caption.bold()).tracking(1.3).foregroundStyle(accentInk)
+                        Text(reverse ? "РУССКИЙ":s.pack.name.uppercased()).font(.caption.bold()).tracking(1.3).foregroundStyle(accentInk)
                         Text(reverse ? entry.definition : entry.word).font(.largeTitle.weight(.semibold))
                         if revealed {
                             Divider()
@@ -293,10 +293,11 @@ struct WrittenRecall: View {
     let reverse:Bool
     @Binding var answer:String
     @Binding var revealed:Bool
+    var language:LanguagePack? = nil
     @FocusState private var typing:Bool
     var body:some View {
         VStack(alignment:.leading,spacing:14) {
-            Text(reverse ? "Переведи на испанский" : "Переведи на русский")
+            Text(reverse ? "Переведи на " + (language?.lowercaseName ?? "испанский") : "Переведи на русский")
                 .font(.callout.weight(.medium)).foregroundStyle(.secondary)
             Text(reverse ? entry.definition : entry.word)
                 .font(.title.weight(.semibold)).fixedSize(horizontal:false,vertical:true)
@@ -315,7 +316,7 @@ struct WrittenRecall: View {
                 Text(reverse ? entry.word : entry.definition).font(.title2).foregroundStyle(accentInk)
                 if !entry.example.isEmpty { Text(entry.example).italic().foregroundStyle(.secondary) }
             } else {
-                TextField(reverse ? "En español" : "По-русски",text:$answer)
+                TextField(reverse ? (language.map { $0.native.isEmpty ? $0.name : $0.native } ?? "En español") : "По-русски",text:$answer)
                     .textFieldStyle(.roundedBorder).controlSize(.large)
                     .autocorrectionDisabled().focused($typing)
                     .onSubmit { if !answer.isEmpty { revealed = true } }

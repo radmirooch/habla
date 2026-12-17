@@ -15,7 +15,7 @@ import Foundation
 
     @MainActor static func main() async throws {
         let repeats = Int(CommandLine.arguments.dropFirst().first ?? "2") ?? 2
-        let dict = try DictionaryES(directory:URL(fileURLWithPath:"Data"))
+        let dict = try Lexicon(directory:URL(fileURLWithPath:"Data"))
         let glossary = Glossary(dict,[])
         let phrases = ["¿Vos tenés tiempo para tomar un café mañana?",
                        "Nos encontramos en la estación de trenes esta mañana.",

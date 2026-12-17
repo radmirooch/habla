@@ -1,17 +1,50 @@
 import SwiftUI
 
 @MainActor final class TeacherSession:ObservableObject {
-    @Published private(set) var api:TeacherAPI?
+    @Published private(set) var provider = AssistantProvider.off
+    var api:TeacherAPI? { provider.api }
+    // Off by default. The tab is visible only when enabled and configured.
+    @Published var enabled = UserDefaults.standard.bool(forKey:"teacherEnabled") {
+        didSet {
+            UserDefaults.standard.set(enabled,forKey:"teacherEnabled")
+            if !enabled { configure(nil) }
+        }
+    }
+    var visible:Bool { enabled && api != nil }
     @Published private(set) var messages:[TeacherAPI.Message] = []
     @Published private(set) var waiting = false
     @Published var draft = ""
     @Published var error = ""
     private var request:Task<Void,Never>?
     private var ticket = UUID()
+    private var language:(code:String,name:String,regional:Bool,directory:URL)?
+
+    // A recipient approved once is not asked again until the address or model changes.
+    var approved:Bool { provider.recipient != nil && UserDefaults.standard.string(forKey:"teacherApproved") == provider.recipient }
+    func approve() { UserDefaults.standard.set(provider.recipient,forKey:"teacherApproved") }
 
     func configure(_ new:TeacherAPI?) {
         clear()
-        api = new
+        if let new, let l = language {
+            provider = .openAICompatible(new.adapted(code:l.code,name:l.name,regional:l.regional,directory:l.directory))
+        } else {
+            provider = new.map { .openAICompatible($0) } ?? .off
+        }
+    }
+    // Restores a keyless local endpoint after launch. Tokens are never stored.
+    func restore() {
+        guard enabled, api == nil,
+              let address = UserDefaults.standard.string(forKey:"teacherEndpoint"),
+              let model = UserDefaults.standard.string(forKey:"teacherModel"),
+              let saved = try? TeacherAPI(address:address,model:model,token:"") else { return }
+        configure(saved)
+    }
+    func adapt(_ pack:LanguagePack, directory:URL) {
+        language = (pack.code,pack.lowercaseName,pack.has(.regions),directory)
+        if let api {
+            let next = api.adapted(code:pack.code,name:pack.lowercaseName,regional:pack.has(.regions),directory:directory)
+            if next != api { configure(next) }
+        }
     }
     func stop(){
         ticket = UUID()
@@ -55,27 +88,35 @@ struct TeacherSettings:View {
     // Only endpoint and model preferences persist. Credentials are session only.
     @AppStorage("teacherEndpoint") private var lastAddress = ""
     @AppStorage("teacherModel") private var lastModel = ""
+    @State private var preset = AssistantPreset.ollama
     @State private var address = ""
     @State private var model = ""
     @State private var token = ""
     @State private var error = ""
+    private var host:String { URLComponents(string:address.trimmingCharacters(in:.whitespacesAndNewlines))?.host ?? "—" }
     var body:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:16) {
                 HStack {
-                    Text("Подключение ИИ").font(.title2.bold())
+                    Text("ИИ-помощник").font(.title2.bold())
                     Spacer()
                     Button("Закрыть") { dismiss() }
                 }
-                Text("Введи адрес API Chat Completions и точное имя модели.").foregroundStyle(.secondary)
-                TextField("https://…/v1/chat/completions",text:$address)
-                TextField("Имя модели",text:$model)
-                SecureField("Временный токен, если нужен",text:$token)
-                Text("Адрес и модель сохраняются на устройстве. Токен действует до закрытия приложения. Лучше использовать свой прокси или ограниченный токен. Изменение подключения очищает чат и черновик.").font(.callout).foregroundStyle(.secondary)
+                Text("Совместимый API Chat Completions. Модель на этом компьютере работает без интернета.").foregroundStyle(.secondary)
+                Picker("Где работает модель",selection:$preset) {
+                    ForEach(AssistantPreset.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                }.onChange(of:preset) { _,value in if let fixed = value.address { address = fixed } else if AssistantPreset.matching(address) != .custom { address = "" } }
+                TextField("https://…/v1/chat/completions",text:$address).disabled(preset != .custom)
+                TextField(preset == .ollama ? "Имя модели, например llama3.2" : "Имя модели",text:$model)
+                if preset == .custom {
+                    SecureField("Временный токен, если нужен",text:$token)
+                }
+                Label("Получатель · " + host,systemImage:"arrow.up.forward.app").font(.callout)
+                Text("Отправляется только то, что ты сам отправишь в «С ИИ» или выберешь для разбора. История разговоров и звук остаются на устройстве. HTTP разрешён только для localhost. Адрес и модель сохраняются, токен действует до закрытия приложения.").font(.callout).foregroundStyle(.secondary)
                 if !error.isEmpty { Text(error).foregroundStyle(.red) }
                 Button("Сохранить подключение") {
                     do {
-                        let api = try TeacherAPI(address:address,model:model,token:token)
+                        let api = try TeacherAPI(address:address,model:model,token:preset == .custom ? token : "")
                         lastAddress = api.url.absoluteString
                         lastModel = api.model
                         teacher.configure(api)
@@ -84,7 +125,7 @@ struct TeacherSettings:View {
                     } catch { self.error = error.localizedDescription }
                 }.buttonStyle(.borderedProminent)
                 if teacher.api != nil {
-                    Button("Отключить ИИ",role:.destructive) {
+                    Button("Отключить модель",role:.destructive) {
                         teacher.configure(nil)
                         lastAddress = ""
                         lastModel = ""
@@ -96,9 +137,13 @@ struct TeacherSettings:View {
                 .controlSize(.large).padding(22)
         }
         #if os(macOS)
-        .frame(width:500,height:490)
+        .frame(width:500,height:520)
         #endif
-        .onAppear { address = lastAddress; model = lastModel }
+        .onAppear {
+            address = lastAddress.isEmpty ? AssistantPreset.ollama.address! : lastAddress
+            preset = AssistantPreset.matching(address)
+            model = lastModel
+        }
     }
 }
 
@@ -110,6 +155,14 @@ struct TeacherView:View {
     @State private var confirmClear = false
     @State private var own = ""
     @State private var checking = false
+    @State private var confirming = false
+    private var topics:[String] {
+        session.language == "es" ? ["Закажем кофе в Буэнос-Айресе","Собеседование на испанском","Потренируем формы с vos"]
+            : ["Закажем кофе","Собеседование на работу","Расскажу, как прошёл день"]
+    }
+    private func submit() {
+        if teacher.approved { teacher.send() } else { confirming = true }
+    }
     var body:some View {
         VStack(spacing:12) {
             HStack {
@@ -132,7 +185,7 @@ struct TeacherView:View {
                         if teacher.messages.isEmpty {
                             Text("¿De qué hablamos hoy?").font(.title2.bold()).padding(.top,15)
                             Text("Выбери тему или напиши свой вопрос. Ответы появятся здесь.").foregroundStyle(.secondary)
-                            ForEach(["Закажем кофе в Буэнос-Айресе","Собеседование на испанском","Потренируем формы с vos"],id:\.self) { topic in
+                            ForEach(topics,id:\.self) { topic in
                                 Button(topic) { teacher.draft = topic }.buttonStyle(.bordered).disabled(teacher.waiting)
                             }
                         }
@@ -156,19 +209,25 @@ struct TeacherView:View {
                 }
             }
             if !teacher.error.isEmpty { Text(teacher.error).foregroundStyle(.red) }
-            TextField("Напиши по-испански или по-русски",text:$teacher.draft,axis:.vertical)
+            TextField("Напиши на изучаемом языке или по-русски",text:$teacher.draft,axis:.vertical)
                 .lineLimit(2...5).textFieldStyle(.roundedBorder).autocorrectionDisabled().disabled(teacher.waiting)
             Text("Модель получит текст и до 10 предыдущих сообщений занятия. История разговоров и звук остаются на устройстве. Чат хранится в памяти.").font(.caption).foregroundStyle(.secondary)
             if teacher.waiting {
                 HStack { ProgressView().controlSize(.small); Button("Отменить запрос") { teacher.stop() } }
             } else {
-                Button { teacher.send() } label: {
+                Button(action:submit) {
                     Label("Отправить",systemImage:"paperplane").frame(maxWidth:.infinity)
                 }.buttonStyle(.borderedProminent).controlSize(.large)
                     .disabled(teacher.api == nil || teacher.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             }
         }.padding(18).background(paper)
         .sheet(isPresented:$configuring) { TeacherSettings().environmentObject(teacher) }
+        .alert("Отправить в ИИ?",isPresented:$confirming) {
+            Button("Отправить") { teacher.approve(); teacher.send() }
+            Button("Отмена",role:.cancel) {}
+        } message: {
+            Text(verbatim:"Получатель · " + (teacher.provider.recipient ?? "") + "\n\nМодель получит этот текст, инструкцию преподавателя и до 10 предыдущих сообщений занятия. История разговоров и звук не отправляются.")
+        }
         .confirmationDialog("Удалить сообщения этого занятия?",isPresented:$confirmClear) {
             Button("Очистить",role:.destructive) { teacher.clear() }
         }
@@ -180,7 +239,7 @@ struct TeacherView:View {
                     teacher.error = "Нужна одна фраза до 500 символов после остановки разговора."
                     return
                 }
-                var chat = Conversation(studyPhrase:text)
+                var chat = Conversation(studyPhrase:text,lang:session.language)
                 chat.mark(0,speaker:.me,spoken:text,lesson:nil)
                 session.archive.chats.insert(chat,at:0)
                 session.save()
@@ -188,7 +247,7 @@ struct TeacherView:View {
                 example = chat
             }
             Button("Отмена",role:.cancel) { own = "" }
-        } message: { Text("Оставь только свою испанскую реплику. Она сохранится в истории.") }
+        } message: { Text("Оставь только свою реплику на изучаемом языке. Она сохранится в истории.") }
         .sheet(item:$example) { c in
             NavigationStack {
                 SpeechEditor(chatID:c.id,index:0,original:c.captions[0],item:c.review(0))

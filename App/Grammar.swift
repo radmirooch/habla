@@ -183,32 +183,41 @@ extension Archive {
 
 // JSON shared with the offline web client. Export personal text only on explicit
 // selection. Dialogue identifiers, original transcripts and AI settings stay local.
+// Version 2 stores the language of every record. Version 1 files are read as
+// Spanish. Both clients write version 2.
 struct StudyTransfer: Codable {
     struct Word: Codable {
+        var language: String? = nil
         let word, lemma, translation: String
         let favorite: Bool
         let lookups: Int
         let practice: Practice
     }
     struct Lesson: Codable {
+        var language: String? = nil
         let role, source, topic, correction, note: String
         let questions: [[String]]
         let due: Date?
         let streak: Int
     }
-    var version = 1
-    var sourceLanguage = "es"
+    static let current = 2
+    var version = StudyTransfer.current
+    // Only in version 1 files. Version 2 keeps the language per record.
+    var sourceLanguage: String? = nil
     var translationLanguage = "ru"
     var entries: [Word] = []
     var lessons: [Lesson]? = nil
     enum Invalid: Error { case data }
+    private var fallback: String { sourceLanguage ?? "es" }
+    func language(_ word: Word) -> String { word.language ?? fallback }
+    func language(_ lesson: Lesson) -> String { lesson.language ?? fallback }
 
     static func export(_ archive: Archive, words: Bool, grammar: Bool) -> StudyTransfer {
         var out = StudyTransfer()
         if words {
             out.entries = archive.words.compactMap { entry in
                 guard !entry.definition.isEmpty else { return nil }
-                return Word(word:entry.word,lemma:entry.lemma,translation:entry.definition,
+                return Word(language:entry.language,word:entry.word,lemma:entry.lemma,translation:entry.definition,
                             favorite:entry.favorite,lookups:entry.hits,practice:entry.progress)
             }
         }
@@ -220,7 +229,7 @@ struct StudyTransfer: Codable {
                           let spoken = item.spoken, let lesson = item.lesson else { return nil }
                     var q = [[lesson.prompt,lesson.answer]]
                     if let other = lesson.transfer, let answer = lesson.transferAnswer { q.append([other,answer]) }
-                    return Lesson(role:"me",source:spoken,topic:lesson.topic,correction:lesson.correction,
+                    return Lesson(language:chat.language,role:"me",source:spoken,topic:lesson.topic,correction:lesson.correction,
                                   note:lesson.explanation,questions:q,due:item.due,streak:item.completed)
                 }
             }
@@ -240,8 +249,12 @@ struct StudyTransfer: Codable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let pack = try decoder.decode(StudyTransfer.self,from:data)
-        guard pack.version == 1, pack.sourceLanguage == "es", pack.translationLanguage == "ru",
+        guard (1...current).contains(pack.version), pack.translationLanguage == "ru",
+              pack.version > 1 || (pack.sourceLanguage ?? "es") == "es",
+              pack.sourceLanguage.map(Lexicon.validCode) ?? true,
               pack.entries.count <= 20000, (pack.lessons?.count ?? 0) <= 2000 else { throw Invalid.data }
+        guard pack.entries.allSatisfy({ Lexicon.validCode(pack.language($0)) }),
+              (pack.lessons ?? []).allSatisfy({ Lexicon.validCode(pack.language($0)) }) else { throw Invalid.data }
         func valid(_ text:String,_ max:Int) -> Bool {
             !GrammarLesson.normalized(text).isEmpty && text.utf16.count <= max
         }
@@ -268,27 +281,29 @@ struct StudyTransfer: Codable {
     }
     func additions(to archive:Archive) -> Additions {
         var added = Additions()
-        var keys = Set(archive.words.map { GrammarLesson.normalized($0.word) })
+        var keys = Set(archive.words.map { $0.language + "\u{1}" + GrammarLesson.normalized($0.word) })
         for w in entries {
+            let code = language(w)
             let key = GrammarLesson.normalized(w.word)
-            guard keys.insert(key).inserted else { continue }
+            guard keys.insert(code + "\u{1}" + key).inserted else { continue }
             added.words.append(Entry(word:key,lemma:w.lemma,meaning:w.translation,study:w.practice,
-                                     example:"",source:nil,favorite:w.favorite,hits:w.lookups))
+                                     example:"",source:nil,favorite:w.favorite,hits:w.lookups,lang:code))
         }
         var existing = Set<[String]>()
         for chat in archive.chats {
             for i in chat.reviews?.keys.sorted() ?? [] {
                 guard let r = chat.review(i), r.speaker == .me,
                       let spoken = r.spoken, let lesson = r.lesson else { continue }
-                existing.insert([spoken,lesson.correction].map(GrammarLesson.normalized))
+                existing.insert([chat.language] + [spoken,lesson.correction].map(GrammarLesson.normalized))
             }
         }
         for l in lessons ?? [] {
-            guard l.role == "me", existing.insert([l.source,l.correction].map(GrammarLesson.normalized)).inserted else { continue }
+            let code = language(l)
+            guard l.role == "me", existing.insert([code] + [l.source,l.correction].map(GrammarLesson.normalized)).inserted else { continue }
             let first = l.questions[0], other = l.questions.dropFirst().first
             let lesson = GrammarLesson(topic:l.topic,correction:l.correction,explanation:l.note,
                                        prompt:first[0],answer:first[1],transfer:other?[0],transferAnswer:other?[1])
-            var c = Conversation(studyPhrase:l.source)
+            var c = Conversation(studyPhrase:l.source,lang:code)
             c.mark(0,speaker:.me,spoken:l.source,lesson:lesson)
             c.reviews?[0]?.completed = l.streak
             c.reviews?[0]?.due = l.due

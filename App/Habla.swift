@@ -63,7 +63,7 @@ struct History: View {
                 }.labelsHidden().pickerStyle(.segmented).padding(.horizontal).padding(.top,10)
                 HStack(spacing:8) {
                     Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Найти испанскую фразу",text:$query).textFieldStyle(.plain)
+                    TextField("Найти фразу",text:$query).textFieldStyle(.plain)
                     if pending { ProgressView().controlSize(.small) }
                     if !query.isEmpty {
                         Button { query = "" } label: { Image(systemName:"xmark.circle.fill") }
@@ -159,7 +159,7 @@ struct WordRow: View {
                 HStack {
                     if entry.hits > 0 { Text("Запросов · \(entry.hits)").foregroundStyle(.secondary) }
                     Spacer()
-                    Button(role:.destructive) { s.archive.words.removeAll { $0.id == entry.id }; s.save() } label: {
+                    Button(role:.destructive) { s.archive.words.removeAll { $0.same(entry) }; s.save() } label: {
                         Label("Удалить",systemImage:"trash")
                     }.buttonStyle(.borderless)
                 }.font(.callout)
@@ -290,7 +290,7 @@ struct Home: View {
                 case 1: History()
                 case 2: Words()
                 case 3: Study()
-                case 4: TeacherView()
+                case 4 where teacher.visible: TeacherView()
                 default:
                     #if os(macOS)
                     if cinema.movie { MovieView() } else { Live() }
@@ -309,12 +309,18 @@ struct Home: View {
                 item(1,"История","clock")
                 item(2,"Словарь","book")
                 item(3,"Практика","rectangle.stack")
-                item(4,"С ИИ","sparkles")
+                if teacher.visible { item(4,"С ИИ","sparkles") }
             }.padding(.vertical,8).background(.bar)
         }.tint(accentInk)
         .environmentObject(subtitles)
         .environmentObject(teacher)
         .task { await s.refresh() }
+        .onChange(of:s.language,initial:true) {
+            subtitles.use(s.language)
+            teacher.adapt(s.pack,directory:s.directory)
+            teacher.restore()
+        }
+        .onChange(of:teacher.visible) { if !teacher.visible && tab == 4 { tab = 0 } }
         .task { await subtitles.check() }
         .translationTask(subtitles.request) { service in
             do {
@@ -328,7 +334,7 @@ struct Home: View {
         .onChange(of:scene) {
             if scene == .active { Task { await s.refresh() }; Task { await subtitles.check() } }
             #if os(iOS)
-            if scene == .background { s.end() }
+            if scene == .background { s.end(); s.save() }
             #endif
         }
         #if os(iOS)
@@ -344,7 +350,7 @@ struct Home: View {
         .onAppear { cinema.connect(s) }
         .onChange(of:cinema.movie) { cinema.stopDemo() }
         .onReceive(NotificationCenter.default.publisher(for:NSApplication.didChangeScreenParametersNotification)) { _ in cinema.rebuild() }
-        .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in s.end() }
+        .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in s.close() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for:NSWorkspace.didTerminateApplicationNotification)) { note in
             if s.fromPlayer, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                app.processIdentifier == s.playerPID { s.end() }
@@ -453,17 +459,3 @@ struct ExportWords:View {
         }
     }
 }
-
-@main struct Habla: App {
-    @StateObject private var session = Session()
-    var body: some Scene {
-        #if os(macOS)
-        Window(Bundle.main.bundleIdentifier == "local.habla.preview" ? "Habla Preview" : "Habla",id:"dialog") {
-            Home().environmentObject(session).frame(minWidth:390,minHeight:540)
-        }.defaultSize(width:520,height:710)
-        #else
-        WindowGroup { Home().environmentObject(session) }
-        #endif
-    }
-}
-

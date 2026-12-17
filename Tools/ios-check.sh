@@ -12,10 +12,11 @@ project = json.loads(subprocess.check_output(["plutil","-convert","json","-o","-
 objects = project['objects']
 target = next(x for x in objects.values() if x.get('isa')=='PBXNativeTarget' and x['name']=='Habla')
 for phase, expected in [('PBXSourcesBuildPhase',set(Path('App').glob('*.swift'))),
-                        ('PBXResourcesBuildPhase',{p for p in Path('Data').iterdir() if p.suffix!='.icns'} | {Path('Assets.xcassets')})]:
+                        ('PBXResourcesBuildPhase',{p for p in Path('Data').iterdir() if p.suffix!='.icns' and not p.name.startswith('.')} | {Path('Assets.xcassets')})]:
     group = next(objects[k] for k in target['buildPhases'] if objects[k]['isa']==phase)
     files = [Path(objects[objects[k]['fileRef']]['path']) for k in group['files']]
     assert set(files)==expected and len(files)==len(expected) and all(p.exists() for p in files), phase
+    if phase=='PBXSourcesBuildPhase': assert Path('App/Main.swift') in files
     print('PASS',phase,len(files))
 for k in objects[target['buildConfigurationList']]['buildConfigurations']:
     cfg=objects[k]['buildSettings']
@@ -24,8 +25,9 @@ for k in objects[target['buildConfigurationList']]['buildConfigurations']:
         lib='Lib/aarch64-apple-ios'+suffix+'.a'
         assert '$(SRCROOT)/'+lib in cfg['OTHER_LDFLAGS[sdk='+sdk+'*]']
         assert 'arm64' in subprocess.check_output(['lipo','-archs',lib],text=True)
-for name in ['words.json','silero_vad.onnx','en-es-it-pt.tzf']:
-    assert (Path('Data')/name).stat().st_size>0
+manifest = json.loads(Path('Data/packs.json').read_text())
+for item in manifest['models'] + manifest['dictionaries']:
+    assert (Path('Data')/item['file']).stat().st_size>0, item['file']
 print('PASS · arm64 libraries, model resources and bridging header')
 PY
 if ! xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1; then
@@ -34,5 +36,5 @@ if ! xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1; then
 fi
 for sdk in iphoneos iphonesimulator; do
     xcodebuild -project Habla.xcodeproj -scheme Habla -configuration Debug -sdk "$sdk" \
-        -derivedDataPath "$PWD/.build/ios-$sdk" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
+        -derivedDataPath "$PWD/.build/mac-r/ios-$sdk" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
 done

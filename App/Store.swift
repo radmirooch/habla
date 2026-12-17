@@ -4,9 +4,9 @@ import Speech
 import SwiftUI
 
 enum HistoryLocation {
-    static func relativePath(for identifier:String?) -> String {
-        identifier == "local.habla.voices" ? "Habla Voices/History.json" : identifier == "local.habla.preview" ? "Habla Preview/History.json" : "Habla/History.json"
-    }
+    // One app, one data folder. Imported packs live next to the history.
+    static let folder = "Habla"
+    static let relativePath = folder + "/History.json"
 }
 
 struct Conversation: Identifiable, Codable {
@@ -14,6 +14,8 @@ struct Conversation: Identifiable, Codable {
     var date = Date()
     var backend: Backend
     var locale: String
+    // Language code of the recognised speech. Missing only in schema 1 files.
+    var lang: String?
     var media: Bool? = nil
     private(set) var studyPhrase:Bool?
     var attribution:[Int:Int]?
@@ -21,18 +23,20 @@ struct Conversation: Identifiable, Codable {
     private(set) var lines: [String]
     // Derived presentation only. Keep the unmodified transcript on disk.
     private(set) var captions: [String]
-    enum CodingKeys: String, CodingKey { case id, date, backend, locale, lines, media, reviews, studyPhrase, attribution }
+    enum CodingKeys: String, CodingKey { case id, date, backend, locale, lang, lines, media, reviews, studyPhrase, attribution }
+    var language: String { lang ?? "es" }
 
-    init(backend:Backend,locale:String,lines:[String] = []) {
+    init(backend:Backend,locale:String,lines:[String] = [],lang:String = "es") {
         self.backend = backend
         self.locale = locale
         self.lines = lines
+        self.lang = lang
         captions = lines.flatMap(CaptionSplitter.split)
     }
     // A transferred exercise is a single verified example, even if its
     // length exceeds the line wrapping limit of the live transcript.
-    init(studyPhrase text:String) {
-        self.init(backend:.tiny,locale:"es",lines:[text])
+    init(studyPhrase text:String,lang:String = "es") {
+        self.init(backend:.tiny,locale:lang,lines:[text],lang:lang)
         studyPhrase = true
         captions = lines
     }
@@ -41,6 +45,7 @@ struct Conversation: Identifiable, Codable {
         self.init(backend:try c.decode(Backend.self,forKey:.backend),
                   locale:try c.decode(String.self,forKey:.locale),
                   lines:try c.decode([String].self,forKey:.lines))
+        lang = try c.decodeIfPresent(String.self,forKey:.lang)
         media = try c.decodeIfPresent(Bool.self,forKey:.media)
         studyPhrase = try c.decodeIfPresent(Bool.self,forKey:.studyPhrase)
         if studyPhrase == true { captions = lines }
@@ -60,6 +65,7 @@ struct Conversation: Identifiable, Codable {
 }
 
 struct Entry: Identifiable, Codable, Equatable {
+    // Unique within one language. The personal dictionary is keyed by language and id.
     var id: String { word.lowercased() }
     let word, lemma, meaning: String
     var customMeaning: String? = nil
@@ -69,17 +75,68 @@ struct Entry: Identifiable, Codable, Equatable {
     var source: UUID?
     var favorite = false
     var hits = 0
+    // Missing only in schema 1 files.
+    var lang: String? = nil
+    var language: String { lang ?? "es" }
+    func same(_ other: Entry) -> Bool { id == other.id && language == other.language }
 }
 
 struct Archive: Codable {
     var chats: [Conversation] = []
     var words: [Entry] = []
+    // Schema found on disk. Larger than `schema` means a newer app wrote it.
+    var loadedSchema = Archive.schema
+
+    static let schema = 2
+    // Each step upgrades the previous schema in place. Append, never edit old steps.
+    // A future step that renames fields should decode its own legacy type.
+    static let migrations: [Int:(inout Archive) -> Void] = [
+        1: { archive in
+            for i in archive.chats.indices where archive.chats[i].lang == nil { archive.chats[i].lang = "es" }
+            for i in archive.words.indices where archive.words[i].lang == nil { archive.words[i].lang = "es" }
+        }
+    ]
+    enum CodingKeys: String, CodingKey { case schema, chats, words }
+    init(chats:[Conversation] = [],words:[Entry] = []) {
+        self.chats = chats
+        self.words = words
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let found = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
+        chats = try c.decodeIfPresent([Conversation].self, forKey: .chats) ?? []
+        words = try c.decodeIfPresent([Entry].self, forKey: .words) ?? []
+        loadedSchema = found
+        var step = found
+        while step < Self.schema {
+            Self.migrations[step]?(&self)
+            step += 1
+        }
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(Self.schema, forKey: .schema)
+        try c.encode(chats, forKey: .chats)
+        try c.encode(words, forKey: .words)
+    }
+    func words(in language: String) -> [Entry] { words.filter { $0.language == language } }
     mutating func remove(_ id: UUID, examples: Bool) {
         chats.removeAll { $0.id == id }
         for i in words.indices where words[i].source == id {
             words[i].source = nil
             if examples { words[i].example = "" }
         }
+    }
+    // Retention removes transcripts and their reviews. Words stay, optionally without quotes.
+    // Confirmed study phrases are exercises, not conversation history.
+    func expired(before cutoff: Date, keep: UUID?) -> [UUID] {
+        chats.filter { $0.date < cutoff && $0.id != keep && $0.studyPhrase != true }.map(\.id)
+    }
+    @discardableResult
+    mutating func purge(before cutoff: Date, examples: Bool, keep: UUID?) -> Int {
+        let old = expired(before: cutoff, keep: keep)
+        for id in old { remove(id, examples: examples) }
+        return old.count
     }
     mutating func recordLookup(_ entries: [Entry]) {
         // The final item is the word. Suggested phrases are saved only with a star.
@@ -88,7 +145,8 @@ struct Archive: Codable {
     }
     mutating func record(_ selection: Entry, star: Bool) {
         var entry = selection
-        if let idx = words.firstIndex(where: { $0.id == entry.id }) {
+        if entry.lang == nil { entry.lang = entry.language }
+        if let idx = words.firstIndex(where: { $0.same(entry) }) {
             let old = words.remove(at: idx)
             entry.study = old.study
             entry.customMeaning = old.customMeaning
@@ -100,32 +158,63 @@ struct Archive: Codable {
     }
 }
 
-struct DictionaryES {
-    let items: [String:[String]]
-    init(directory: URL) throws {
-        items = try JSONDecoder().decode([String:[String]].self, from: Data(contentsOf: directory.appendingPathComponent("words.json")))
+// Reading and migrating History.json. A backup of the original bytes is kept
+// before the first migration. Data from a newer app is opened read only.
+enum HistoryStore {
+    struct Loaded {
+        var archive = Archive()
+        var readOnly = false
+        var migrated = false
+        var backup: URL?
     }
-    func lookup(_ line: String, at index: Int, source: UUID?) -> [Entry] {
-        let original = line.split(whereSeparator: \.isWhitespace)
-        let tokens = original.map { $0.trimmingCharacters(in: .punctuationCharacters) }
-        guard tokens.indices.contains(index) else { return [] }
-        var result: [Entry] = []
-        for size in stride(from: min(6,tokens.count), through: 1, by: -1) {
-            for start in max(0,index+1-size)...min(index,tokens.count-size) {
-                if size > 1 && original[start..<start+size-1].contains(where:{ $0.last?.isPunctuation == true }) { continue }
-                let raw = tokens[start..<start+size].joined(separator: " ")
-                let key = raw.lowercased()
-                guard !key.isEmpty, size == 1 || result.isEmpty else { continue }
-                let pair = items[key]
-                if let pair, pair.count >= 2 {
-                    result.append(Entry(word: raw, lemma: pair[0], meaning: pair[1], example: line, source: source))
-                } else if size == 1 {
-                    result.append(Entry(word: raw, lemma: raw, meaning: "", example: line, source: source))
-                }
+    enum Failure: LocalizedError {
+        case newer
+        var errorDescription: String? { "Данные созданы более новой версией Habla. Обнови приложение. История открыта только для чтения." }
+    }
+    private struct Peek: Decodable { let schema: Int? }
+    static func backupURL(_ file: URL, schema: Int) -> URL {
+        file.deletingLastPathComponent().appendingPathComponent("History.v\(schema).backup.json")
+    }
+    static func load(_ file: URL) throws -> Loaded {
+        guard FileManager.default.fileExists(atPath: file.path) else { return Loaded() }
+        let data = try Data(contentsOf: file)
+        let schema = (try JSONDecoder().decode(Peek.self, from: data)).schema ?? 1
+        if schema > Archive.schema {
+            var result = Loaded(readOnly: true)
+            if let archive = try? JSONDecoder().decode(Archive.self, from: data) { result.archive = archive }
+            return result
+        }
+        var result = Loaded(archive: try JSONDecoder().decode(Archive.self, from: data))
+        if schema < Archive.schema {
+            let backup = backupURL(file, schema: schema)
+            if !FileManager.default.fileExists(atPath: backup.path) {
+                try data.write(to: backup, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backup.path)
             }
-
+            result.migrated = true
+            result.backup = backup
         }
         return result
+    }
+    static func write(_ archive: Archive, to file: URL) throws {
+        let data = try JSONEncoder().encode(archive)
+        #if os(iOS)
+        try data.write(to:file,options:[.atomic,.completeFileProtection])
+        #else
+        try data.write(to:file,options:.atomic)
+        #endif
+    }
+}
+
+enum Retention: String, CaseIterable {
+    case session = "До закрытия", week = "7 дней", month = "30 дней", forever = "Бессрочно"
+    func cutoff(_ now: Date) -> Date? {
+        switch self {
+        case .session: return .distantFuture
+        case .week: return now.addingTimeInterval(-7*86400)
+        case .month: return now.addingTimeInterval(-30*86400)
+        case .forever: return nil
+        }
     }
 }
 
@@ -258,7 +347,7 @@ final class Capture: SoundInput {
 
 @MainActor final class Session: ObservableObject {
     @Published var archive = Archive() {
-        didSet { if archive.words != oldValue.words { glossary = Glossary(dictionary,archive.words) } }
+        didSet { if archive.words != oldValue.words { rebuildGlossary() } }
     }
     private(set) var glossary = Glossary(nil,[])
     @Published var phase = Phase.idle
@@ -271,26 +360,49 @@ final class Capture: SoundInput {
     @Published var backend = Backend(rawValue: UserDefaults.standard.string(forKey:"engine") ?? "") ?? .tiny {
         didSet { UserDefaults.standard.set(backend.rawValue,forKey:"engine") }
     }
+    // Learned language. Changing it never opens the microphone.
+    @Published private(set) var language = UserDefaults.standard.string(forKey:"language") ?? "es"
     @Published var locale = UserDefaults.standard.string(forKey:"locale") ?? "es_ES" {
-        didSet { UserDefaults.standard.set(locale,forKey:"locale") }
+        didSet { UserDefaults.standard.set(locale,forKey:Self.localeKey(language)) }
     }
     @Published var locales: [String] = []
     @Published var installed: Set<String> = []
     @Published var loading = false
     @Published var checked = false
+    @Published private(set) var catalog: PackCatalog
+    @Published private(set) var dictionary: Lexicon?
+    @Published var retention = Retention(rawValue: UserDefaults.standard.string(forKey:"retention") ?? "") ?? .forever {
+        didSet { UserDefaults.standard.set(retention.rawValue,forKey:"retention") }
+    }
+    // Remove dictionary quotes together with expired conversations.
+    @Published var retentionExamples = UserDefaults.standard.object(forKey:"retentionExamples") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(retentionExamples,forKey:"retentionExamples") }
+    }
+    // Experiments start disabled after every launch.
+    @Published var voiceExperiment = false
+    @Published private(set) var readOnly = false
     var chat: Conversation? { archive.chats.first { $0.id == current } }
-    var ready: Bool { backend == .tiny || installed.contains(locale) }
+    var ready: Bool { backend == .tiny ? pack.model != nil : installed.contains(locale) }
+    var pack: LanguagePack {
+        catalog.pack(language) ?? catalog.languages.first ?? LanguagePack(code:language,name:LanguagePack.displayName(language),native:"",features:[],appleLocales:[],model:nil,customModel:false,dictionary:nil,customDictionary:false)
+    }
+    var words: [Entry] { archive.words(in:language) }
+    func supports(_ feature: LanguageFeature, _ code: String? = nil) -> Bool {
+        catalog.pack(code ?? language)?.has(feature) == true
+    }
     private var capture: (any SoundInput)?
     @Published private(set) var playerPID: Int32?
     var fromPlayer: Bool { playerPID != nil }
     private var pauseAfter = false
     private(set) var resuming = false
     private var clearDraft: Task<Void,Never>?
+    private var pendingSave: Task<Void,Never>?
     private var token = UUID()
-    let directory = Bundle.main.resourceURL!
-    let dictionary: DictionaryES?
+    let directory: URL
     private let file: URL
+    private let persist: Bool
     private var writable = true
+    var dataFolder: URL { file.deletingLastPathComponent() }
     #if VOICE_ENGINE
     var historyURL:URL {file}
     @Published var owner:[Float]?
@@ -299,50 +411,148 @@ final class Capture: SoundInput {
     var voiceQueue:VoiceQueue?
     #endif
 
-    init() {
+    static func localeKey(_ language:String) -> String { language == "es" ? "locale" : "locale." + language }
+    nonisolated static var defaultHistory: URL? {
         #if TEST_VOICE
-        file=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+"/History.json")
+        return FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+"/History.json")
         #else
-        file = FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent(HistoryLocation.relativePath(for:Bundle.main.bundleIdentifier))
+        return FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent(HistoryLocation.relativePath)
         #endif
-        dictionary = try? DictionaryES(directory: Bundle.main.resourceURL!)
-        do {
-            var folder = file.deletingLastPathComponent()
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try folder.setResourceValues(values)
-            if FileManager.default.fileExists(atPath:file.path) {
-                archive = try JSONDecoder().decode(Archive.self,from:Data(contentsOf:file))
+    }
+    // history nil keeps everything in memory, for previews and tests.
+    init(history: URL? = Session.defaultHistory, resources: URL = Bundle.main.resourceURL!) {
+        file = history ?? FileManager.default.temporaryDirectory.appendingPathComponent("habla-" + UUID().uuidString + "/History.json")
+        persist = history != nil
+        directory = resources
+        catalog = PackCatalog(resources:resources)
+        if persist {
+            do {
+                var folder = file.deletingLastPathComponent()
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try folder.setResourceValues(values)
+                let loaded = try HistoryStore.load(file)
+                archive = loaded.archive
+                if loaded.readOnly {
+                    writable = false
+                    readOnly = true
+                    message = HistoryStore.Failure.newer.errorDescription
+                } else if loaded.migrated {
+                    save()
+                }
+            } catch {
+                writable = false
+                message = "Не удалось открыть историю. Запись на диск отключена. " + error.localizedDescription
             }
-        } catch {
+            catalog = PackCatalog(resources:resources,userRoot:dataFolder,user:UserPacks.load(dataFolder))
+        } else {
             writable = false
-            message = "Не удалось открыть историю. Запись на диск отключена. " + error.localizedDescription
         }
-        glossary = Glossary(dictionary,archive.words)
+        if catalog.pack(language) == nil { language = catalog.languages.first?.code ?? "es" }
+        locale = UserDefaults.standard.string(forKey:Self.localeKey(language)) ?? locale
+        loadDictionary()
+        if writable && applyRetention(on:Date()) > 0 { save() }
         #if VOICE_ENGINE
         loadOwner()
         #endif
-        if dictionary == nil { message = "Словарь отсутствует" }
+    }
+    private func rebuildGlossary() { glossary = Glossary(dictionary,archive.words(in:language)) }
+    private func loadDictionary() {
+        dictionary = pack.dictionary.flatMap { try? Lexicon(url:$0,from:language,to:catalog.manifest.target) }
+        rebuildGlossary()
+    }
+    func select(language code:String) {
+        guard phase == .idle, code != language, catalog.pack(code) != nil else { return }
+        language = code
+        UserDefaults.standard.set(code,forKey:"language")
+        locale = UserDefaults.standard.string(forKey:Self.localeKey(code)) ?? ""
+        locales = []
+        loadDictionary()
+        Task { await refresh() }
+    }
+    func reloadPacks() {
+        catalog = PackCatalog(resources:directory,userRoot:dataFolder,user:UserPacks.load(dataFolder))
+        if catalog.pack(language) == nil { language = catalog.languages.first?.code ?? "es" }
+        loadDictionary()
+    }
+    func importModel(_ url:URL) async throws {
+        guard persist, let vad = catalog.vad else { throw PackImport.Failure("Импорт недоступен.") }
+        let root = dataFolder, packs = catalog.user
+        _ = try await Task.detached(priority:.userInitiated) { try PackImport.model(url,vad:vad,root:root,packs:packs) }.value
+        reloadPacks()
+    }
+    func importDictionary(_ url:URL) async throws {
+        guard persist else { throw PackImport.Failure("Импорт недоступен.") }
+        let root = dataFolder, packs = catalog.user
+        _ = try await Task.detached(priority:.userInitiated) { try PackImport.dictionary(url,root:root,packs:packs) }.value
+        reloadPacks()
+    }
+    func removeModel(_ file:String) throws {
+        guard phase == .idle else { throw PackImport.Failure("Сначала останови распознавание.") }
+        _ = try PackImport.remove(model:file,root:dataFolder,packs:catalog.user)
+        reloadPacks()
+    }
+    func removeDictionary(_ file:String) throws {
+        _ = try PackImport.remove(dictionary:file,root:dataFolder,packs:catalog.user)
+        reloadPacks()
+    }
+    // Number of conversations a retention choice would remove now.
+    func expiring(_ choice:Retention, now:Date = Date()) -> Int {
+        guard let cutoff = choice.cutoff(now) else { return 0 }
+        return archive.expired(before:cutoff,keep:phase == .idle ? nil : current).count
+    }
+    @discardableResult
+    func applyRetention(on now:Date, examples:Bool? = nil) -> Int {
+        guard let cutoff = retention.cutoff(now) else { return 0 }
+        let keep = phase == .idle ? nil : current
+        var next = archive
+        let removed = next.purge(before:cutoff,examples:examples ?? retentionExamples,keep:keep)
+        if removed > 0 {
+            archive = next
+            if let id = current, !archive.chats.contains(where:{ $0.id == id }) { current = nil }
+        }
+        return removed
+    }
+    // Called when the app quits. Lines are already in the archive.
+    func close() {
+        end()
+        if retention == .session { applyRetention(on:Date()) }
+        save()
     }
     func save() {
+        pendingSave?.cancel()
+        pendingSave = nil
         guard writable else { return }
-        do {
-            let data = try JSONEncoder().encode(archive)
-            #if os(iOS)
-            try data.write(to:file,options:[.atomic,.completeFileProtection])
-            #else
-            try data.write(to:file,options:.atomic)
-            #endif
-        } catch { message = "Не удалось сохранить изменения. " + error.localizedDescription }
+        do { try HistoryStore.write(archive,to:file) }
+        catch { message = "Не удалось сохранить изменения. " + error.localizedDescription }
+    }
+    // Live lines are written in small batches instead of rewriting the file for every phrase.
+    // Pause, stop, quit and every edit flush immediately.
+    func saveSoon() {
+        guard writable, pendingSave == nil else { return }
+        pendingSave = Task { [weak self] in
+            do { try await Task.sleep(for:.seconds(2)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.pendingSave = nil
+            self.save()
+        }
     }
     func refresh() async {
         guard SpeechTranscriber.isAvailable else { checked = true; return }
-        locales = await SpeechTranscriber.supportedLocales.map(\.identifier).filter { $0.hasPrefix("es") }.sorted()
+        let wanted = pack.appleLocales.map { $0.replacingOccurrences(of:"-",with:"_") }
+        let supported = await SpeechTranscriber.supportedLocales.map(\.identifier)
+        let code = language
+        var found = supported.filter { wanted.contains($0.replacingOccurrences(of:"-",with:"_")) }
+        if found.isEmpty { found = supported.filter { $0 == code || $0.hasPrefix(code + "_") || $0.hasPrefix(code + "-") } }
+        guard code == language else { return }
+        locales = found.sorted()
         if !locales.contains(locale), let first = locales.first { locale = first }
         installed = Set(await SpeechTranscriber.installedLocales.map(\.identifier))
-        let t = SpeechTranscriber(locale: Locale(identifier:locale),preset:.timeIndexedProgressiveTranscription)
-        if await AssetInventory.status(forModules:[t]) == .installed { installed.insert(locale) }
+        if !locale.isEmpty {
+            let t = SpeechTranscriber(locale: Locale(identifier:locale),preset:.timeIndexedProgressiveTranscription)
+            if await AssetInventory.status(forModules:[t]) == .installed { installed.insert(locale) }
+        }
         checked = true
     }
     func install() async {
@@ -388,7 +598,7 @@ final class Capture: SoundInput {
             let input = try await openInput(pid:playerPID,id:id)
             guard token == id else { input.stop(); return }
             if !resume {
-                var c = Conversation(backend:backend,locale:locale)
+                var c = Conversation(backend:backend,locale:locale.isEmpty ? language : locale,lang:language)
                 c.media = fromPlayer
                 current = c.id
                 archive.chats.insert(c,at:0)
@@ -402,7 +612,7 @@ final class Capture: SoundInput {
             #else
             let voices=false
             #endif
-            try await recognize(backend,locale:locale,directory:directory,audio:input.channel.stream,voices:voices) { [weak self] event in
+            try await recognize(backend,locale:locale,directory:directory,language:language,model:pack.model,audio:input.channel.stream,voices:voices) { [weak self] event in
                 await self?.receive(event, token:id)
             }
         } catch {
@@ -441,7 +651,7 @@ final class Capture: SoundInput {
             tagRows(i,from:first,event:event)
             #endif
             transcript = next
-            save()
+            saveSoon()
         } else {
             transcript = next
         }

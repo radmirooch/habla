@@ -72,7 +72,9 @@ struct SpeechEditor: View {
         guard speaker == .me else { return nil }
         if !manual, let aiSuggestion { return aiSuggestion }
         if !manual, existing?.spoken == spoken, let saved = existing?.lesson { return saved }
-        return manual ? GrammarLesson.custom(spoken:spoken,correction:correction,note:note) : GrammarLesson.suggest(spoken)
+        // Local rules exist only for languages with the "grammar" feature.
+        let local = session.supports(.grammar,session.archive.chats.first { $0.id == chatID }?.language ?? session.language)
+        return manual ? GrammarLesson.custom(spoken:spoken,correction:correction,note:note) : local ? GrammarLesson.suggest(spoken) : nil
     }
     private func resetAI() {
         ticket = UUID()
@@ -123,7 +125,7 @@ struct SpeechEditor: View {
                 }
                 if !feedback.isEmpty { Text(feedback).font(.callout).foregroundStyle(.secondary) }
             } else {
-                Text("Для разбора с ИИ подключи модель в разделе «С ИИ».").font(.caption).foregroundStyle(.secondary)
+                Text("Для разбора с ИИ включи помощника в настройках.").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -144,7 +146,7 @@ struct SpeechEditor: View {
                 }.pickerStyle(.segmented).labelsHidden()
                 if speaker == .me {
                     Text("Как я сказал").font(.headline)
-                    TextField("Точная реплика на испанском",text:$spoken,axis:.vertical)
+                    TextField("Точная реплика",text:$spoken,axis:.vertical)
                         .lineLimit(1...5).textFieldStyle(.roundedBorder).autocorrectionDisabled()
                     Text("Исправь только неточности распознавания. Если слышно двоих, оставь свою часть.")
                         .font(.callout).foregroundStyle(.secondary)
@@ -285,7 +287,7 @@ struct GrammarExercise: View {
                 Text(lesson.topic).font(.headline).foregroundStyle(accentInk)
                 Text(second ? "Новый пример" : lesson.transfer == nil ? "Исправь свою фразу" : "Вставь пропущенное слово")
                 Text(second ? lesson.transfer ?? "" : lesson.prompt).font(.title2.weight(.medium))
-                TextField("Ответ на испанском",text:$reply,axis:.vertical)
+                TextField("Ответ",text:$reply,axis:.vertical)
                     .textFieldStyle(.roundedBorder).autocorrectionDisabled().disabled(feedback != nil)
                 if let feedback {
                     Label(feedback ? "Верно" : "Сравни с образцом",systemImage:feedback ? "checkmark.circle.fill" : "book")

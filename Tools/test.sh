@@ -1,11 +1,10 @@
 #!/bin/bash
-set -eu
+# Fast checks without microphone, network or the owner's data. Outputs go to .build/mac-r.
+set -euo pipefail
 cd "$(dirname "$0")/.."
-compile() {
- swiftc -module-cache-path .build/cache -import-objc-header Vendor/ASR/include/tinyasr.h App/Recognition.swift Lib/aarch64-apple-darwin.a "$@"
-}
-compile App/MovieAudio.swift App/CaptionLayout.swift App/Learning.swift App/Grammar.swift App/Teacher.swift App/Store.swift Tests/GrammarChecks.swift Tests/Domain.swift -o .build/domain
-.build/domain
-compile Tests/Audio.swift -o .build/audio
-compile App/MovieAudio.swift App/OverlayPosition.swift Tests/Movie.swift -o .build/movie-test
-.build/movie-test
+source Tools/mac-env.sh
+swift_asr "${core[@]}" Tests/GrammarChecks.swift Tests/Storage.swift Tests/Domain.swift -o "$out/domain"
+HABLA_OUT="$out" "$out/domain"
+swift_asr "${core[@]}" Tests/Audio.swift -o "$out/audio"
+swift_asr "${core[@]}" App/OverlayPosition.swift Tests/Movie.swift -o "$out/movie-test"
+"$out/movie-test"

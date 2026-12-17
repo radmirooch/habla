@@ -4,7 +4,8 @@ import SwiftUI
 @main struct VoicePanel {
     @MainActor static func main() async throws {
         NSApplication.shared.setActivationPolicy(.accessory)
-        let s=Session()
+        let s=Session(history:nil,resources:URL(fileURLWithPath:"Data"))
+        s.voiceExperiment=true
         let sub=Subtitles()
         func show<V:View>(_ content:V,_ name:String,_ w:CGFloat,_ h:CGFloat) async throws {
             let root=NSHostingView(rootView:content.environmentObject(s).environmentObject(sub).frame(width:w,height:h).background(paper))
@@ -14,7 +15,7 @@ import SwiftUI
             try await Task.sleep(for:.milliseconds(600))
             let rep=root.bitmapImageRepForCachingDisplay(in:root.bounds)!
             root.cacheDisplay(in:root.bounds,to:rep)
-            try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/voices/"+name+".png"))
+            try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:(ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r")+"/"+name+".png"))
             win.orderOut(nil)
         }
         var chat=Conversation(backend:.tiny,locale:"es",lines:["¿Vamos a tomar un café?","Sí, tengo un rato.","¿Dónde nos encontramos?","Aquí mismo."])
@@ -47,7 +48,7 @@ import SwiftUI
             let rep=v.bitmapImageRepForCachingDisplay(in:v.bounds)!
             v.cacheDisplay(in:v.bounds,to:rep)
             let data=rep.representation(using:.png,properties:[:])!
-            try data.write(to:URL(fileURLWithPath:".build/voices/"+name+".png"))
+            try data.write(to:URL(fileURLWithPath:(ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r")+"/"+name+".png"))
             return data
         }
         var failures=0

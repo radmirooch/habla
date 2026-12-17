@@ -18,7 +18,7 @@ import Translation
             throw Problem("Local ES → RU translation is unavailable")
         }
         let translator = TranslationSession(installedSource:es,target:ru)
-        let glossary = Glossary(try DictionaryES(directory:URL(fileURLWithPath:"Data")),[])
+        let glossary = Glossary(try Lexicon(directory:URL(fileURLWithPath:"Data")),[])
         let repeats = Int(CommandLine.arguments.dropFirst().first ?? "1") ?? 1
         let phrases = [
             "¿Vos tenés tiempo para tomar un café mañana?",

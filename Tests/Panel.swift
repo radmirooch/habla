@@ -2,13 +2,15 @@
 import AppKit
 import SwiftUI
 
-// Compile with an isolated Session and no main Habla scene.
+// Compiled without App/Main.swift. The session is in memory only.
+let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r"
 @main struct PanelCheck {
     @MainActor static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         Task { @MainActor in
-            let session = Session()
+            UserDefaults.standard.set("По словам",forKey:"readingMode")
+            let session = Session(history:nil,resources:URL(fileURLWithPath:"Data"))
             // Render known intermediate states without depending on the speed
             // of the system translator or timing a screenshot between callbacks.
             var output = TranslationBuffer()
@@ -24,7 +26,7 @@ import SwiftUI
                 let renderer = ImageRenderer(content:source)
                 renderer.scale = 2
                 let rep = NSBitmapImageRep(cgImage:renderer.cgImage!)
-                try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/" + name + ".png"))
+                try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/" + name + ".png"))
             }
             for (name,width,height,font) in [("compact",364,63,14), ("wide",764,122,26)] {
                 for (variant,spanish) in [("short","¿Podrías volver a explicármelo?"),
@@ -39,7 +41,7 @@ import SwiftUI
                     let renderer = ImageRenderer(content:source)
                     renderer.scale = 2
                     let rep = NSBitmapImageRep(cgImage:renderer.cgImage!)
-                    let path = ".build/track-" + name + "-" + variant + ".png"
+                    let path = panelOut + "/track-" + name + "-" + variant + ".png"
                     try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
                 }
             }
@@ -61,7 +63,7 @@ import SwiftUI
                 let rect = view.bounds
                 let rep = view.bitmapImageRepForCachingDisplay(in:rect)!
                 view.cacheDisplay(in:rect,to:rep)
-                try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/\(name).png"))
+                try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/\(name).png"))
             }
             snapshot("draft")
             try? await Task.sleep(for:.seconds(0.95))
@@ -190,7 +192,7 @@ import SwiftUI
             try? await Task.sleep(for:.milliseconds(500))
             let bitmap = review.bitmapImageRepForCachingDisplay(in:review.bounds)!
             review.cacheDisplay(in:review.bounds,to:bitmap)
-            try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/review.png"))
+            try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/review.png"))
             precondition(session.archive.words.isEmpty && session.phase == .live)
             session.archive.words = [
                 Entry(word:"tenías razón",lemma:"tener razón",meaning:"ты был прав",example:"Me di cuenta de que tenías razón.",source:nil,favorite:true),
@@ -225,22 +227,22 @@ import SwiftUI
             try? await Task.sleep(for:.milliseconds(480))
             let listImage = list.bitmapImageRepForCachingDisplay(in:list.bounds)!
             list.cacheDisplay(in:list.bounds,to:listImage)
-            try! listImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/words.png"))
+            try! listImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/words.png"))
             let export = NSHostingView(rootView:ExportWords(entries:session.archive.words))
             export.frame = CGRect(x:0,y:0,width:440,height:500)
             window.contentView = export
             try? await Task.sleep(for:.milliseconds(330))
             let docImage = export.bitmapImageRepForCachingDisplay(in:export.bounds)!
             export.cacheDisplay(in:export.bounds,to:docImage)
-            try! docImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/export.png"))
+            try! docImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/export.png"))
             let recall = NSHostingView(rootView:WrittenRecall(entry:session.archive.words[0],reverse:true,answer:.constant("tenias razon"),revealed:.constant(true)).padding().frame(width:390,height:350).background(paper))
             recall.frame = CGRect(x:0,y:0,width:390,height:350)
             window.contentView = recall
             try? await Task.sleep(for:.milliseconds(350))
             let recallImage = recall.bitmapImageRepForCachingDisplay(in:recall.bounds)!
             recall.cacheDisplay(in:recall.bounds,to:recallImage)
-            try! recallImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/recall.png"))
-            let reply = NSHostingView(rootView:ReplyComposer(initial:"Можешь говорить немного медленнее?") {}.padding().frame(width:390,height:270).background(paper))
+            try! recallImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/recall.png"))
+            let reply = NSHostingView(rootView:ReplyComposer(initial:"Можешь говорить немного медленнее?") {}.padding().frame(width:390,height:270).background(paper).environmentObject(settings))
             reply.frame = CGRect(x:0,y:0,width:390,height:270)
             window.contentView = reply
             let record = session.archive.words
@@ -248,7 +250,7 @@ import SwiftUI
             try? await Task.sleep(for:.seconds(1.6))
             let replyImage = reply.bitmapImageRepForCachingDisplay(in:reply.bounds)!
             reply.cacheDisplay(in:reply.bounds,to:replyImage)
-            try! replyImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/reply.png"))
+            try! replyImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/reply.png"))
             precondition(session.archive.words == record && session.archive.chats.count == count && session.phase == .idle)
             var movie = Conversation(backend:.apple,locale:"es",lines:["Hoy vemos una película."])
             movie.media = true
@@ -259,7 +261,7 @@ import SwiftUI
             try? await Task.sleep(for:.milliseconds(480))
             let historyImage = history.bitmapImageRepForCachingDisplay(in:history.bounds)!
             history.cacheDisplay(in:history.bounds,to:historyImage)
-            try! historyImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/history.png"))
+            try! historyImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/history.png"))
             let many = Conversation(backend:.tiny,locale:"es",lines:(1...50).map { "Frase número \($0)." })
             session.archive.chats.append(many)
             let detail = NSHostingView(rootView:HistoryDetail(match:HistoryMatches(id:many.id,positions:[35,42])).environmentObject(session).environmentObject(settings))
@@ -268,7 +270,7 @@ import SwiftUI
             try? await Task.sleep(for:.milliseconds(600))
             let detailImage = detail.bitmapImageRepForCachingDisplay(in:detail.bounds)!
             detail.cacheDisplay(in:detail.bounds,to:detailImage)
-            try! detailImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/match.png"))
+            try! detailImage.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/match.png"))
             var example = Conversation(backend:.tiny,locale:"es",lines:["Yo no sabe dónde está.", "¿Vos tenés tiempo?"])
             let lesson = GrammarLesson.suggest(example.captions[0])!
             example.mark(0,speaker:.me,spoken:example.captions[0],lesson:lesson)
@@ -282,10 +284,11 @@ import SwiftUI
                 try? await Task.sleep(for:.milliseconds(350))
                 let image = host.bitmapImageRepForCachingDisplay(in:host.bounds)!
                 host.cacheDisplay(in:host.bounds,to:image)
-                try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:".build/" + name + ".png"))
+                try! image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:panelOut + "/" + name + ".png"))
             }
             await grammarScreen(SpeechEditor(chatID:example.id,index:0,original:example.captions[0],item:example.review(0)),name:"grammar-edit",width:375)
             await grammarScreen(TeacherView(),name:"teacher",width:390)
+            await grammarScreen(Options().environmentObject(settings),name:"settings",width:500)
             await grammarScreen(GrammarLibrary(),name:"grammar-library",width:445)
             await grammarScreen(GrammarLibrary(rules:true),name:"grammar-rules",width:445)
             await grammarScreen(GrammarExercise(key:key,lesson:lesson),name:"grammar-task",width:375)

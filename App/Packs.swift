@@ -1,0 +1,355 @@
+import Foundation
+
+// Language packs. Built-in files are described by Data/packs.json, user files by
+// an index in the data folder. Clients never hard-code model names, sizes or hashes:
+// the only built-in fallback is used when the manifest itself is missing.
+struct PackManifest: Decodable {
+    struct Model: Decodable {
+        let id: String
+        let engine: String
+        let file: String
+        var languages: [String]? = nil
+        var license: String? = nil
+        var required: Bool? = nil
+    }
+    struct Dictionary: Decodable {
+        let id: String
+        let from: String
+        let to: String
+        let file: String
+        var entries: Int? = nil
+        var license: String? = nil
+        var source: String? = nil
+    }
+    struct Speech: Decodable {
+        var apple: [String]? = nil
+    }
+    struct Language: Decodable {
+        let code: String
+        var name: String? = nil
+        var native: String? = nil
+        var model: String? = nil
+        var dictionary: String? = nil
+        var speech: Speech? = nil
+        var features: [String]? = nil
+    }
+    var schema = 1
+    var target = "ru"
+    var models: [Model] = []
+    var dictionaries: [Dictionary] = []
+    var languages: [Language] = []
+
+    enum CodingKeys: String, CodingKey { case schema, target, models, dictionaries, languages }
+    init(schema:Int = 1,target:String = "ru",models:[Model],dictionaries:[Dictionary],languages:[Language]) {
+        self.schema = schema; self.target = target; self.models = models
+        self.dictionaries = dictionaries; self.languages = languages
+    }
+    // Unknown fields are ignored for forward compatibility.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schema = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
+        target = try c.decodeIfPresent(String.self, forKey: .target) ?? "ru"
+        models = try c.decodeIfPresent([Model].self, forKey: .models) ?? []
+        dictionaries = try c.decodeIfPresent([Dictionary].self, forKey: .dictionaries) ?? []
+        languages = try c.decodeIfPresent([Language].self, forKey: .languages) ?? []
+    }
+
+    static let file = "packs.json"
+    // Only for a development folder without a manifest.
+    static let fallback = PackManifest(
+        models:[Model(id:"tinyasr",engine:"tinyasr",file:"en-es-it-pt.tzf",languages:["es"]),
+                Model(id:"silero-vad",engine:"vad",file:"silero_vad.onnx",required:true)],
+        dictionaries:[Dictionary(id:"es-ru",from:"es",to:"ru",file:"dict/es-ru.json")],
+        languages:[Language(code:"es",name:"Испанский",native:"Español",model:"tinyasr",dictionary:"es-ru",
+                            speech:Speech(apple:["es-ES","es-MX","es-AR"]),features:["grammar","phrasebook","regions"])])
+
+    static func load(_ directory: URL) -> PackManifest {
+        let url = directory.appendingPathComponent(file)
+        guard let data = try? Data(contentsOf: url),
+              let manifest = try? JSONDecoder().decode(PackManifest.self, from: data),
+              !manifest.languages.isEmpty else { return fallback }
+        return manifest
+    }
+    func model(_ id: String?) -> Model? { models.first { $0.id == id } }
+    var vad: Model? { models.first { $0.engine == "vad" } }
+}
+
+enum LanguageFeature: String {
+    case grammar, phrasebook, regions
+}
+
+struct LanguagePack: Identifiable, Hashable {
+    let code: String
+    let name: String
+    let native: String
+    let features: Set<String>
+    let appleLocales: [String]
+    let model: URL?
+    let customModel: Bool
+    let dictionary: URL?
+    let customDictionary: Bool
+    var id: String { code }
+    func has(_ feature: LanguageFeature) -> Bool { features.contains(feature.rawValue) }
+    var title: String { native.isEmpty || native == name ? name : name + " · " + native }
+    var short: String { code.uppercased() }
+
+    static func displayName(_ code: String) -> String {
+        let base = String(code.prefix { $0 != "-" && $0 != "_" })
+        return Locale(identifier: "ru").localizedString(forLanguageCode: base)?.capitalized(with: Locale(identifier: "ru")) ?? code
+    }
+    // A name for prompts and labels in the genitive-free form: "испанский".
+    var lowercaseName: String { name.lowercased(with: Locale(identifier: "ru")) }
+}
+
+// Data written by the app about imported files. Unknown fields are ignored.
+struct UserPacks: Codable, Equatable {
+    struct Model: Codable, Equatable, Identifiable {
+        let file: String
+        let name: String
+        let languages: [String]
+        let bytes: Int
+        var id: String { file }
+    }
+    struct Dictionary: Codable, Equatable, Identifiable {
+        let file: String
+        let name: String
+        let from: String
+        let to: String
+        let entries: Int
+        var license: String? = nil
+        var id: String { file }
+    }
+    var version = 1
+    var models: [Model] = []
+    var dictionaries: [Dictionary] = []
+
+    static func load(_ root: URL) -> UserPacks {
+        guard let data = try? Data(contentsOf: root.appendingPathComponent("Packs.json")),
+              var packs = try? JSONDecoder().decode(UserPacks.self, from: data) else { return UserPacks() }
+        // A file removed outside the app is no longer offered.
+        let fm = FileManager.default
+        packs.models.removeAll { !fm.fileExists(atPath: root.appendingPathComponent("Models/" + $0.file).path) }
+        packs.dictionaries.removeAll { !fm.fileExists(atPath: root.appendingPathComponent("Dictionaries/" + $0.file).path) }
+        return packs
+    }
+    func save(_ root: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(self).write(to: root.appendingPathComponent("Packs.json"), options: .atomic)
+    }
+}
+
+struct PackCatalog {
+    let resources: URL
+    let userRoot: URL
+    let manifest: PackManifest
+    let user: UserPacks
+    let languages: [LanguagePack]
+
+    init(resources: URL, userRoot: URL, user: UserPacks) {
+        self.resources = resources
+        self.userRoot = userRoot
+        self.user = user
+        let manifest = PackManifest.load(resources)
+        self.manifest = manifest
+        var result = [LanguagePack]()
+        var seen = Set<String>()
+        func userModel(_ code: String) -> URL? {
+            user.models.last { $0.languages.contains(code) }.map { userRoot.appendingPathComponent("Models/" + $0.file) }
+        }
+        func userDictionary(_ code: String) -> URL? {
+            user.dictionaries.last { $0.from == code && $0.to == manifest.target }.map { userRoot.appendingPathComponent("Dictionaries/" + $0.file) }
+        }
+        for item in manifest.languages where seen.insert(item.code).inserted {
+            let builtModel = manifest.model(item.model).map { resources.appendingPathComponent($0.file) }
+            let builtDictionary = manifest.dictionaries.first { $0.id == item.dictionary }.map { resources.appendingPathComponent($0.file) }
+            let ownModel = userModel(item.code)
+            let ownDictionary = userDictionary(item.code)
+            result.append(LanguagePack(code:item.code,name:item.name ?? LanguagePack.displayName(item.code),
+                                       native:item.native ?? "",features:Set(item.features ?? []),
+                                       appleLocales:item.speech?.apple ?? [],
+                                       model:ownModel ?? builtModel,customModel:ownModel != nil,
+                                       dictionary:ownDictionary ?? builtDictionary,customDictionary:ownDictionary != nil))
+        }
+        let extra = user.models.flatMap(\.languages) + user.dictionaries.map(\.from)
+        for code in extra where seen.insert(code).inserted {
+            let model = userModel(code), dictionary = userDictionary(code)
+            result.append(LanguagePack(code:code,name:LanguagePack.displayName(code),native:"",features:[],appleLocales:[],
+                                       model:model,customModel:model != nil,dictionary:dictionary,customDictionary:dictionary != nil))
+        }
+        languages = result
+    }
+    init(resources: URL) {
+        self.init(resources: resources, userRoot: resources, user: UserPacks())
+    }
+    var vad: URL? { manifest.vad.map { resources.appendingPathComponent($0.file) } }
+    func pack(_ code: String) -> LanguagePack? { languages.first { $0.code == code } }
+}
+
+// A bilingual word list. The built-in format is {"form":["lemma","meaning"]}.
+// A user file wraps the same entries with its languages and licence.
+struct Lexicon {
+    let items: [String:[String]]
+    let from: String
+    let to: String
+    var name: String? = nil
+    var license: String? = nil
+    static let limit = 30_000_000
+
+    enum Invalid: Error, LocalizedError {
+        case tooLarge, format, language, empty
+        var errorDescription: String? {
+            switch self {
+            case .tooLarge: return "Словарь больше 30 МБ."
+            case .format: return "Файл не похож на словарь Habla. Нужен JSON с полями habla_dictionary, from, to и entries."
+            case .language: return "Нужен словарь на русский язык и код исходного языка, например fr."
+            case .empty: return "В словаре нет записей."
+            }
+        }
+    }
+    init(items: [String:[String]], from: String, to: String = "ru") {
+        self.items = items; self.from = from; self.to = to
+    }
+    init(url: URL, from: String, to: String = "ru") throws {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= Self.limit else { throw Invalid.tooLarge }
+        self = try Self.parse(Data(contentsOf: url), from: from, to: to)
+    }
+    // Compatibility with the old tests and tools: built-in dictionary of a language.
+    init(directory: URL, language: String = "es") throws {
+        guard let url = PackCatalog(resources: directory).pack(language)?.dictionary else { throw Invalid.language }
+        try self.init(url: url, from: language)
+    }
+    static func validCode(_ code: String) -> Bool {
+        code.range(of: "^[a-z]{2,3}([_-][A-Za-z0-9]{2,8})?$", options: .regularExpression) != nil
+    }
+    static func parse(_ data: Data, from: String? = nil, to: String = "ru") throws -> Lexicon {
+        guard data.count <= limit else { throw Invalid.tooLarge }
+        if let plain = try? JSONDecoder().decode([String:[String]].self, from: data) {
+            guard let from else { throw Invalid.format }
+            return Lexicon(items: plain, from: from, to: to)
+        }
+        struct Wrapped: Decodable {
+            let habla_dictionary: Int
+            let from: String
+            let to: String
+            let name: String?
+            let license: String?
+            let entries: [String:[String]]
+        }
+        guard let file = try? JSONDecoder().decode(Wrapped.self, from: data), file.habla_dictionary == 1 else { throw Invalid.format }
+        guard validCode(file.from), file.to == to else { throw Invalid.language }
+        var items = [String:[String]]()
+        items.reserveCapacity(file.entries.count)
+        for (form, value) in file.entries {
+            let key = form.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !key.isEmpty, key.count <= 200, value.count == 2,
+                  value.allSatisfy({ $0.count <= 2000 }), !value[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { throw Invalid.format }
+            items[key] = value
+        }
+        guard !items.isEmpty else { throw Invalid.empty }
+        var result = Lexicon(items: items, from: file.from, to: file.to)
+        result.name = file.name.map { String($0.prefix(120)) }
+        result.license = file.license.map { String($0.prefix(200)) }
+        return result
+    }
+    func lookup(_ line: String, at index: Int, source: UUID?) -> [Entry] {
+        let original = line.split(whereSeparator: \.isWhitespace)
+        let tokens = original.map { $0.trimmingCharacters(in: .punctuationCharacters) }
+        guard tokens.indices.contains(index) else { return [] }
+        var result: [Entry] = []
+        for size in stride(from: min(6,tokens.count), through: 1, by: -1) {
+            for start in max(0,index+1-size)...min(index,tokens.count-size) {
+                if size > 1 && original[start..<start+size-1].contains(where:{ $0.last?.isPunctuation == true }) { continue }
+                let raw = tokens[start..<start+size].joined(separator: " ")
+                let key = raw.lowercased()
+                guard !key.isEmpty, size == 1 || result.isEmpty else { continue }
+                let pair = items[key]
+                if let pair, pair.count >= 2 {
+                    result.append(Entry(word: raw, lemma: pair[0], meaning: pair[1], example: line, source: source, lang: from))
+                } else if size == 1 {
+                    result.append(Entry(word: raw, lemma: raw, meaning: "", example: line, source: source, lang: from))
+                }
+            }
+        }
+        return result
+    }
+}
+
+enum PackImport {
+    struct Failure: LocalizedError {
+        let errorDescription: String?
+        init(_ text: String) { errorDescription = text }
+    }
+    static let modelLimit = 2_000_000_000
+
+    // Languages declared by a TinyASR model file. Loading also verifies the file.
+    static func languages(model: URL, vad: URL) throws -> [String] {
+        let size = (try? model.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size > 0, size <= modelLimit else { throw Failure("Файл модели пуст или больше 2 ГБ.") }
+        let asr = try Data(contentsOf: model, options: .mappedIfSafe)
+        let detector = try Data(contentsOf: vad, options: .mappedIfSafe)
+        var error = [CChar](repeating: 0, count: 512)
+        let pointer = asr.withUnsafeBytes { a in
+            detector.withUnsafeBytes { b in
+                tinyasr_load(a.bindMemory(to: UInt8.self).baseAddress, a.count, b.bindMemory(to: UInt8.self).baseAddress, b.count, &error, 512)
+            }
+        }
+        guard let pointer else { throw Failure("Модель TinyASR не открылась. " + String(cString: error)) }
+        defer { tinyasr_free(pointer) }
+        let codes = (0..<tinyasr_lang_count(pointer)).compactMap { tinyasr_lang(pointer, $0).map { String(cString: $0) } }
+        guard !codes.isEmpty else { throw Failure("В модели нет списка языков.") }
+        return codes
+    }
+    private static func folder(_ root: URL, _ name: String) throws -> URL {
+        let url = root.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        return url
+    }
+    private static func safeName(_ url: URL, _ suffix: String) -> String {
+        let base = url.deletingPathExtension().lastPathComponent.filter { $0.isLetter || $0.isNumber || "-_.".contains($0) }
+        return (base.isEmpty ? "pack" : String(base.prefix(60))) + "-" + UUID().uuidString.prefix(8).lowercased() + "." + suffix
+    }
+    // Nothing is copied or registered until the file has been checked.
+    static func model(_ source: URL, vad: URL, root: URL, packs: UserPacks) throws -> UserPacks {
+        guard source.pathExtension.lowercased() == "tzf" else { throw Failure("Нужен файл модели TinyASR с расширением .tzf.") }
+        let codes = try languages(model: source, vad: vad)
+        let name = safeName(source, "tzf")
+        let target = try folder(root, "Models").appendingPathComponent(name)
+        try FileManager.default.copyItem(at: source, to: target)
+        var next = packs
+        let bytes = (try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        next.models.append(.init(file: name, name: source.lastPathComponent, languages: codes, bytes: bytes))
+        do { try next.save(root) } catch { try? FileManager.default.removeItem(at: target); throw error }
+        return next
+    }
+    static func dictionary(_ source: URL, root: URL, packs: UserPacks) throws -> UserPacks {
+        let size = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= Lexicon.limit else { throw Lexicon.Invalid.tooLarge }
+        let data = try Data(contentsOf: source)
+        let lexicon = try Lexicon.parse(data)
+        let name = safeName(source, "json")
+        let target = try folder(root, "Dictionaries").appendingPathComponent(name)
+        try data.write(to: target, options: .atomic)
+        var next = packs
+        next.dictionaries.append(.init(file: name, name: lexicon.name ?? source.lastPathComponent, from: lexicon.from,
+                                       to: lexicon.to, entries: lexicon.items.count, license: lexicon.license))
+        do { try next.save(root) } catch { try? FileManager.default.removeItem(at: target); throw error }
+        return next
+    }
+    static func remove(model file: String, root: URL, packs: UserPacks) throws -> UserPacks {
+        var next = packs
+        next.models.removeAll { $0.file == file }
+        try next.save(root)
+        try? FileManager.default.removeItem(at: root.appendingPathComponent("Models/" + file))
+        return next
+    }
+    static func remove(dictionary file: String, root: URL, packs: UserPacks) throws -> UserPacks {
+        var next = packs
+        next.dictionaries.removeAll { $0.file == file }
+        try next.save(root)
+        try? FileManager.default.removeItem(at: root.appendingPathComponent("Dictionaries/" + file))
+        return next
+    }
+}

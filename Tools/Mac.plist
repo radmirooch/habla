@@ -5,12 +5,12 @@
 <key>CFBundleExecutable</key><string>Habla</string>
 <key>CFBundleName</key><string>Habla</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>26</string>
-<key>CFBundleShortVersionString</key><string>0.11.0</string>
+<key>CFBundleVersion</key><string>30</string>
+<key>CFBundleShortVersionString</key><string>0.15.0</string>
 <key>CFBundleIconFile</key><string>Habla.icns</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
-<key>NSMicrophoneUsageDescription</key><string>Для испанских субтитров. Звук не сохраняется.</string>
-<key>NSSpeechRecognitionUsageDescription</key><string>Для распознавания испанской речи на устройстве.</string>
+<key>NSMicrophoneUsageDescription</key><string>Для субтитров изучаемого языка. Звук не сохраняется.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Для распознавания речи на устройстве.</string>
 <key>NSAudioCaptureUsageDescription</key><string>Субтитры для звука выбранного приложения. Аудио не сохраняется.</string>
 <key>NSScreenCaptureUsageDescription</key><string>Для субтитров нужен звук выбранного приложения. Habla не записывает видео экрана.</string>
 </dict></plist>
