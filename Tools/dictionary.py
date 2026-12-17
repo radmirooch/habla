@@ -43,8 +43,9 @@ def read(langs):
 def write(lang,result):
     OUT.mkdir(parents=True,exist_ok=True)
     path=OUT/(lang+'-ru.json')
-    with open(path,'w',encoding='utf-8') as f:
-        json.dump(result,f,ensure_ascii=False,separators=(',',':'))
+    data=json.dumps(result,ensure_ascii=False,separators=(',',':')).encode('utf-8')
+    if len(data)>8_000_000:sys.exit(f'{lang}: dictionary exceeds 8 MB ({len(data)} bytes)')
+    path.write_bytes(data)
     return path
 
 # --- Spanish: the original algorithm, unchanged (output must not drift). ---
@@ -98,7 +99,15 @@ def clean(g):
 def vowels(w):
     return len(re.findall('[aeiouy]+',w))
 
-def english(w,pos):
+# Some English templates emit only a suffix (stop -> ped, ping).
+def english_suffix(w,form):
+    return form in ('e','es','s','ies','ied','ying','ed','ing',w[-1]+'ed',w[-1]+'ing')
+
+
+EN_STRESSED=set('admit commit permit submit prefer refer occur regret forget begin control compel equip omit fit upset transfer infer defer'.split())
+EN_UNCHANGED=set('bet burst cast cost cut hit hurt let put read set shut split spread upset'.split())
+
+def base_english(w,pos):
     out=[]
     def s(x):
         if re.search('(s|x|z|ch|sh)$',x):return x+'es'
@@ -120,6 +129,25 @@ def english(w,pos):
         base=w[:-1]+'i' if re.search('[^aeiou]y$',w) else w[:-1] if w.endswith('e') else w+w[-1] if cvc else w
         out+=[base+'er',base+'est'] if not w.endswith('e') else [w+'r',w+'st']
     return out
+
+def english(w,pos):
+    """Supplement the shipped entries with regular forms, including incomplete tables."""
+    if not re.fullmatch('[a-z]{2,}',w):return []
+    if pos=='adj':
+        if w in ('one','two','three','four','five','six','ten','good','bad','far','little','many','much','less','more','most','best','worst'):return []
+        if re.fullmatch('[^aeiouy]*[aeiouy]+[^aeiouy]+e',w):return [w+'r',w+'st']
+        if vowels(w)>2:return []
+    forms=base_english(w,pos)
+    if pos in ('verb','noun'):
+        if w=='quiz':forms[0]='quizzes'
+        elif w in ('go','do','echo','hero','potato','tomato'):forms[0]=w+'es'
+    if pos=='verb':
+        if w in EN_STRESSED or w.endswith('ic'):
+            stem=w+('k' if w.endswith('ic') else w[-1])
+            forms[1:]=[stem+'ed',stem+'ing']
+        if w in EN_UNCHANGED:forms[1]=w
+        if w in ('be','singe'):forms[2]=w+'ing'
+    return forms
 
 def italian(w,pos):
     out=[]
@@ -188,10 +216,7 @@ def portuguese(w,pos):
         if pos=='adj' and w.endswith('o'):out+=[w[:-1]+'a',w[:-1]+'as']
     return out
 
-INFLECT={'en':english,'it':italian,'pt':portuguese}
-# English: the dump already lists forms of most frequent words; generating them for every
-# rare noun would only grow the file. Inflect only lemmas that have a pronunciation entry.
-VOICED_ONLY={'en'}
+INFLECT={'en':base_english,'it':italian,'pt':portuguese}
 PARTICLES=set('up down out off on in over away back around about through along by across after into for with together apart forward ahead upon'.split())
 
 def generic(lang,entries):
@@ -206,7 +231,10 @@ def generic(lang,entries):
     origin={}                             # (form, lemma) -> part of speech of the paradigm
     pos=collections.defaultdict(set)
     listed=collections.defaultdict(set)   # lemma -> parts of speech whose forms the dump lists
-    voiced=set()                          # lemmas with a pronunciation entry
+    voiced=set()  # Used only to reconstruct the shipped entries before supplementing them.
+    curated=set()
+    listed_nouns=set()
+    verb_slots=collections.defaultdict(set)  # English forms supplied by the dump
     def link(form,lemma,p):
         if lemma not in known[form]:
             known[form].append(lemma)
@@ -231,6 +259,9 @@ def generic(lang,entries):
         if a.get('sounds'):voiced.add(w)
         for entry in a.get('forms') or []:
             form=norm(entry.get('form','')).lower()
+            if lang=='en' and p=='noun' and form_re.fullmatch(form):listed_nouns.add(w)
+            if lang=='en' and p=='verb' and not english_suffix(w,form):
+                verb_slots[w].update(entry.get('tags',[]))
             if form_re.fullmatch(form) and form!=w.lower():link(form,w,p)
     for w in [w for w in words if words[w]]:
         k=w.lower()
@@ -241,6 +272,7 @@ def generic(lang,entries):
         for form in forms.split():
             known[form]=[lemma]+[x for x in known[form] if x!=lemma]
             origin[(form,lemma)]='verb' if 'verb' in pos[lemma] else None
+            if lang=='en':curated.add((lemma,origin[(form,lemma)] or 'noun'))
     def meanings(w,limit=120):
         # Up to 3 senses; later senses only while the line stays short.
         out=words[w][:1]
@@ -258,7 +290,7 @@ def generic(lang,entries):
     # Regular inflections the dump lacks; never override a real headword or listed form.
     inflect=INFLECT[lang]
     for w in list(lemmas.values()):
-        if w!=w.lower() or ' ' in w or lang in VOICED_ONLY and w not in voiced:continue
+        if w!=w.lower() or ' ' in w or lang=='en' and w not in voiced:continue
         for p in sorted(pos[w]-listed[w],key=str):
             if p in('noun','adj') and re.search('(ing|ed)$',w):continue
             for form in inflect(w,p):
@@ -286,6 +318,20 @@ def generic(lang,entries):
             continue
         result[form]=[lemma,brief(form,lemma)]
     enrich(result,lang)
+    if lang=='en':
+        # Add only missing keys, after headwords, dump forms and curated contractions.
+        for w in lemmas.values():
+            for p,g in first[w].items():
+                if (w,p) in curated or p not in ('noun','adj','verb'):continue
+                if p=='noun' and w in listed_nouns:continue
+                if p=='adj' and w.endswith(('ing','ed')):continue
+                forms=english(w,p)
+                if p=='verb':
+                    slots=('third-person','past','gerund')
+                    forms=[f for slot,f in zip(slots,forms) if slot not in verb_slots[w]]
+                for form in forms:
+                    if form not in result:
+                        result[form]=[w,meanings(w) if len(first[w])==1 else g]
     return len(lemmas),result
 
 def main(langs):
