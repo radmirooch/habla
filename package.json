@@ -1,0 +1,23 @@
+{
+  "name": "habla",
+  "version": "0.15.0",
+  "private": true,
+  "description": "Живые субтитры и перевод по касанию для изучения языков на слух. Работает на устройстве.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "bootstrap": "bash Tools/bootstrap.sh",
+    "build:mac": "bash Tools/mac.sh",
+    "build:web": "bash Tools/web/build.sh",
+    "test:model": "node Tools/web/model-test.mjs",
+    "test:web": "bash -c 'python3 Tools/web/serve.py --root dist/site & server=$!; trap \"kill $server\" EXIT; sleep 1; node Tools/web/browser.cjs && node Tools/web/usability.cjs && node Tools/web/edge-cases.cjs'",
+    "test:plan": "node Tools/plan/check.cjs",
+    "test": "npm run test:model"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -1,0 +1,74 @@
+name: Ошибка
+description: Что-то работает не так, как ожидалось
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Не прикладывай записи речи, расшифровки личных разговоров, файл History.json, профиль голоса, ключи доступа и личные данные.**
+        Если нужен пример текста, придумай его. Об уязвимостях сообщай по SECURITY.md, а не здесь.
+  - type: dropdown
+    id: client
+    attributes:
+      label: Где возникла ошибка
+      options:
+        - PWA на iPhone (Safari)
+        - PWA на Android (Chrome)
+        - PWA в браузере на компьютере
+        - Приложение для Mac
+        - Сборка из исходников
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия Habla
+      description: Указана в настройках приложения, например 0.15.0 (30)
+      placeholder: 0.15.0 (30)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Устройство и ОС
+      placeholder: iPhone 15, iOS 26.1 / MacBook Air M2, macOS 26.1 / Pixel 8, Android 16
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Браузер и его версия (для PWA)
+      placeholder: Safari 26 / Chrome 140
+  - type: dropdown
+    id: language
+    attributes:
+      label: Изучаемый язык
+      options: [Испанский, Английский, Итальянский, Португальский, Свой пакет, Не относится]
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть Диалог
+        2. Нажать «Начать»
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что ожидалось и что произошло
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Дополнительно
+      description: Скриншот без личных данных, текст ошибки, работает ли без сети, повторяется ли после перезапуска
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Приватность
+      options:
+        - label: В сообщении нет записей речи, личных переписок, ключей и данных других людей
+          required: true

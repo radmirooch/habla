@@ -1,0 +1,26 @@
+name: Идея
+description: Предложить функцию или улучшение
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу это решает
+      description: Опиши ситуацию, в которой не хватает функции. Например, «смотрю сериал и не успеваю прочитать длинную фразу».
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Как это могло бы работать
+  - type: dropdown
+    id: area
+    attributes:
+      label: Область
+      multiple: true
+      options: [Диалог, Кино, Перевод и словарь, Повторение и занятия, ИИ-помощник, Языковые пакеты, Установка и обновление, Другое]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Дополнительно
+      description: Не прикладывай записи речи и личные данные.

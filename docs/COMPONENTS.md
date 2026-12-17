@@ -1,16 +1,36 @@
 # Компоненты Habla
 
-## Распознавание испанской речи
+Habla состоит из двух клиентов с общим форматом данных и пакетов: приложение для Mac (Swift, SwiftUI, каталог `App/`) и веб-приложение для телефонов и браузеров (PWA, JavaScript, каталог `Web/`). Оба работают на устройстве; сервер нужен только для раздачи файлов PWA.
 
-- [TinyASR](https://github.com/dkaraush/tinyasr) — движок, адаптеры и языковой пакет. Лицензия кода GPL-3.0 или более поздней версии. Условия весов проверяются отдельно.
+## Границы компонентов
+
+| Компонент | Обязанность | Mac | PWA |
+|---|---|---|---|
+| Источник звука | Микрофон или разрешённый звук приложения, пауза и остановка. Звук только в памяти | AVAudioEngine, ScreenCaptureKit для режима «Кино» | Web Audio, AudioWorklet (`Web/mic.js`) |
+| Распознавание | Промежуточные и подтверждённые фразы. Движок подключается одной реализацией общего интерфейса | TinyASR (статическая библиотека) или системный Apple Speech | TinyASR в WebAssembly |
+| Языковые пакеты | Модели и словари описаны манифестом `Data/packs.json` с размерами и хешами. Свои модели и словари импортируются пользователем | Ресурсы приложения и `Application Support/Habla/Models` | Cache Storage |
+| Субтитры | Лента реплик, закрепление выделения, прокрутка, привязка перевода к нужной версии фразы | SwiftUI | DOM |
+| Перевод | Локальный словарь `Data/dict/<язык>-ru.json`; перевод фраз — системный на Mac при наличии пакетов | Apple Translation по выбору | словарь и разговорник |
+| Данные и обучение | История, личный словарь, повторение, миграции схемы, срок хранения, экспорт и перенос | `History.json` | localStorage |
+| ИИ-помощник | Единая точка «поставщика»: выключен или OpenAI-совместимый сервер, выбранный пользователем | `App/Teacher.swift` | `Web/model.js` |
+| Эксперименты | Определение своего голоса, макет произношения, виртуальный собеседник. Всё выключено по умолчанию | sherpa-onnx | ONNX Runtime Web |
+
+Общий текст инструкции для ИИ-помощника — `Data/prompts/teacher.txt`, язык подставляется в него при запросе. Смена движка распознавания или ИИ-сервера не затрагивает словарь и историю.
+
+## Распознавание речи
+
+- [TinyASR](https://github.com/dkaraush/tinyasr) — движок и модель `en-es-it-pt` (испанский, английский, итальянский, португальский). Код и веса — GPL-3.0-or-later. Исходники в `Vendor/ASR` закреплены по коммиту и проверяются `Tools/fetch.py`.
 - [Silero VAD](https://github.com/snakers4/silero-vad) — определение участков речи, MIT.
-- [Apple Speech](https://developer.apple.com/documentation/speech) и [Translation](https://developer.apple.com/documentation/translation) — системные возможности при наличии пакетов.
-- [Русский Викисловарь](https://ru.wiktionary.org/) и [Kaikki](https://kaikki.org/) — словарные материалы. Сведения об исходных данных и изменениях входят в Credits.txt соответствующей сборки.
+- [Apple Speech](https://developer.apple.com/documentation/speech) и [Translation](https://developer.apple.com/documentation/translation) — системные возможности macOS при наличии системных пакетов.
+
+## Словари
+
+Словари для испанского, английского, итальянского и португальского построены из материалов [русского Викисловаря](https://ru.wiktionary.org/) через [Kaikki.org](https://kaikki.org/) и распространяются по CC BY-SA 4.0. Источник, дата и изменения — в `Data/Credits.txt`. Формат своих словарей — [PACKS.md](PACKS.md).
 
 ## Эксперимент с голосами
 
-- [WeSpeaker](https://github.com/wenet-e2e/wespeaker) — модель ResNet34-LM в [наборе моделей sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models). Используется для сравнения векторов голоса. Это эксперимент, не система проверки личности.
-- [sherpa-onnx 1.12.39](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.12.39) — локальное извлечение признаков голоса на Mac, Apache-2.0 для кода проекта.
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) — выполнение модели на устройстве, MIT. В браузере используется WebAssembly через ONNX Runtime Web 1.22.0.
+- [WeSpeaker](https://github.com/wenet-e2e/wespeaker) — модель ResNet34-LM из [набора моделей sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models). Используется для сравнения векторов голоса. Это эксперимент, не система проверки личности. Условия распространения весов пока не подтверждены — см. [NOTICE.md](../NOTICE.md).
+- [sherpa-onnx 1.12.39](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.12.39) — извлечение признаков голоса на Mac, Apache-2.0.
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) — выполнение модели на устройстве, MIT. В браузере — ONNX Runtime Web 1.22.0.
 
-Эти сведения не предоставляют права на распространение весов или исходных корпусов. Для публичного выпуска предстоит проверить условия каждого файла, лицензии статически связанных компонентов, атрибуцию словаря и комплект исходников. В комплект публичной карты веса, сборки приложений и учебные данные не входят.
+Полный перечень сторонних компонентов, лицензий и изменений — в [NOTICE.md](../NOTICE.md).

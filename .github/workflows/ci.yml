@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Собрать приложение для Mac (нужен раннер с SDK macOS 26)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    name: Логика и данные
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Тесты логики PWA
+        run: node Tools/web/model-test.mjs
+      - name: Манифест пакетов
+        run: |
+          if [ -f Tools/packs.py ]; then python3 Tools/packs.py --check; fi
+      - name: Публичная карта развития
+        run: python3 Tools/plan/share.py
+
+  pwa:
+    name: Сборка PWA и браузерные тесты
+    runs-on: ubuntu-latest
+    needs: logic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rust для WebAssembly
+        run: rustup target add wasm32-unknown-unknown
+      - name: Кеш моделей и ассетов
+        uses: actions/cache@v4
+        with:
+          path: |
+            Vendor/ASR/models
+            .build/voices/*.onnx
+            .build/voices/*.tgz
+            .build/voices/*.bz2
+            .build/voices/*.h
+            .build/voices/*-LICENSE.txt
+          key: assets-${{ hashFiles('Tools/tinyasr-tree.json', 'Tools/voice-assets.json') }}
+      - name: TinyASR, модели и ассеты голоса (проверка хешей)
+        run: bash Tools/bootstrap.sh --web
+      - name: Сборка PWA
+        run: bash Tools/web/build.sh
+      - name: Состав сайта
+        run: test -f dist/site/index.html && test -f dist/site/.nojekyll && ls -la dist/site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habla-site
+          path: dist/site
+          include-hidden-files: true
+          retention-days: 7
+      # Browser tests need Google Chrome and a synthetic speech file.
+      # They run only if the repository variable WEB_TESTS is set to "true".
+      - name: Браузерные тесты (Playwright)
+        if: vars.WEB_TESTS == 'true'
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chrome
+          npm run test:web
+
+  mac:
+    name: Сборка для Mac
+    # GitHub-hosted runners with the macOS 26 SDK may be unavailable or in preview.
+    # Runs on manual start with the "mac" option or when the variable MAC_CI is "true".
+    if: (github.event_name == 'workflow_dispatch' && inputs.mac) || vars.MAC_CI == 'true'
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    needs: logic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup target add aarch64-apple-darwin wasm32-unknown-unknown
+      - name: Подготовка
+        run: bash Tools/bootstrap.sh
+      - name: Тесты Mac
+        run: bash Tools/test.sh
+      - name: Сборка Habla.app
+        run: bash Tools/mac.sh dist/Habla.app
+      - name: Архив
+        run: ditto -c -k --keepParent dist/Habla.app dist/Habla-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habla-mac
+          path: dist/Habla-mac.zip
+          retention-days: 7
