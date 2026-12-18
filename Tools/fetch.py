@@ -41,7 +41,7 @@ def fetch(item):
         else:
             url = f"https://raw.githubusercontent.com/dkaraush/tinyasr/{tree['sha']}/{path}"
             partial = target.with_name(target.name + '.partial')
-            subprocess.run(['curl', '-fsSL', '--retry', '3', url, '-o', str(partial)], check=True)
+            subprocess.run(['curl', '-fsSL', '--retry', '5', '--retry-delay', '3', '--retry-all-errors', url, '-o', str(partial)], check=True)
             partial.replace(target)
     if blob_hash(target.read_bytes()) != item['sha']:
         raise SystemExit(f'Хеш не совпал: Vendor/ASR/{path}. Удали файл и повтори загрузку.')
