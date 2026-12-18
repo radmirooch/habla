@@ -28,9 +28,6 @@ jobs:
           node-version: 22
       - name: Тесты логики PWA
         run: node Tools/web/model-test.mjs
-      - name: Манифест пакетов
-        run: |
-          if [ -f Tools/packs.py ]; then python3 Tools/packs.py --check; fi
       - name: Публичная карта развития
         run: python3 Tools/plan/share.py
 
@@ -58,6 +55,9 @@ jobs:
           key: assets-${{ hashFiles('Tools/tinyasr-tree.json', 'Tools/voice-assets.json') }}
       - name: TinyASR, модели и ассеты голоса (проверка хешей)
         run: bash Tools/bootstrap.sh --web
+      # The models are not in Git, so the manifest can be checked only after they are fetched.
+      - name: Манифест пакетов
+        run: python3 Tools/packs.py --check
       - name: Сборка PWA
         run: bash Tools/web/build.sh
       - name: Состав сайта
