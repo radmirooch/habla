@@ -28,7 +28,7 @@ for name, meta in json.loads(Path('Tools/voice-assets.json').read_text()).items(
             raise SystemExit(f'Нет файла {file}. Запусти без --offline, чтобы загрузить.')
         else:
             partial = file.with_name(name + '.partial')
-            subprocess.run(['curl', '-fsSL', '--retry', '2', meta['url'], '-o', partial], check=True)
+            subprocess.run(['curl', '-fsSL', '--retry', '5', '--retry-delay', '3', '--retry-all-errors', meta['url'], '-o', partial], check=True)
             partial.replace(file)
     if hashlib.sha256(file.read_bytes()).hexdigest() != meta['sha256']:
         raise SystemExit(f'Хеш не совпал: {file}. Удали файл и повтори загрузку.')
