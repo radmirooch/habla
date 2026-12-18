@@ -34,11 +34,11 @@ Habla распространяется по лицензии GNU GPL верси�
 | sherpa-onnx 1.12.39, статические библиотеки | Mac | Apache-2.0 | <https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.12.39> |
 | ONNX Runtime (в составе библиотек sherpa-onnx) | Mac | MIT | <https://github.com/microsoft/onnxruntime> |
 | ONNX Runtime Web 1.22.0 | PWA | MIT | <https://www.npmjs.com/package/onnxruntime-web> |
-| Модель WeSpeaker ResNet34-LM (`voice.onnx`) | Mac и PWA | см. ниже | <https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models>, проект <https://github.com/wenet-e2e/wespeaker> |
+| Модель WeSpeaker ResNet34-LM (`voice.onnx`) | Mac и PWA | CC BY 4.0, см. ниже | <https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models>, проект <https://github.com/wenet-e2e/wespeaker> |
 
 Тексты лицензий входят в сборки как `Sherpa-LICENSE.txt`, `ORT-LICENSE.txt` и `WeSpeaker-LICENSE.txt`.
 
-**Условия весов WeSpeaker локально не подтверждены.** `WeSpeaker-LICENSE.txt` — это лицензия Apache-2.0 кода проекта WeSpeaker. Отдельного документа об условиях распространения обученной модели и данных, на которых она обучена (имя файла `wespeaker_en_voxceleb_resnet34_LM.onnx` указывает на набор VoxCeleb), в проекте нет. Пока эти условия не подтверждены, распространение модели в составе готовых сборок остаётся открытым вопросом, а функция — экспериментальной.
+**Веса WeSpeaker.** `WeSpeaker-LICENSE.txt` — лицензия Apache-2.0 кода проекта. Для обученных моделей [документация WeSpeaker](https://wenet-e2e.github.io/wespeaker/pretrained.html) указывает лицензию исходного набора данных, для VoxCeleb это [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Модель `wespeaker_en_voxceleb_resnet34_LM.onnx` распространяется без изменений под именем `voice.onnx`. Авторы модели — проект WeSpeaker, набор данных — [VoxCeleb](https://mm.kaist.ac.kr/datasets/voxceleb/). Функция остаётся экспериментальной. Проверено 19 декабря 2026 года.
 
 Текст лицензии ONNX Runtime загружается из основной ветки репозитория, а не из тега версии 1.22.0; при обновлении стоит закрепить его по тегу.
 
