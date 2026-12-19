@@ -7,6 +7,7 @@ parser.add_argument('--cert',type=lambda path: Path(path).resolve())
 parser.add_argument('--key',type=lambda path: Path(path).resolve())
 parser.add_argument('--root',default='.build/mobile',help='Built site directory (Tools/web/site.py)')
 parser.add_argument('--port',type=int)
+parser.add_argument('--max-age',type=int,help='Let browsers reuse files for N seconds, like GitHub Pages (600)')
 args=parser.parse_args()
 tls=None
 if args.cert or args.key:
@@ -32,7 +33,7 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         return super().send_head()
     def end_headers(self):
-        self.send_header("Cache-Control","no-cache")
+        self.send_header("Cache-Control",f"max-age={args.max_age}" if args.max_age else "no-cache")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
         self.send_header("Permissions-Policy","microphone=(self), camera=(), geolocation=()")

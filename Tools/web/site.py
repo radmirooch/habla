@@ -7,6 +7,7 @@ Layout: shell at the root, packs/ (packs.json, models, dictionaries),
 prompts/, build.json (version, engine hash), source/ (GPL), .nojekyll.
 """
 import argparse, json, shutil, sys
+from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -95,9 +96,11 @@ for f in sorted(set(shell)|{'engine.wasm'}):
     h.update(f.encode()); h.update((out/f).read_bytes())
 worker=out/'sw.js'
 text=worker.read_text()
-assert text.count("const version='habla-shell-dev'")==1 and text.count("const shell=['./','index.html']")==1, 'sw.js markers changed'
+assert text.count("const version='habla-shell-dev'")==1 and text.count("const shell=['./','index.html']")==1 and text.count('const sums={}')==1, 'sw.js markers changed'
 text=text.replace("const version='habla-shell-dev'",f"const version='habla-shell-{name}-{build}-{h.hexdigest()[:12]}'")
 text=text.replace("const shell=['./','index.html']",'const shell='+json.dumps(shell,ensure_ascii=False))
+sums={s:'sha256-'+b64encode(sha256((out/('index.html' if s=='./' else s)).read_bytes()).digest()).decode() for s in shell}
+text=text.replace('const sums={}','const sums='+json.dumps(sums,ensure_ascii=False))
 worker.write_text(text)
 
 # GPL corresponding source for engine.wasm.

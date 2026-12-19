@@ -3,9 +3,12 @@
 // user and then sends 'skipWaiting'. Keep the old engine usable by old tabs.
 const version='habla-shell-dev'
 const shell=['./','index.html']
+// sha256 of each file, also filled in by site.py. Hosts let browsers reuse a
+// file for minutes, so a release could otherwise be assembled from old files.
+const sums={}
 async function install(){
  const cache=await caches.open(version)
- await cache.addAll(shell)
+ await cache.addAll(shell.map(name=>new Request(name,{cache:'reload',...(sums[name]?{integrity:sums[name]}:{})})))
  if(!self.registration.active)return
  // An update cannot become waiting (or auto-activate on last-tab close)
  // until its exact WASM is available. The initial install remains on demand.
