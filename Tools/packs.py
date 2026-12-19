@@ -26,6 +26,9 @@ MODELS=[
 WIKTIONARY={'license':'CC BY-SA 4.0','source':'Wiktionary (ru) via kaikki.org'}
 DICTIONARIES=[{'id':l+'-'+TARGET,'from':l,'to':TARGET,'file':'dict/%s-%s.json'%(l,TARGET),**WIKTIONARY}
               for l in ('es','en','it','pt')]
+OWN={'license':'CC BY-SA 4.0','source':'Habla'}
+DIALECTS=[{'id':c,'from':'es','to':TARGET,'name':n,'file':'dialects/%s.json'%c,**OWN}
+          for c,n in (('es-AR','Аргентина'),('es-ES','Испания'),('es-MX','Мексика'))]
 LANGUAGES=[
     {'code':'es','name':'Испанский','native':'Español','model':'tinyasr-en-es-it-pt','dictionary':'es-ru',
      'speech':{'apple':['es-ES','es-MX','es-AR']},'features':['grammar','phrasebook','regions']},
@@ -93,7 +96,18 @@ def build():
             problems.append('missing dictionary %s (python3 Tools/dictionary.py %s)'%(path.relative_to(ROOT),d['from']));continue
         dictionaries.append({'id':d['id'],'from':d['from'],'to':d['to'],'file':d['file'],'bytes':path.stat().st_size,
                              'sha256':digest(path),'entries':entries(path),'license':d['license'],'source':d['source']})
-    manifest={'schema':SCHEMA,'target':TARGET,'models':models,'dictionaries':dictionaries,'languages':LANGUAGES}
+    dialects=[]
+    for d in DIALECTS:
+        path=DATA/d['file']
+        dialects.append({**d,'bytes':path.stat().st_size,'sha256':digest(path),'entries':entries(path)})
+    mt=json.loads((ROOT/'Tools/translators.json').read_text())
+    for part in mt['parts'].values():
+        for f in part:
+            path=DATA/f['file']
+            if not path.exists():problems.append('missing %s (run python3 Tools/translator.py)'%f['file'])
+            elif digest(path)!=f['sha256'] or path.stat().st_size!=f['bytes']:problems.append('%s does not match Tools/translators.json'%f['file'])
+    translator={**mt,'parts':{k:[{x:f[x] for x in ('file','bytes','sha256','role')} for f in v] for k,v in mt['parts'].items()}}
+    manifest={'schema':SCHEMA,'target':TARGET,'models':models,'dictionaries':dictionaries,'dialects':dialects,'translator':translator,'languages':LANGUAGES}
     return manifest,problems+consistency(manifest)
 
 def consistency(manifest):
@@ -139,7 +153,7 @@ def main(argv):
             if current is not None:
                 problems+=['packs.json: '+p for p in consistency(current) if 'packs.json: '+p not in problems]
                 if current!=manifest:
-                    for key in ('schema','target','languages'):
+                    for key in ('schema','target','languages','dialects','translator'):
                         if current.get(key)!=manifest.get(key):problems.append('packs.json: %s differs from Tools/packs.py'%key)
                     for kind in ('models','dictionaries'):
                         have={x.get('id'):x for x in current.get(kind,[])}

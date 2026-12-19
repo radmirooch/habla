@@ -83,7 +83,7 @@ const cafe={key:'café',meaning:'кофе · кафе',favorite:true,level:2,hit
 assert.equal(recallFeedback('Cafe',cafe,true),'Проверь знак ударения или диерезис')
 assert.equal(recallFeedback('Здравствуйте!',hello,false),'Верно')
 assert.deepEqual(wordResults([hello,cafe,people],'кафе cafe',true,'Все слова','Частые'),[cafe])
-assert.deepEqual(wordResults([cafe,people,hello],'',false,'На повторении','Частые'),[hello,cafe])
+assert.deepEqual(wordResults([cafe,people,hello],'',false,'Мой словарик','Частые'),[hello,cafe])
 assert.deepEqual(wordResults([hello,cafe,people],'joven',false,'Ещё учу','Частые'),[people])
 console.log('PASS · word directions, accent hints, recall and dictionary scopes')
 for(const [text,first] of [['¿Tomamos café?','выпьем кофе'],['No tengo tiempo.','у меня нет времени'],['No voy a poder.','я не смогу'],['¿Me lo podés escribir?','можешь мне это написать']]){

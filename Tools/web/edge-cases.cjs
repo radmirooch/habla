@@ -118,7 +118,7 @@ async function suite(){
  await act('openHistory')
  assert.equal(await p.locator('.highlight').getAttribute('id'),'row-1')
  await act('words');await p.fill('#wordFilter','cafe')
- await p.selectOption('#subset',{label:'На повторении'})
+ await p.selectOption('#subset',{label:'Мой словарик'})
  await shot('dictionary')
  await act('study');await act('cardOptions')
  await p.selectOption('#reverse',{label:'Русский'})

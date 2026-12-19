@@ -203,7 +203,8 @@ export function wordResults(list,query,favorites,subset,order,locale='es'){
  const terms=fold(query).replace(/ё/g,'е').split(' ').filter(Boolean)
  const result=list.filter(w=>{
    if(favorites&&!w.favorite)return false
-   if(subset==='На повторении'&&w.scheduled===false)return false
+   if(subset==='Мой словарик'&&w.scheduled===false&&!w.favorite)return false
+   if(subset==='Просмотренные'&&(w.scheduled!==false||w.favorite))return false
    if(subset==='Выражения'&&!w.key.includes(' '))return false
    if(subset==='Ещё учу'&&w.level>=3)return false
    if(subset==='Уже знаю'&&w.level<3)return false

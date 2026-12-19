@@ -2,6 +2,12 @@
 
 Habla распространяется по лицензии GNU GPL версии 3 или более поздней (см. [LICENSE](LICENSE)). Ниже перечислены сторонние компоненты, входящие в исходники или в сборки, их лицензии, источники и внесённые изменения. Тексты лицензий входят в сборки вместе с соответствующими файлами.
 
+## Перевод фраз
+
+- Движок Bergamot Translator 0.4.9 (`@browsermt/bergamot-translator`), MPL-2.0, исходный код: <https://github.com/browsermt/bergamot-translator>.
+- Модели es→en 1.0 и en→ru 2.1 из Firefox Translations, Mozilla, MPL-2.0: <https://github.com/mozilla/firefox-translations-models>.
+- Файлы не изменены. Адреса загрузки и контрольные суммы: `Tools/translators.json`.
+
 ## Распознавание речи
 
 ### TinyASR — движок и модель распознавания

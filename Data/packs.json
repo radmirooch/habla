@@ -74,6 +74,113 @@
    "source": "Wiktionary (ru) via kaikki.org"
   }
  ],
+ "dialects": [
+  {
+   "id": "es-AR",
+   "from": "es",
+   "to": "ru",
+   "name": "Аргентина",
+   "file": "dialects/es-AR.json",
+   "license": "CC BY-SA 4.0",
+   "source": "Habla",
+   "bytes": 6048,
+   "sha256": "28fee619ee1421853f209005081a44b215a2d222efa885da77498e2f3fa32c07",
+   "entries": 113
+  },
+  {
+   "id": "es-ES",
+   "from": "es",
+   "to": "ru",
+   "name": "Испания",
+   "file": "dialects/es-ES.json",
+   "license": "CC BY-SA 4.0",
+   "source": "Habla",
+   "bytes": 4569,
+   "sha256": "d250b46ff72a25a5cf5335f5e39bfe59cfed7b33bffdf29e1b80bee6950e77cb",
+   "entries": 84
+  },
+  {
+   "id": "es-MX",
+   "from": "es",
+   "to": "ru",
+   "name": "Мексика",
+   "file": "dialects/es-MX.json",
+   "license": "CC BY-SA 4.0",
+   "source": "Habla",
+   "bytes": 4161,
+   "sha256": "07c2ecd262017b69fd0f2a66124265c2cfaf3b41005028715bbbda8485c57fe1",
+   "entries": 77
+  }
+ ],
+ "translator": {
+  "license": "MPL-2.0",
+  "source": "https://github.com/mozilla/firefox-translations-models",
+  "parts": {
+   "engine": [
+    {
+     "file": "mt/engine.js",
+     "bytes": 80474,
+     "sha256": "748b2418418a2ffc6e70721aeb10098d8e6fb589ea156b91f4ae8bc3490d8f7a",
+     "role": "glue"
+    },
+    {
+     "file": "mt/engine.wasm",
+     "bytes": 5174294,
+     "sha256": "95a2b58dd6773bf1b3f345d71f9149928b9f75f4ec9c9064c0b3e42c298671b2",
+     "role": "wasm"
+    }
+   ],
+   "es-en": [
+    {
+     "file": "mt/esen-lex.bin",
+     "bytes": 3860888,
+     "sha256": "f11a2c23ef85ab1fee1c412b908d69bc20d66fd59faa8f7da5a5f0347eddf969",
+     "role": "lex"
+    },
+    {
+     "file": "mt/esen-vocab.spm",
+     "bytes": 825463,
+     "sha256": "909b1eea1face0d7f90a474fe29a8c0fef8d104b6e41e65616f864c964ba8845",
+     "role": "vocab"
+    },
+    {
+     "file": "mt/esen-model.bin",
+     "bytes": 17140755,
+     "sha256": "4b6b7f451094aaa447d012658af158ffc708fc8842dde2f871a58404f5457fe0",
+     "role": "model"
+    }
+   ],
+   "en-ru": [
+    {
+     "file": "mt/enru-lex.bin",
+     "bytes": 2774540,
+     "sha256": "4d91839726b960e70b6d05c53d0cffd16262832b1c0e1ea99d66f412dcc6a239",
+     "role": "lex"
+    },
+    {
+     "file": "mt/enru-vocab.spm",
+     "bytes": 904455,
+     "sha256": "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258",
+     "role": "vocab"
+    },
+    {
+     "file": "mt/enru-model.bin",
+     "bytes": 31561787,
+     "sha256": "184cb5cda528eeefc0f75f5d0035d787b71d74af135e3c5608d01ae02ecfb920",
+     "role": "model"
+    }
+   ]
+  },
+  "routes": {
+   "es": [
+    "es-en",
+    "en-ru"
+   ],
+   "en": [
+    "en-ru"
+   ]
+  }
+ },
  "languages": [
   {
    "code": "es",

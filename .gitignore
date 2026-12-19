@@ -22,6 +22,7 @@ Lib/*.a
 # Large model weights: downloaded and verified by hash, never committed
 Data/*.tzf
 Data/*.onnx
+Data/mt/
 *.onnx
 *.pcm
 *.wav

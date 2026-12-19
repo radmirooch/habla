@@ -61,6 +61,7 @@ fi
 
 step "1/5 TinyASR: исходники и модели закреплённого коммита"
 if [ -n "$from" ]; then python3 Tools/fetch.py --offline-from "$from"; else python3 Tools/fetch.py; fi
+if [ -n "$from" ]; then python3 Tools/translator.py --offline-from "$from"; else python3 Tools/translator.py; fi
 
 step "2/5 Rust: статические библиотеки TinyASR"
 if [ "$web" = 1 ]; then

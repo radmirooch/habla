@@ -76,7 +76,7 @@ async function run(){
  await p.waitForTimeout(1800)
  assert.equal(await p.locator('#feed').innerText(),frozen)
  await act('star');await close()
- await act('return')
+ await p.waitForTimeout(80);assert.equal(await p.locator('[data-a=return]').isVisible(),false,'closing the card returns to the live line')
  assert.notEqual(await p.locator('#feed').innerText(),frozen)
  await act('stop')
  assert((await state()).words.some(x=>x.key==='hola'&&x.favorite&&x.scheduled===false))

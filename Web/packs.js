@@ -62,6 +62,19 @@ export function dictionaryFor(code,catalog){
  const d=lang?.dictionary&&catalog.dictionaries.find(x=>x.id===lang.dictionary)
  return d?spec(PACKS,ROOT+d.file,{...d,name:'Словарь '+d.from.toUpperCase()+' → '+d.to.toUpperCase()}):null
 }
+export function dialectsFor(code,catalog){
+ return (catalog?.dialects||[]).filter(d=>d.from===code).map(d=>spec(PACKS,ROOT+d.file,d))
+}
+// Phrase translation: the engine plus one or two models (through English).
+export function translatorFor(code,catalog){
+ const t=catalog?.translator,route=t?.routes?.[code]
+ if(!route)return null
+ const file=f=>spec(PACKS,ROOT+f.file,{...f,id:f.file,name:'Перевод фраз'})
+ const group=k=>Object.fromEntries(t.parts[k].map(f=>[f.role,file(f)]))
+ const engine=group('engine'),parts=route.map(k=>[k,group(k)])
+ const at=o=>Object.fromEntries(Object.entries(o).map(([k,s])=>[k,[s.cache,s.url]]))
+ return {list:[engine,...parts.map(p=>p[1])].flatMap(o=>Object.values(o)),files:{engine:at(engine),route:parts.map(([k,o])=>[k,at(o)])}}
+}
 export const bundled=(s,build)=>!!s&&(build?.bundled||[]).includes(s.url)
 
 async function match(s){

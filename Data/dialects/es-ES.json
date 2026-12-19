@@ -1,0 +1,338 @@
+{
+"aguacate": [
+"aguacate",
+"авокадо"
+],
+"alquilar": [
+"alquilar",
+"снимать, арендовать"
+],
+"anda ya": [
+"anda ya",
+"да брось"
+],
+"aparcar": [
+"aparcar",
+"парковаться"
+],
+"aquí": [
+"aquí",
+"здесь"
+],
+"autobús": [
+"autobús",
+"автобус"
+],
+"billete": [
+"billete",
+"билет; купюра"
+],
+"bocadillo": [
+"bocadillo",
+"сэндвич в багете"
+],
+"bocata": [
+"bocadillo",
+"сэндвич в багете"
+],
+"buen rollo": [
+"buen rollo",
+"хорошая атмосфера"
+],
+"cabreada": [
+"cabreado",
+"злой"
+],
+"cabreado": [
+"cabreado",
+"злой"
+],
+"cabrear": [
+"cabrear",
+"злить"
+],
+"caña": [
+"caña",
+"бокал разливного пива"
+],
+"chaval": [
+"chaval",
+"парень, девушка"
+],
+"chavala": [
+"chaval",
+"парень, девушка"
+],
+"chula": [
+"chulo",
+"классный; дерзкий"
+],
+"chulo": [
+"chulo",
+"классный; дерзкий"
+],
+"coche": [
+"coche",
+"машина"
+],
+"coger": [
+"coger",
+"брать; садиться (на транспорт)"
+],
+"conducir": [
+"conducir",
+"водить машину"
+],
+"currar": [
+"currar",
+"работать (разг.)"
+],
+"curro": [
+"curro",
+"работа (разг.)"
+],
+"cutre": [
+"cutre",
+"убогий, дешёвый"
+],
+"echar de menos": [
+"echar de menos",
+"скучать"
+],
+"enrollarse": [
+"enrollarse",
+"болтать; целоваться"
+],
+"es coña": [
+"es coña",
+"это шутка (грубо)"
+],
+"es un rollo": [
+"es un rollo",
+"это скучно"
+],
+"estar liada": [
+"estar liado",
+"быть занятым"
+],
+"estar liado": [
+"estar liado",
+"быть занятым"
+],
+"estoy liada": [
+"estoy liado",
+"я занят"
+],
+"estoy liado": [
+"estoy liado",
+"я занят"
+],
+"flipar": [
+"flipar",
+"обалдеть"
+],
+"fresa": [
+"fresa",
+"клубника"
+],
+"gafas": [
+"gafas",
+"очки"
+],
+"gilipollas": [
+"gilipollas",
+"идиот (грубо)"
+],
+"guay": [
+"guay",
+"классно"
+],
+"hala": [
+"hala",
+"ого"
+],
+"hostia": [
+"hostia",
+"чёрт! ого! (грубо)"
+],
+"ir de marcha": [
+"ir de marcha",
+"пойти развлекаться"
+],
+"ir de tapas": [
+"ir de tapas",
+"ходить по барам с закусками"
+],
+"joder": [
+"joder",
+"чёрт (грубо)"
+],
+"maja": [
+"majo",
+"приятный, милый"
+],
+"majo": [
+"majo",
+"приятный, милый"
+],
+"mal rollo": [
+"mal rollo",
+"неприятное чувство"
+],
+"me apetece": [
+"me apetece",
+"мне хочется"
+],
+"me mola": [
+"me mola",
+"мне нравится"
+],
+"melocotón": [
+"melocotón",
+"персик"
+],
+"mola": [
+"mola",
+"нравится, классно"
+],
+"molar": [
+"molar",
+"нравиться, быть классным"
+],
+"móvil": [
+"móvil",
+"мобильный телефон"
+],
+"nevera": [
+"nevera",
+"холодильник"
+],
+"ni de coña": [
+"ni de coña",
+"ни за что (грубо)"
+],
+"no me apetece": [
+"no me apetece",
+"мне не хочется"
+],
+"ordenador": [
+"ordenador",
+"компьютер"
+],
+"pasta": [
+"pasta",
+"деньги (разг.); паста"
+],
+"patata": [
+"patata",
+"картофель"
+],
+"patatas": [
+"patata",
+"картофель"
+],
+"pavo": [
+"pavo",
+"евро (разг.); индюк"
+],
+"pija": [
+"pijo",
+"мажор"
+],
+"pijo": [
+"pijo",
+"мажор"
+],
+"piso": [
+"piso",
+"квартира; этаж"
+],
+"podéis": [
+"podéis",
+"вы можете"
+],
+"quedamos": [
+"quedamos",
+"договариваемся, встречаемся"
+],
+"quedar": [
+"quedar",
+"договориться о встрече; оставаться"
+],
+"queréis": [
+"queréis",
+"вы хотите"
+],
+"qué fuerte": [
+"qué fuerte",
+"ничего себе"
+],
+"qué guay": [
+"qué guay",
+"как классно"
+],
+"resaca": [
+"resaca",
+"похмелье"
+],
+"sabéis": [
+"sabéis",
+"вы знаете"
+],
+"sois": [
+"sois",
+"вы есть (к друзьям)"
+],
+"tapas": [
+"tapas",
+"закуски"
+],
+"te apetece": [
+"te apetece",
+"хочешь?"
+],
+"te echo de menos": [
+"te echo de menos",
+"я по тебе скучаю"
+],
+"tener resaca": [
+"tener resaca",
+"быть с похмелья"
+],
+"tenéis": [
+"tenéis",
+"у вас есть"
+],
+"tía": [
+"tía",
+"тётя; девушка (обращение)"
+],
+"tío": [
+"tío",
+"дядя; чувак"
+],
+"vale": [
+"vale",
+"хорошо, ладно"
+],
+"venga": [
+"venga",
+"давай"
+],
+"venga ya": [
+"venga ya",
+"да ладно!"
+],
+"vosotras": [
+"vosotros",
+"вы (к друзьям)"
+],
+"vosotros": [
+"vosotros",
+"вы (к друзьям)"
+],
+"zumo": [
+"zumo",
+"сок"
+]
+}

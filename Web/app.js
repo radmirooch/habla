@@ -4,6 +4,7 @@ import {studyFile,previewStudy,withStudy} from './transfer.js'
 import {Capture,preheat,discardWarm,WorkerTiming} from './audio.js'
 import {isQuiet,plain,place,placeAll} from './hints.js'
 import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,splitLine,parseLesson} from './model.js'
+import {Phrases} from './phrasing.js'
 import * as storage from './storage.js'
 import * as packs from './packs.js'
 import {provider,presets,configure as aiSettings,teacherPrompt,inspectPrompt} from './provider.js'
@@ -45,11 +46,14 @@ function notify(text){
   if(sheet.open){$('#problem').textContent=text;return}
   const t=$('#toast'); t.textContent=text;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,3500)
 }
+// A word card over a running conversation keeps the conversation visible.
+let peek=false,resume=false
 function modal(name,content){
  $('#toast').hidden=true
  panel.innerHTML='<div class="spread"><h2>'+h(name)+'</h2>'+btn('close','Закрыть','icon','close')+'</div><div class="stack">'+content+'<p role="alert" class="error" id="problem"></p></div>'
+ sheet.classList.toggle('peek',peek);peek=false
  if(!sheet.open)sheet.showModal()
- placeAll(panel)
+ placeAll(panel);phraseAll(panel)
  sheet.scrollTop=0
 }
 // Learning data: IndexedDB schema 2 with migrations (storage.js).
@@ -115,9 +119,9 @@ const ai=()=>provider(db.ai)
 const allSections={dialog:'Диалог',history:'История',words:'Словарь',study:'Практика',ai:'С ИИ'}
 const sections=()=>Object.entries(allSections).filter(([k])=>k!=='ai'||ai().ready)
 // Stored value, the button, the choice, what it does.
-const modes=[['Под словами','Под словами','Перевод под словами','Слова и устойчивые выражения'],['По одному слову','По слову','Каждое слово отдельно','Без объединения в выражения'],
- ['Незнакомые','Незнакомые','Только незнакомые','Слова с уровнем «Знаю» остаются без подписи'],['Из словаря','Из словаря','Только из моего словаря','Слова, которые ты сохраняешь'],
- ['По фразам','Под фразой','Перевод под фразой','Без сети переводятся только фразы из разговорника и словаря'],['Оригинал','Без перевода','Без перевода','Коснись слова, чтобы узнать значение']]
+const modes=[['Под словами','Под словами','Перевод под словами','Слова и устойчивые выражения'],['По фразам','Под фразой','Перевод под фразой','Одна строка со смыслом всей фразы'],
+ ['Незнакомые','Незнакомые','Только незнакомые','Слова с уровнем «Знаю» остаются без подписи'],['Оригинал','Без перевода','Без перевода','Коснись слова, чтобы узнать значение'],
+ ['По одному слову','По слову','Каждое слово отдельно','Без объединения в выражения'],['Из словаря','Из словаря','Только из моего словаря','Слова, которые ты сохраняешь']]
 const modeName=(i=2)=>(modes.find(m=>m[0]===db.mode)||modes[0])[i]
 const plural=(n,one,few,many)=>n+' '+(n%10===1&&n%100!==11?one:n%10>1&&n%10<5&&(n%100<12||n%100>14)?few:many)
 const lines=n=>plural(n,'реплика','реплики','реплик')
@@ -157,7 +161,7 @@ function render(){
    f.addEventListener('touchmove',()=>freeze(),{passive:true})
    f.addEventListener('keydown',e=>{if(['ArrowUp','PageUp','Home'].includes(e.key))freeze()})
    updateFeed(true)
- }else placeAll(app)
+ }else{placeAll(app);phraseAll(app)}
 }
 // Rotation and late fonts change the free space under the words.
 let resized
@@ -180,14 +184,35 @@ function token(g){
  const words=g.words.map(w=>'<span class="w"><button data-a="lookup" data-v="'+h(normalize(w))+'" data-group="'+h(g.key)+'">'+h(w)+'</button></span>').join('')
  return '<span class="token">'+words+(gloss?'<small lang="ru" data-group="'+h(g.key)+'">'+h(gloss)+'</small>':'')+'</span>'
 }
-function phraseHint(text){
- if(db.mode!=='По фразам')return ''
- const line=saved(normalize(text))?.meaning||phrase(text)||dict[normalize(text)]?.[1]
- return line?'<span class="phraseHint" lang="ru">'+h(line)+'</span>':''
+const knownPhrase=text=>saved(normalize(text))?.meaning||phrase(text)||dict[normalize(text)]?.[1]
+let mt=null,mtReady=false,mtFailed=false,mtHave=new Set()
+// The engine needs much memory, so it runs only while the phrase view is on.
+function phrasing(){
+ const on=mtReady&&!mtFailed&&db.mode==='По фразам'
+ if(!on){mt?.close();mt=null;return null}
+ return mt??=new Phrases(packs.translatorFor(lang,catalog).files,()=>{mt=null;mtFailed=true;refresh();notify('Не хватило памяти для перевода фраз. Субтитры продолжаются.')})
+}
+// Reserve the line first, fill it later. A long reply gets two lines.
+function phraseLine(node,text,draft=false){
+ let el=node.querySelector('.phraseHint')
+ const known=db.mode==='По фразам'&&knownPhrase(text),engine=phrasing()
+ if(!known&&!engine){el?.remove();return}
+ const body=node.querySelector('.text')
+ if(!el){el=document.createElement('span');el.className='phraseHint';el.lang='ru';body.after(el)}
+ const rows=body.offsetHeight>parseFloat(getComputedStyle(node).fontSize)*1.9?2:1
+ if(el.rows!==rows){el.rows=rows;el.style.setProperty('--rows',rows)}
+ const show=line=>{el.of=text;if(el.textContent!==line)el.textContent=line;el.classList.toggle('tight',el.scrollHeight>el.clientHeight+1)}
+ const ready=known||engine.get(text)
+ if(ready!=null){show(ready);return}
+ if(draft&&text.split(' ').length<3)return
+ engine.want(text,line=>{if(el.isConnected&&(node.line===text||draft&&node.line?.startsWith(text)))show(line)},draft)
+}
+function phraseAll(root){
+ if(db.mode==='По фразам')for(const node of root.querySelectorAll('.speech[data-text]')){node.line=node.dataset.text;phraseLine(node,node.line)}
 }
 const phrase=text=>has('phrasebook')?translation(text):undefined
 function speech(text){
- return '<div class="speech" lang="'+h(lang)+'">'+'<div class="text">'+blocks(text,dict,personal,db.mode).map(token).join('')+'</div>'+phraseHint(text)+'</div>'
+ return '<div class="speech" data-text="'+h(text)+'" lang="'+h(lang)+'">'+'<div class="text">'+blocks(text,dict,personal,db.mode).map(token).join('')+'</div></div>'
 }
 // A bubble holds at most three lines of speech at the current text size.
 function lineLimit(){
@@ -197,10 +222,20 @@ function lineLimit(){
 const viewButton=()=>'<button class="viewPill" data-a="font" aria-haspopup="dialog" aria-label="Вид субтитров · '+h(modeName())+'"><b aria-hidden="true">Аа</b><span>'+h(modeName(1))+'</span>'+icon('expand')+'</button>'
 function toolbar(){return '<div class="toolbar">'+languageButton()+viewButton()+'</div>'}
 const sample=()=>speech(ui().sample||langInfo().name)
+const modeChoice=([value,,name,about])=>'<label class="item choice"><input type="radio" name="mode" value="'+h(value)+'" '+(value===db.mode?'checked':'')+'><span class="grow"><strong>'+h(name)+'</strong><small>'+h(about)+'</small></span></label>'
+// Phrase mode needs its own pack. Offer it where the mode is chosen.
+function phrasePack(){
+ if(db.mode!=='По фразам')return ''
+ const t=packs.translatorFor(lang,catalog)
+ if(!t)return '<p class="help">Для языка «'+h(langInfo().name)+'» перевода фраз пока нет.</p>'
+ if(mtFailed)return '<p class="error">Не хватило памяти для перевода фраз. Закрой другие вкладки и выбери этот вид снова.</p>'
+ return mtReady?'':'<p class="help">Без загрузки переводятся только фразы из разговорника.</p>'+btn('packGet','Скачать перевод фраз · '+packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'primary','down','t:'+lang)+'<p role="status" class="help" id="packProgress"></p>'
+}
 function viewPanel(){
  modal('Вид субтитров','<div id="preview">'+sample()+'</div>'+
  '<label>Размер текста<span class="sizes"><span aria-hidden="true">А</span><input type="range" min="17" max="34" id="font" aria-label="Размер текста" value="'+db.font+'"><span aria-hidden="true">А</span></span></label>'+
- '<h3>Перевод</h3><div class="choices">'+modes.map(([value,,name,about])=>'<label class="item choice"><input type="radio" name="mode" value="'+h(value)+'" '+(value===db.mode?'checked':'')+'><span class="grow"><strong>'+h(name)+'</strong><small>'+h(about)+'</small></span></label>').join('')+'</div>'+
+ '<h3>Перевод</h3><div class="choices">'+modes.slice(0,4).map(modeChoice).join('')+'</div><div class="stack tight" id="phrasePack">'+phrasePack()+'</div>'+
+ '<details '+(modes.findIndex(m=>m[0]===db.mode)>3?'open':'')+'><summary>Ещё два вида</summary><div class="choices">'+modes.slice(4).map(modeChoice).join('')+'</div></details>'+
  '<label class="row"><input type="checkbox" id="timing" '+(db.timing?'checked':'')+'><span>Показывать фразу целиком<small>Текст появится чуть позже, зато не будет меняться на ходу</small></span></label>'+
  btn('close','Готово','primary'))
 }
@@ -229,13 +264,28 @@ function languageStatus(code){
  if(list.length)return 'Нужно скачать '+packs.size(bytesOf(list))
  return packs.dictionaryFor(code,catalog)||db.packs.dictionaries.some(d=>d.from===code)?'Готов · без сети':'Готов · без перевода слов'
 }
+// A dialect is a small word list that wins over the main dictionary.
+function dialectChoice(){
+ const list=packs.dialectsFor(lang,catalog)
+ if(!list.length)return ''
+ const now=db.dialects[lang]||''
+ return '<h3>Где говорят</h3><div class="categories" role="group" aria-label="Диалект">'+[['','Не важно'],...list.map(s=>[s.item.id,s.item.name])].map(([id,name])=>'<button data-a="dialect" data-v="'+id+'" class="'+(id===now?'selected':'')+'" aria-pressed="'+(id===now)+'">'+h(name)+'</button>').join('')+'</div><p class="help">Добавит местные слова и выражения. Несколько килобайт.</p>'
+}
+async function chooseDialect(id){
+ const s=packs.dialectsFor(lang,catalog).find(x=>x.item.id===id)
+ if(id&&!s)return
+ if(s)await packs.download([s])
+ db.dialects={...db.dialects,[lang]:id};save()
+ await loadDictionary()
+ if(sheet.open)languagesPanel()
+}
 function languagesPanel(){
  const rows=allLanguages().map(l=>'<button class="item choice" role="radio" aria-checked="'+(l.code===lang)+'" data-a="chooseLanguage" data-v="'+h(l.code)+'">'+badge(l.code)+'<span class="grow"><strong>'+h(l.name)+'</strong><small>'+h(languageStatus(l.code))+'</small></span>'+(l.code===lang?icon('check'):'')+'</button>').join('')
  const list=missingFor(lang)
  modal('Какой язык слушаем?',
   (active&&!actingDemo?'<p class="help">Идёт разговор · '+h(langInfo().name)+'. При выборе другого языка он завершится и сохранится в истории.</p>':'')+
   '<div class="choices" role="radiogroup" aria-label="Изучаемый язык">'+rows+'</div>'+
-  '<p class="help">Перевод на русский. Микрофон при выборе не включается.</p>'+
+  dialectChoice()+'<p class="help">Перевод на русский. Микрофон при выборе не включается.</p>'+
   (!active&&list.length&&!storage.status.readOnly?btn('prepare',speechLabel(),'primary','down'):'')+
   item('packs','Модели и словари',modelSummary(),'gear'))
 }
@@ -286,8 +336,11 @@ function meter(level,pending){
 // Keep the same node for a partial and its final form. Only a changed
 // semantic group is replaced. An unchanged word keeps focus and hit target.
 function patchLine(node,text,force){
- if(!force&&node.line===text)return
- node.querySelector('.phraseHint')?.remove()
+ if(!force&&node.line===text){
+   // A line confirmed before its draft was translated still needs its own.
+   if(db.mode==='По фразам'&&!node.classList.contains('draft')&&node.querySelector('.phraseHint')?.of!==text)phraseLine(node,text)
+   return
+ }
  let body=node.querySelector('.text')
  if(!body){body=document.createElement('div');body.className='text';node.prepend(body)}
  const groups=blocks(text,dict,personal,db.mode)
@@ -299,10 +352,9 @@ function patchLine(node,text,force){
    body.children[i].source=g.source
  }
  while(body.children.length>groups.length)body.lastElementChild.remove()
- const hint=phraseHint(text)
- if(hint)body.insertAdjacentHTML('afterend',hint)
  node.line=text
  place(body)
+ phraseLine(node,text,node.classList.contains('draft'))
 }
 function updateFeed(force=false){
  const f=$('#feed');if(!f||!active)return
@@ -529,7 +581,7 @@ function selectFrom(el){
  const tokens=[...line.querySelectorAll('button[data-a=lookup]')]
  const start=tokens.indexOf(el)
  if(start<0||tokens.length<2)return null
- return {words:tokens.map(b=>b.textContent),start}
+ return {words:tokens.map(b=>b.textContent),start,line:line.line||line.dataset.text}
 }
 function chooseEnd(){
  const {words,start}=selection
@@ -555,16 +607,19 @@ function lookup(term,group=term,record=false,origin=null){
    word.queried=Date.now()
    save()
  }
+ const full=origin?.line&&(knownPhrase(origin.line)||mt?.get(origin.line))
+ const senses=meaning.split(/ · /).slice(0,3)
  const simple=!!meaning&&page!=='words'
  const film=page==='dialog'&&movie
  const scheduled=word&&word.scheduled!==false
  const filmActions=film&&simple&&word&&!storage.status.readOnly?
-   '<p class="help">'+(blocked?'Изменения пока только в памяти.':scheduled?'Уже в словаре и повторении.':'Уже в словаре.')+'</p>'+
-   btn('saveWord',scheduled?'Готово':'Повторять «'+term+'»','primary','study',term)+
-   (scheduled?'':btn('saveOnly','Оставить только в словаре','secondary','save',term)):''
+   '<p class="help">'+(blocked?'Изменения пока только в памяти.':scheduled?'Уже в словарике.':'Слово появится в карточках для повторения.')+'</p>'+
+   btn('saveWord',scheduled?'Готово':'В словарик','primary',scheduled?'check':'plus',term)+
+   (scheduled?'':btn('saveOnly','Не повторять','link','',term)):''
  const star='<button class="icon star" data-a="star" data-v="'+h(term)+'" aria-label="Избранное" aria-pressed="'+!!word?.favorite+'">'+(word?.favorite?'★':'☆')+'</button>'
- modal(term,'<div class="spread"><div class="grow"><p class="muted">'+h(pair?.[0]&&pair[0]!==term?'Начальная форма · '+pair[0]:pairLabel())+'</p>'+(simple?'<p class="definition">'+h(meaning)+'</p>':'')+(!meaning&&dictState!=='ready'?'<p class="help">'+h(dictMessage())+'</p>'+dictButton():'')+'</div>'+(word?star:'')+'</div>'+
-  filmActions+
+ peek=page==='dialog'&&!!active
+ modal(term,'<div class="spread"><div class="grow"><p class="muted">'+h(pair?.[0]&&pair[0]!==term?'Начальная форма · '+pair[0]:pairLabel())+'</p>'+(simple?'<p class="definition">'+h(senses[0])+'</p>'+(senses[1]?'<p class="muted">'+h(senses.slice(1).join(' · '))+'</p>':''):'')+(!meaning&&dictState!=='ready'?'<p class="help">'+h(dictMessage())+'</p>'+dictButton():'')+'</div>'+(word?star:'')+'</div>'+
+  (full&&simple&&term.split(' ').length<origin.words.length?'<p class="whole"><small>Вся фраза</small>'+h(full)+'</p>':'')+filmActions+
   (group&&group!==term?item('expression',group,saved(group)?.meaning||dict[group]?.[1]||'Выражение','words',group):'')+
   (selection?btn('chooseEnd','Перевести несколько слов','link','words'):'')+
   (simple?'<details><summary>Изменить перевод или уровень</summary>':'')+
@@ -572,8 +627,8 @@ function lookup(term,group=term,record=false,origin=null){
   '<label>Уровень<select id="level">'+options(levels,levels[word?.level||0])+'</select></label>'+
   (word?.hits?'<p class="help">Запросов перевода · '+word.hits+'</p>':'')+
   (simple?'</details>':'')+
-  (simple&&word&&!film&&!storage.status.readOnly?'<p class="help">'+(blocked?'Изменения пока только в памяти.':'Сохранено в словаре.')+'</p>':'')+
-  (filmActions?'':simple?btn('saveWord',scheduled?'Готово':'Добавить в повторение','primary','study',term):
+  (simple&&word&&!film&&!storage.status.readOnly?'<p class="help">'+(blocked?'Изменения пока только в памяти.':scheduled?'Уже в словарике.':'')+'</p>':'')+
+  (filmActions?'':simple?btn('saveWord',scheduled?'Готово':'В словарик','primary',scheduled?'check':'plus',term):
     '<label class="row"><input type="checkbox" id="schedule" '+(!word||word.scheduled!==false?'checked':'')+'>Повторять по карточкам</label>'+btn('saveWord','Сохранить','primary','save',term))+
   (word&&!simple?btn('deleteWord','Удалить слово','danger','',term):''))
 }
@@ -656,8 +711,8 @@ function propose(lesson){
  lessonSelected=lesson
  modal('Возможная правка','<p>'+h(lesson.source)+'</p><h2 class="good">'+h(lesson.correction)+'</h2><p>'+h(lesson.note)+'</p><p class="help">Проверь, тот ли это смысл. В разных странах говорят по-разному.</p>'+btn('addLesson','Добавить в практику','primary','study')+btn('editRow','Назад','link','back',selected))
 }
-let subset='Все слова',order='Недавние',wordLimit=50
-const subsets=['Все слова','На повторении','Выражения','Ещё учу','Уже знаю']
+let subset='Мой словарик',order='Недавние',wordLimit=50
+const subsets=['Мой словарик','Просмотренные','Все слова','Выражения','Ещё учу','Уже знаю']
 const ordering=['Недавние','Частые','По алфавиту']
 function wordsPage(){
  return title('Словарь',btn('newWord','Новое слово','icon','plus'))+
@@ -668,7 +723,7 @@ function wordsPage(){
 function matchingWords(){return wordResults(myWords(),wordFilter,favorites,subset,order,lang)}
 function wordsList(){
  const list=matchingWords()
- if(!list.length)return '<p class="card muted">'+(!myWords().length?'Коснись субтитров или добавь слово через «+».':'Совпадений нет. Проверь фильтры.')+'</p>'
+ if(!list.length)return '<p class="card muted">'+(!myWords().length?'Коснись слова в субтитрах и нажми «В словарик». Или добавь его через «+».':subset==='Мой словарик'&&!wordFilter?'В словарике пока пусто. Слова, перевод которых ты смотрел, лежат в «Просмотренные».':'Совпадений нет. Проверь фильтры.')+'</p>'
  return '<p class="help">'+plural(list.length,'слово','слова','слов')+'</p>'+list.slice(0,wordLimit).map(w=>'<button class="item" data-a="lookup" data-v="'+h(w.key)+'"><span class="grow"><strong>'+h(w.key)+'</strong><small>'+h(w.meaning)+'</small></span>'+
    (w.favorite?'<b class="fav" aria-label="Избранное">★</b>':'')+(w.scheduled===false?'':'<span class="tag">учу</span>')+icon('next')+'</button>').join('')+
  (list.length>wordLimit?btn('moreWords','Ещё слова','secondary'):'')
@@ -903,6 +958,11 @@ function packsPanel(){
      builtIn?'':there?btn('packRemove','Удалить','link','','d:'+d.id):btn('packGet','Скачать · '+packs.size(d.bytes),'secondary','down','d:'+d.id))
  }
  for(const d of db.packs.dictionaries)out+=row(d.name,'Свой словарь · '+d.from.toUpperCase()+' → '+d.to.toUpperCase()+' · '+d.entries.toLocaleString('ru')+' · '+packs.size(d.bytes)+(d.license?' · '+d.license:''),btn('userRemove','Удалить','link','','d:'+d.id))
+ const t=packs.translatorFor(lang,catalog)
+ out+='<h3>Переводит фразы</h3>'+(t?row(langInfo().name+' → русский',mtReady?packs.size(bytesOf(t.list))+' · на устройстве':'Смысл всей фразы без сети. Нужно около 500 МБ свободной памяти.',
+   mtReady?btn('packRemove','Удалить','link','','t:'+lang):btn('packGet','Скачать · '+packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'secondary','down','t:'+lang)):'<p class="help">Для языка «'+h(langInfo().name)+'» пока нет.</p>')
+ const local=packs.dialectsFor(lang,catalog)
+ if(local.length)out+='<h3>Диалекты</h3>'+item('languages',local.find(s=>s.item.id===db.dialects[lang])?.item.name||'Не выбран',local.map(s=>s.item.name).join(', '),'words')
  out+='<h3>Объясняет ошибки</h3>'+item('configure','ИИ-помощник',ai().ready?ai().label:'Выключен · Ollama, LM Studio или свой сервер','ai')+
   '<p role="status" class="help" id="packProgress"></p>'+
   '<details><summary>Добавить свою модель или словарь</summary><div class="stack tight"><label class="upload secondary">Модель речи .tzf<input type="file" id="modelFile" accept=".tzf" hidden></label>'+
@@ -1027,6 +1087,7 @@ async function act(action,v,el){
  case 'close':closeSetup();downloading?.abort();discardVoice();sheet.close();break
  case 'packs':packsPanel();break
  case 'languages':languagesPanel();break
+ case 'dialect':await chooseDialect(v);break
  case 'chooseLanguage':await chooseLanguage(v);break
  case 'experiments':experiments();break
  case 'getDictionary':
@@ -1089,7 +1150,7 @@ async function act(action,v,el){
    const c=newChat(false);c.studyPhrase=true;c.rows.push({id:id(),role:'me',spoken:text,text})
    db.chats.unshift(c);save();selected=c.rows[0].id;openHistory(c,true);editRow();break
  }
- case 'lookup':case 'expression':if(el.closest('#feed'))freeze();lookup(v,el.dataset.group,action==='expression'||!!el.closest('.speech'),selectFrom(el));break
+ case 'lookup':case 'expression':if(el.closest('#feed')){resume=follow;freeze()}lookup(v,el.dataset.group,action==='expression'||!!el.closest('.speech'),selectFrom(el));break
  case 'chooseEnd':chooseEnd();break
  case 'endAt':{
    const {start,words}=selection,end=Number(v)
@@ -1121,7 +1182,7 @@ async function act(action,v,el){
    if(!record.lemma)record.lemma=dict[k]?.[0]||k
    if(fresh)record.scheduled=true
    if(!existing)db.words.unshift(record)
-   save();sheet.close();if(follow||!active||page!=='dialog')refresh();if(!blocked)notify(movie&&page==='dialog'&&record.scheduled?'В словаре и повторении · '+k:'Сохранено в словаре');break
+   save();sheet.close();if(follow||!active||page!=='dialog')refresh();if(!blocked)notify(record.scheduled?'В словарике · '+k:'Сохранено');break
  }
  case 'deleteWord':
    if(confirm('Удалить слово и прогресс?')){db.words=db.words.filter(w=>!(w.key===v&&(w.lang||'es')===lang));save();sheet.close();refresh()}break
@@ -1279,7 +1340,7 @@ async function act(action,v,el){
  case 'wipe':
    if(!active&&confirm('Удалить все записи, слова, задания и настройки Habla?')){
      closeSetup();endVoices(true);voiceAI=voiceMatch=voiceReady=false;await removeVoice();cancel()
-     const previous=db.packs
+     const previous=db.packs;mt?.close();mt=null;mtReady=false
      await storage.wipe();db=empty();applyTheme();lang=db.language;timing=null;movie=false;blocked=false;banner();chat=[];key='';aiDraft='';favorites=false;subset='Все слова';order='Недавние';historyScope='Все';aiSource=lessonSelected=null;save()
      for(const m of previous.models)await packs.removeUser('model',m)
      for(const d of previous.dictionaries)await packs.removeUser('dictionary',d)
@@ -1287,10 +1348,11 @@ async function act(action,v,el){
    }break
  }
 }
-function refresh(){if(page==='dialog'&&active)updateFeed(true);else render()}
+function refresh(){
+ phrasing();if(page==='dialog'&&active)updateFeed(true);else render()}
 document.addEventListener('click',e=>{
  const hint=e.target.closest('small[data-group]')
- if(hint){if(hint.closest('#feed'))freeze();lookup(hint.dataset.group,undefined,true);return}
+ if(hint){if(hint.closest('#feed')){resume=follow;freeze()}lookup(hint.dataset.group,undefined,true);return}
  const b=e.target.closest('button[data-a]')
  if(b)act(b.dataset.a,b.dataset.v,b).catch(error=>notify(error.message))
 })
@@ -1316,7 +1378,7 @@ document.addEventListener('change',async e=>{
  if(x.id==='voiceMatch')voiceMatch=x.checked
  if(['voiceMatch','voiceAI'].includes(x.id)&&!active&&page==='dialog')render()
  if(x.id==='subset'||x.id==='order'){subset=$('#subset').value;order=$('#order').value;wordLimit=50;$('#wordsList').innerHTML=wordsList()}
- if(x.name==='mode'){db.mode=x.value;save();refresh();if($('#preview')){$('#preview').innerHTML=sample();placeAll(panel)}}
+ if(x.name==='mode'){db.mode=x.value;save();refresh();mtFailed=false;phrasing();if($('#preview')){$('#preview').innerHTML=sample();placeAll(panel);phraseAll(panel);$('#phrasePack').innerHTML=phrasePack()}}
  if(x.id==='timing'){db.timing=x.checked;save();refresh()}
  if(x.id==='file'&&x.files[0]){
    try{await previewImport(x)}catch(e){notify(e.message)}
@@ -1343,7 +1405,9 @@ document.addEventListener('change',async e=>{
    finally{x.value=''}
  }
 })
-sheet.addEventListener('close',()=>{if(sheet.open)return;closeSetup();downloading?.abort();discardVoice(); if($('#panel [data-a=cancel]'))cancel(); selection=pendingImport=aiSource=lessonSelected=null;panel.replaceChildren();if(page==='dialog'&&follow)updateFeed()})
+sheet.addEventListener('close',()=>{if(sheet.open)return;closeSetup();downloading?.abort();discardVoice(); if($('#panel [data-a=cancel]'))cancel(); selection=pendingImport=aiSource=lessonSelected=null;panel.replaceChildren();if(resume){resume=false;follow=true}if(page==='dialog'&&follow)updateFeed(true)})
+// A tap outside closes the card or sheet.
+sheet.addEventListener('click',e=>{if(e.target===sheet&&!downloading&&!voiceSetup&&!dictation)sheet.close()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(voiceSetup){closeSetup();sheet.close()}if(capture)stop(true);if(dictation)stopVoice()}})
 window.addEventListener('pagehide',()=>{
  closeSetup();endVoices(true);discardVoice();sheet.close()
@@ -1388,6 +1452,8 @@ async function loadDictionary(code=lang){
      if(!base)missing=true
      else names.push(d.name+' ('+(packs.bundled(d,build)?'встроенный':'из каталога')+')')
    }
+   const local=packs.dialectsFor(code,catalog).find(x=>x.item.id===db.dialects[code])
+   if(local&&await packs.installed(local)){base=Object.assign(base||{},await packs.readDictionary(local,null));names.push(local.item.name)}
    for(const u of db.packs.dictionaries.filter(x=>x.from===code)){
      const entries=await packs.userDictionary(u)
      if(entries){base=Object.assign(base||{},entries);names.push(u.name+' (свой)')}
@@ -1417,7 +1483,10 @@ async function resolveSpeech(){
  for(const m of (catalog?.models||[]).filter(x=>x.engine==='tinyasr'))packState.set('m:'+m.id,await packs.installed(packs.catalogModel(catalog,m.id)))
  for(const d of catalog?.dictionaries||[])packState.set('d:'+d.id,await packs.installed(packs.dictionaryFor(d.from,catalog)))
  packState.set('base',vadOk&&engineOk)
+ const t=packs.translatorFor(code,catalog),have=new Set()
+ for(const s of t?.list||[])if(await packs.installed(s))have.add(s.url)
  if(code!==lang)return
+ mtHave=have;mtReady=!!t&&have.size===t.list.length
  noModel=!models.length||!vad
  pack=!!model&&vadOk&&engineOk
  engineStale=!!model&&vadOk&&!engineOk
@@ -1476,11 +1545,12 @@ async function packGet(v){
  const [kind,pid]=[v.slice(0,1),v.slice(2)]
  let list
  if(kind==='m')list=[packs.engineSpec(build),packs.vadSpec(catalog),packs.catalogModel(catalog,pid)]
+ else if(kind==='t')list=packs.translatorFor(pid,catalog)?.list||[]
  else{const d=(catalog?.dictionaries||[]).find(x=>x.id===pid);list=[d&&packs.dictionaryFor(d.from,catalog)]}
  list=list.filter(Boolean)
  if(!list.length)throw Error('Пакет не найден в каталоге')
  try{return await install(list,null,'Пакет установлен',kind==='d')}
- finally{if(sheet.open&&$('#packProgress'))packsPanel()}
+ finally{if(sheet.open&&$('#preview'))viewPanel();else if(sheet.open&&$('#packProgress'))packsPanel()}
 }
 async function packRemove(v){
  if(active)throw Error('Сначала заверши разговор')
@@ -1489,6 +1559,10 @@ async function packRemove(v){
    const m=packs.catalogModel(catalog,pid)
    if(!m||!confirm('Удалить модель речи? Языки: '+(m.item.languages||[]).join(', ')+'.'))return
    await packs.remove(m);await cleanupBase()
+ }else if(kind==='t'){
+   if(!confirm('Удалить перевод фраз? Перевод слов останется.'))return
+   for(const code of Object.keys(catalog.translator.routes))for(const s of packs.translatorFor(code,catalog).list)await packs.remove(s)
+   mt?.close();mt=null
  }else{
    const d=(catalog?.dictionaries||[]).find(x=>x.id===pid)
    if(!d||!confirm('Удалить словарь '+d.from.toUpperCase()+' → RU? Твои слова останутся.'))return
@@ -1570,7 +1644,7 @@ async function setLanguage(code){
  if(active||dictation||capture)throw Error('Сначала заверши разговор')
  if(!allLanguages().some(l=>l.code===code))throw Error('Язык недоступен')
  lang=code;db.language=code;detail=task=null;save();index()
- pack=false;needed=[];noModel=false;recogniser=null;dict={};dictNames=[];dictState='loading'
+ mt?.close();mt=null;mtReady=mtFailed=false;pack=false;needed=[];noModel=false;recogniser=null;dict={};dictNames=[];dictState='loading'
  discardWarm()
  render()
  await refreshPacks()

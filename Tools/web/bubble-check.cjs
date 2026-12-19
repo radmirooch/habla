@@ -37,7 +37,7 @@ const report=process.env.HABLA_REPORT==='1'
      await p.waitForTimeout(900)
      if(await p.locator('#feed').innerText()!==held)bad.push('the feed moved under an open card')
      await p.locator('#panel [data-a=close]').first().click()
-     await p.locator('[data-a=return]').click()
+     await p.waitForTimeout(50)
      await p.waitForFunction(t=>document.querySelector('#feed').innerText.includes(t)&&!document.querySelector('#feed .draft'),'terminado')
      const said=await p.evaluate(()=>[...document.querySelectorAll('#feed button[data-a=lookup]')].map(b=>b.textContent).join(' '))
      if(said!==ES.join(' '))bad.push('words were lost while the card was open: '+said)

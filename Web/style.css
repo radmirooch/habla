@@ -127,7 +127,11 @@ details label{margin-top:10px}
 .grades{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #schedule{width:21px;min-height:22px;accent-color:var(--accent)}
 input[type=checkbox]{width:22px;min-height:24px;accent-color:var(--accent);flex-shrink:0}
-.phraseHint{font-size:max(.64em,13px);line-height:1.28;margin-top:3px;color:var(--hint);font-weight:450;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* The height is fixed before the translation arrives. */
+.phraseHint{--line:calc(max(var(--font,21px)*.6,13px)*1.28);font-size:max(.6em,13px);line-height:var(--line);height:calc(var(--line)*var(--rows,1));margin-top:3px;color:var(--hint);font-weight:450;overflow:hidden;overflow-wrap:anywhere}
+.phraseHint.tight{font-size:max(.5em,11.5px)}
+.whole{border-left:3px solid var(--line-focus);padding-left:11px;display:grid;gap:2px;font-size:16px}
+#sheet.peek::backdrop{background:#0a142026}#sheet.peek{box-shadow:0 -6px 30px #0003}
 .categories{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
 .categories button{flex-shrink:0;color:var(--muted);background:var(--bg);min-height:38px;border-radius:11px;padding:7px 11px;font-size:14px}
 .categories .selected{background:var(--sea);color:var(--accent)}

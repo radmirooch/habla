@@ -70,7 +70,9 @@ def pack(item,source_root=ROOT/'Data'):
         sys.exit(f'{source} does not match packs.json (bytes or sha256). Run Tools/packs.py.')
     put(source,'packs/'+item['file'])
 for m in manifest['models']: pack(m)
-for d in manifest.get('dictionaries',[]): pack(d)
+for d in manifest.get('dictionaries',[])+manifest.get('dialects',[]): pack(d)
+for part in manifest.get('translator',{}).get('parts',{}).values():
+    for f in part: pack(f)
 (out/'packs').mkdir(exist_ok=True)
 put(manifest_path,'packs/packs.json')
 bundle=set(filter(None,args.bundle.split(',')))
