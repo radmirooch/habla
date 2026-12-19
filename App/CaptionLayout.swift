@@ -92,6 +92,21 @@ struct CaptionGrid {
 
 }
 
+// Articles, prepositions and pronouns: their one-word translations are noise.
+// The same lists are in Web/hints.js, model-test.mjs compares them.
+enum QuietWords {
+    private static let lists:[String:String] = [
+        "es":"a al ante con contra de del desde e el en entre hacia hasta la las le les lo los me mi mis ni no o os para pero por que se si sin sobre su sus te tu tus u un una unas unos y ya yo tú vos él ella nos es son ha he han hay muy más como sí",
+        "en":"a an the and or but of to in on at by for from with as if so that this it its i you he she we they me him her us them my your his our their is are was were be been am do does did don't not no yes have has had will would can could i'm it's",
+        "it":"a ad al allo alla ai agli alle da dal dalla di del dello della dei degli delle e ed il lo la i gli le in nel nella con su sul per tra fra un uno una che chi non no sì si mi ti ci vi ne o ma se io tu lui lei noi voi loro è sono ho hai ha hanno più come mio tuo suo",
+        "pt":"a ao aos as à às com da das de do dos e é em na nas no nos num numa o os ou para pela pelo por que se sem seu sua te um uma uns umas me mi eu tu ele ela nós vocês você não sim já mais muito mas meu minha são está foi tem como"
+    ]
+    private static let sets = lists.mapValues { Set($0.split(separator:" ").map(String.init)) }
+    static func contains(_ word:String, language:String) -> Bool {
+        sets[language]?.contains(word.trimmingCharacters(in:.punctuationCharacters).lowercased()) == true
+    }
+}
+
 // The full translation starts in the last reserved hint track. It may
 // continue into spare space, but must never change Spanish word placement.
 struct PhraseSpace {

@@ -1,7 +1,7 @@
 """File lists for the static site. Tools/web/site.py is the only builder."""
 # Web/ files copied as they are. sw.js is rewritten with the shell list.
 SHELL=('index.html','app.js','audio.js','engine.js','icon.png','manifest.webmanifest','mic.js','model.js',
-       'phrases.js','transfer.js','recognizer.mjs','storage.js','packs.js','provider.js','style.css',
+       'phrases.js','hints.js','transfer.js','recognizer.mjs','storage.js','packs.js','provider.js','style.css',
        'voices.js','voice-worker.js','sw.js')
 # Licence texts served at the site root.
 NOTICES=('Credits.txt','TinyASR-GPL.txt','Silero-MIT.txt')

@@ -136,7 +136,7 @@ struct Bubble: View {
     @EnvironmentObject var subtitles: Subtitles
     @Environment(\.colorScheme) var scheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @ScaledMetric(relativeTo:.callout) private var hintHeight: CGFloat = 18
+    @ScaledMetric(relativeTo:.callout) private var hintHeight: CGFloat = 16
     let line: String
     var language:String? = nil
     var partial = false
@@ -176,7 +176,12 @@ struct Bubble: View {
         let pending = output.pending(request)
         let glossary = session.glossary(for:language ?? session.language)
         let presentation = glossary.presentation(request,output:output,inline:inline,adaptive:targeted,savedOnly:mode == .personal)
-        let hints = mode == .literal ? glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.hints
+        let hints = (mode == .literal ? glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.hints)
+            .filter { block in
+                guard block.words.count == 1, let word = block.words.first else { return true }
+                return glossary.saved[word.trimmingCharacters(in:.punctuationCharacters).lowercased()] != nil
+                    || !QuietWords.contains(word,language:language ?? session.language)
+            }
         let shape = RoundedRectangle(cornerRadius:15,style:.continuous)
         VStack(alignment:.leading,spacing:0) {
             CaptionLayout(count:words.count,glosses:hints,inline:inline,
@@ -193,14 +198,14 @@ struct Bubble: View {
                 }
                 ForEach(hints) { block in
                     Button { tap(block.id) } label: {
-                        Text(block.hint ?? "").font(.system(size:17)).lineLimit(2).minimumScaleFactor(0.80)
+                        Text(block.hint ?? "").font(.system(size:14)).lineLimit(1).minimumScaleFactor(0.85)
                             .multilineTextAlignment(.center).foregroundStyle(hintInk)
                             .contentTransition(.opacity)
                     }.buttonStyle(.plain).transition(.opacity)
                 }
             }
             if let text = presentation.full {
-                Text(text).font(.body).lineSpacing(1).padding(.top,3)
+                Text(text).font(.system(size:14)).lineLimit(3).padding(.top,2)
                     .foregroundStyle(hintInk.opacity(pending ? 0.8 : 1))
                     .fixedSize(horizontal:false,vertical:true)
                     .contentTransition(.opacity).transition(.opacity)

@@ -13,7 +13,7 @@ struct LanguageMenu: View {
                 ForEach(s.catalog.languages) { Text($0.title).tag($0.code) }
             }.pickerStyle(.inline)
         } label: {
-            Text(s.pack.short).font(.headline.monospaced()).frame(minWidth:30,minHeight:30)
+            Text(s.pack.name).font(.headline).frame(minHeight:30)
         }
         #if os(macOS)
         .menuStyle(.borderlessButton)
@@ -137,7 +137,7 @@ struct Options: View {
         }
     }
     @ViewBuilder private var packsSection: some View {
-        Section("Языки и пакеты") {
+        Section("Модели и словари") {
             Text("Свои файлы хранятся только на этом Mac. Модель до 300 МБ можно выбрать выше. Словари дополняют встроенный, при совпадении побеждает последняя добавленная запись.")
                 .font(.callout).foregroundStyle(.secondary)
             ForEach(s.catalog.user.models) { m in

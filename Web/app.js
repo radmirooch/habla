@@ -2,6 +2,7 @@ import {center,rounds,prompts,control,VoiceEngine,installVoice,readyVoice,owner,
 import {categories,replies,translation} from './phrases.js'
 import {studyFile,previewStudy,withStudy} from './transfer.js'
 import {Capture,preheat,discardWarm,WorkerTiming} from './audio.js'
+import {isQuiet,place,placeAll} from './hints.js'
 import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,splitLine,parseLesson} from './model.js'
 import * as storage from './storage.js'
 import * as packs from './packs.js'
@@ -24,6 +25,7 @@ const paths={
  play:'M7 4l12 8-12 8z',pause:'M8 5v14M16 5v14',stop:'M5 5h14v14H5z',plus:'M5 12h14M12 5v14',
  save:'M6 4h12v17l-6-4-6 4z',down:'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
  pen:'M4 16l13-13 4 4L8 20l-5 1zM14 6l4 4',film:'M3 5h13v14H3zM16 10l6-4v12l-6-4',
+ expand:'M7 10l5 5 5-5',
  check:'M4 12l5 5L20 6',send:'M3 4l18 8-18 8 4-8zM7 12h14',type:'M4 6V4h16v2M12 4v16m-4 0h8'
 }
 function icon(name){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>'}
@@ -47,6 +49,7 @@ function modal(name,content){
  $('#toast').hidden=true
  panel.innerHTML='<div class="spread"><h2>'+h(name)+'</h2>'+btn('close','Закрыть','icon','close')+'</div><div class="stack">'+content+'<p role="alert" class="error" id="problem"></p></div>'
  if(!sheet.open)sheet.showModal()
+ placeAll(panel)
  sheet.scrollTop=0
 }
 // Learning data: IndexedDB schema 2 with migrations (storage.js).
@@ -130,8 +133,12 @@ function render(){
    f.addEventListener('touchmove',()=>freeze(),{passive:true})
    f.addEventListener('keydown',e=>{if(['ArrowUp','PageUp','Home'].includes(e.key))freeze()})
    updateFeed(true)
- }
+ }else placeAll(app)
 }
+// Rotation and late fonts change the free space under the words.
+let resized
+addEventListener('resize',()=>{cancelAnimationFrame(resized);resized=requestAnimationFrame(()=>placeAll(document))})
+document.fonts?.ready.then(()=>placeAll(document))
 function freeze(){
  if(!active||page!=='dialog')return
  follow=false
@@ -144,9 +151,10 @@ function shortHint(meaning){
 }
 function token(g){
  const visible=db.mode!=='Оригинал'&&db.mode!=='По фразам'&&(db.mode!=='Из словаря'||g.saved)&&(db.mode==='Под словами'||db.mode==='По одному слову'||(g.saved?.level||0)<3)
- const hint=shortHint(g.meaning),gloss=visible&&hint.length<=38?hint:''
- const words=g.words.map(w=>'<button data-a="lookup" data-v="'+h(normalize(w))+'" data-group="'+h(g.key)+'">'+h(w)+'</button>').join(' ')
- return '<span class="token"><span>'+words+'</span>'+(gloss?'<small lang="ru" data-group="'+h(g.key)+'">'+h(gloss)+'</small>':'')+'</span>'
+ const quiet=g.words.length===1&&!g.saved&&isQuiet(g.key,lang)
+ const hint=shortHint(g.meaning),gloss=visible&&!quiet&&hint.length<=38?hint:''
+ const words=g.words.map(w=>'<span class="w"><button data-a="lookup" data-v="'+h(normalize(w))+'" data-group="'+h(g.key)+'">'+h(w)+'</button></span>').join('')
+ return '<span class="token">'+words+(gloss?'<small lang="ru" data-group="'+h(g.key)+'">'+h(gloss)+'</small>':'')+'</span>'
 }
 function phraseHint(text){
  if(db.mode!=='По фразам')return ''
@@ -155,14 +163,61 @@ function phraseHint(text){
 }
 const phrase=text=>has('phrasebook')?translation(text):undefined
 function speech(text){
- return '<div class="speech" lang="'+h(lang)+'">'+blocks(text,dict,personal,db.mode).map(token).join('')+phraseHint(text)+'</div>'
+ return '<div class="speech" lang="'+h(lang)+'">'+'<div class="text">'+blocks(text,dict,personal,db.mode).map(token).join('')+'</div>'+phraseHint(text)+'</div>'
+}
+// A bubble holds at most three lines of speech at the current text size.
+function lineLimit(){
+ const width=Math.min(740,innerWidth)-64,size=(db.font+(movie?3:0))*.53
+ return Math.max(22,Math.min(58,Math.floor(width*(voiceRun?.84:1)/size*3*.84)))
 }
 function toolbar(){
- return '<div class="toolbar"><select aria-label="Вид перевода" id="mode">'+options(modes,db.mode)+'</select>'+btn('font','Размер и показ','icon','type')+'</div>'
+ return '<div class="toolbar">'+languageButton()+'<select aria-label="Вид перевода" id="mode">'+options(modes,db.mode)+'</select>'+btn('font','Размер и показ','icon','type')+'</div>'
 }
-function languageSelect(id='language'){
- return '<select aria-label="Изучаемый язык" id="'+id+'" '+(active||dictation?'disabled':'')+'>'+allLanguages().map(l=>'<option value="'+h(l.code)+'" '+(l.code===lang?'selected':'')+'>'+h(l.name+' · '+l.code.toUpperCase())+'</option>').join('')+'</select>'
+const badge=code=>'<b class="badge2" aria-hidden="true">'+h(code.slice(0,3).toUpperCase())+'</b>'
+function languageButton(){
+ return '<button class="languagePill" data-a="languages" aria-haspopup="dialog" aria-label="Изучаемый язык · '+h(langInfo().name)+'" '+(dictation||state==='ending'?'disabled':'')+'>'+badge(lang)+'<span>'+h(langInfo().name)+'</span>'+icon('expand')+'</button>'
 }
+// What a language still needs: speech files and its dictionary, as one list.
+function missingFor(code){
+ const list=[]
+ const models=packs.modelsFor(code,catalog,db.packs)
+ const has=m=>m.cache===packs.USER_MODELS||packState.get('m:'+m.item.id)
+ if(models.length){
+   if(!packState.get('base'))list.push(packs.engineSpec(build),packs.vadSpec(catalog))
+   if(!models.some(has))list.push(models[0])
+ }
+ const d=packs.dictionaryFor(code,catalog)
+ if(d&&!packs.bundled(d,build)&&!packState.get('d:'+d.item.id))list.push(d)
+ return list.filter(Boolean)
+}
+const bytesOf=list=>list.reduce((a,x)=>a+(x.bytes||0),0)
+function languageStatus(code){
+ if(!catalog||!build?.engine)return 'Проверяю пакеты…'
+ if(!packs.modelsFor(code,catalog,db.packs).length)return 'Нет модели речи'
+ const list=missingFor(code)
+ if(list.length)return 'Нужно скачать '+packs.size(bytesOf(list))
+ return packs.dictionaryFor(code,catalog)||db.packs.dictionaries.some(d=>d.from===code)?'Готов · без сети':'Готов · без перевода слов'
+}
+function languagesPanel(){
+ const rows=allLanguages().map(l=>'<button class="item choice" role="radio" aria-checked="'+(l.code===lang)+'" data-a="chooseLanguage" data-v="'+h(l.code)+'">'+badge(l.code)+'<span class="grow"><strong>'+h(l.name)+'</strong><small>'+h(languageStatus(l.code))+'</small></span>'+(l.code===lang?icon('check'):'')+'</button>').join('')
+ const list=missingFor(lang)
+ modal('Какой язык слушаем?',
+  (active&&!actingDemo?'<p class="help">Идёт разговор · '+h(langInfo().name)+'. При выборе другого языка он завершится и сохранится в истории.</p>':'')+
+  '<div class="choices" role="radiogroup" aria-label="Изучаемый язык">'+rows+'</div>'+
+  '<p class="help">Перевод на русский. Микрофон при выборе не включается.</p>'+
+  (!active&&list.length&&!storage.status.readOnly?btn('prepare','Скачать · '+packs.size(bytesOf(list)),'primary','down'):'')+
+  item('packs','Модели и словари',modelSummary(),'gear'))
+}
+function modelSummary(){return pack?(recogniser.model.cache===packs.USER_MODELS?recogniser.model.name+' · своя модель':recogniser.model.name)+' · на этом устройстве':'Выбрать, скачать или добавить свои'}
+async function chooseLanguage(code){
+ if(code===lang){sheet.close();return}
+ if(!allLanguages().some(l=>l.code===code))return
+ if(active){nextLanguage=code;sheet.close();stop();return}
+ await setLanguage(code)
+ if(missingFor(code).length)languagesPanel()
+ else{sheet.close();notify('Слушаем '+langInfo(code).name.toLowerCase())}
+}
+let nextLanguage=null
 function speechButton(cls){
  if(catalogPending||!catalog||!build?.engine||(!pack&&!noModel&&!needed.length))
    return '<button disabled class="'+cls+'">'+(catalogPending||catalog&&build?.engine?'Проверяю пакеты…':'Каталог недоступен · перезагрузи страницу')+'</button>'
@@ -171,14 +226,15 @@ function speechButton(cls){
 function speechLabel(){
  if(pack)return movie?'Начать просмотр':'Начать разговор'
  if(noModel)return 'Нет модели речи для языка'
- const total=needed.reduce((a,s)=>a+(s.bytes||0),0)
- return (engineStale&&needed.length===1?'Обновить движок':'Загрузить речь')+(total?' · '+packs.size(total):'')
+ const list=missingFor(lang),total=bytesOf(list.length?list:needed)
+ const words=list.some(x=>x.item.from)
+ return (engineStale&&needed.length===1&&!words?'Обновить движок':words?'Загрузить язык':'Загрузить речь')+(total?' · '+packs.size(total):'')
 }
 function dialogPage(){
  const wave=[15,28,50,22,38,65,43,25,48,32,15].map(x=>'<i style="height:'+x+'px"></i>').join('')
  const name=movie?'Кино':'Диалог'
  const sub={idle:voiceAI&&voiceMatch&&!movie?'Голоса · микрофон выключен':'Микрофон выключен',live:'Микрофон включён',demo:'Демо без микрофона',loading:'Подготовка…',paused:'На паузе',ending:'Завершаю…'}[state]
- const top='<div class="dialogTop spread"><div><h1>'+name+'</h1><div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div><div class="row">'+(!active?btn(movie?'talk':'cinema',movie?'Диалог':'Кино','switch',movie?'dialog':'film'):'')+btn('settings','Настройки','icon','gear')+'</div></div>'+(!active?'<div class="toolbar languageBar">'+languageSelect()+'</div>':'')+toolbar()
+ const top='<div class="dialogTop spread"><div><h1>'+name+'</h1><div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div><div class="row">'+(!active?btn(movie?'talk':'cinema',movie?'Диалог':'Кино','switch',movie?'dialog':'film'):'')+btn('settings','Настройки','icon','gear')+'</div></div>'+toolbar()
  const controls=active?
    (state==='live'?btn('pause','Пауза','secondary','pause'):state==='paused'?btn('resume','Продолжить','primary','play'):'')+
    (state==='ending'?'<p class="muted">Завершаю…</p>':btn('stop',actingDemo?'Закрыть демо':'Стоп',actingDemo?'primary':'danger','stop')):
@@ -200,26 +256,28 @@ function meter(level,pending){
 // semantic group is replaced. An unchanged word keeps focus and hit target.
 function patchLine(node,text,force){
  if(!force&&node.line===text)return
- node.querySelector('.author')?.remove()
  node.querySelector('.phraseHint')?.remove()
+ let body=node.querySelector('.text')
+ if(!body){body=document.createElement('div');body.className='text';node.prepend(body)}
  const groups=blocks(text,dict,personal,db.mode)
  for(let i=0;i<groups.length;i++){
-   const g=groups[i],child=node.children[i]
+   const g=groups[i],child=body.children[i]
    if(!force&&child?.source===g.source)continue
    if(child)child.outerHTML=token(g)
-   else node.insertAdjacentHTML('beforeend',token(g))
-   node.children[i].source=g.source
+   else body.insertAdjacentHTML('beforeend',token(g))
+   body.children[i].source=g.source
  }
- while(node.children.length>groups.length)node.lastElementChild.remove()
+ while(body.children.length>groups.length)body.lastElementChild.remove()
  const hint=phraseHint(text)
- if(hint)node.insertAdjacentHTML('beforeend',hint)
+ if(hint)body.insertAdjacentHTML('afterend',hint)
  node.line=text
+ place(body)
 }
 function updateFeed(force=false){
  const f=$('#feed');if(!f||!active)return
  if(!follow)return
  const lines=active.rows.slice(-60)
- const drafts=db.timing?[]:splitLine(draft)
+ const drafts=db.timing?[]:splitLine(draft,lineLimit())
  const count=lines.length+drafts.length
  if(!count){
    const hint=state==='loading'?'Запускаю движок…':state==='paused'?'Микрофон выключен':db.timing&&draft?'Жду подтверждения…':'Жду речь · '+langInfo().name+'…'
@@ -353,7 +411,7 @@ function endVoices(cancel=false){
 function commit(c,lines,spans=[]){
  for(const [i,line] of lines.entries()){
    let cursor=0
-   for(const text of splitLine(line)){
+   for(const text of splitLine(line,lineLimit())){
      const row={id:id(),text,role:'unknown'},n=text.split(/\s+/u).length
      c.rows.push(row)
      if(!actingDemo&&!c.movie)assignVoice(c,row,spans[i]?.slice(cursor,cursor+n))
@@ -366,6 +424,7 @@ function newChat(isMovie){return {id:id(),date:Date.now(),movie:isMovie,lang,row
 let timing
 function start(){
  if(capture||actingDemo)return
+ nextLanguage=null
  if(!active){
    active=newChat(movie);timing=new WorkerTiming()
    if(!movie&&db.experiments.voice&&voiceAI&&voiceMatch&&voiceReady&&owner())voiceRun=new VoiceEngine()
@@ -394,6 +453,7 @@ function finished(){
  else{endVoices();active=null;state='idle'}
  render()
  if(!blocked&&!active&&c?.rows.length&&!actingDemo&&page==='dialog')notify(db.retention==='session'?'В истории до закрытия':'Сохранено в истории')
+ if(nextLanguage&&!active){const code=nextLanguage;nextLanguage=null;queueMicrotask(()=>chooseLanguage(code).catch(e=>notify(e.message)))}
 }
 function stop(pause=false){
  if(!active||state==='ending')return
@@ -744,12 +804,12 @@ function settings(){
  const first=timing?.starts.length?'<h3>До первого текста</h3><p>Медиана · '+timing.firstText(.5)+' мс'+(timing.starts.length>=20?'<br>95-й процентиль · '+timing.firstText(.95)+' мс':'')+'</p><p class="help">Замеров · '+timing.starts.length+'. Оценка от начала первого слова по разметке модели до обновления субтитров. Учитываем до 100 последних фрагментов с черновиком.</p>':''
  const stats=timing?.count?'<details><summary>Скорость обработки</summary>'+first+'<h3>Ответ движка</h3><p>Медиана · '+timing.percentile(.5)+' мс<br>95-й процентиль · '+timing.percentile(.95)+' мс</p><p class="help">Время от отправки 40 мс звука до ответа движка, включая очередь. Это не задержка появления фразы. Только текущий или последний сеанс, без записи на диск.</p></details>':''
  const version=build?.version?'Habla '+build.version+' ('+build.build+')':'Habla · сборка разработчика'
- modal('Настройки','<h3>Изучаемый язык</h3>'+languageSelect('settingsLanguage')+
+ modal('Настройки','<h3>Изучаемый язык</h3>'+'<button class="item" id="settingsLanguage" data-a="languages">'+badge(lang)+'<span class="grow"><strong>'+h(langInfo().name)+'</strong><small>'+h(languageStatus(lang))+'</small></span>'+icon('next')+'</button>'+
  '<p class="muted">Речь · '+h(langInfo().name)+' · '+(pack?h(recogniser.model.cache===packs.USER_MODELS?'TinyASR · '+recogniser.model.name+' (своя модель)':recogniser.model.name):noModel?'нет модели распознавания':'нужна загрузка'+(needed.length?' · '+packs.size(needed.reduce((a,x)=>a+(x.bytes||0),0)):''))+'<br>Словарь · '+h([...dictNames,dictMessage()].join(' · '))+'</p>'+
  (!active?(pack?btn('uninstall','Удалить модель речи','secondary'):noModel?'':speechButton('secondary')):'')+
  (!active?dictButton():'')+
  (!active&&partialPack.length&&!pack?btn('cancelPartial','Удалить файлы незавершённой загрузки','link'):'')+
- item('packs','Языки и пакеты','Модели речи, словари и свои файлы','down')+
+ item('packs','Модели и словари',modelSummary(),'down')+
  '<p class="help">'+(offline?'Интерфейс и встроенный словарь доступны без сети.':offlineError||'Офлайн-кеш ещё не подтверждён.')+' Браузер может освобождать место. Сделай экспорт важных слов.</p>'+
  item('configure','ИИ-помощник',ai().ready?ai().label:'Выключен','ai')+
  item('experiments','Эксперименты',db.experiments.voice?'Определение своего голоса · включено':'Всё выключено','study')+
@@ -774,7 +834,18 @@ function packsPanel(){
  const vad=packs.vadSpec(catalog),engine=packs.engineSpec(build)
  const base=[engine,vad].filter(Boolean).reduce((a,x)=>a+(x.bytes||0),0)
  const row=(title,desc,actions)=>'<article class="card stack tight"><strong>'+h(title)+'</strong><small>'+h(desc)+'</small><div class="row wrap">'+actions+'</div></article>'
- let out='<p class="muted">Размер и состав видны до загрузки. Файлы проверяются по SHA-256 из манифеста. Каждый пакет удаляется отдельно.</p><h3>Распознавание речи</h3>'
+ // What works now for the current language, and a choice when there is one.
+ const own=packs.modelsFor(lang,catalog,db.packs)
+ const usedKey=recogniser?modelKey(recogniser.model):''
+ const option=m=>{
+   const key=modelKey(m),ready=m.cache===packs.USER_MODELS||packState.get('m:'+m.item.id)
+   return '<label class="item choice"><input type="radio" name="speechModel" value="'+h(key)+'" '+(key===usedKey?'checked':'')+' '+(active||!ready?'disabled':'')+'><span class="grow"><strong>'+h(m.name)+'</strong><small>'+h((m.cache===packs.USER_MODELS?'Своя модель · ':'')+packs.size(m.bytes)+(ready?' · на этом устройстве, без сети':' · не скачана'))+'</small></span></label>'
+ }
+ let out='<h3>Сейчас · '+h(langInfo().name)+'</h3>'+
+  '<p class="help">Кто распознаёт речь</p><div class="choices">'+(own.map(option).join('')||'<p class="help">Для этого языка нет модели. Добавь свою ниже.</p>')+'</div>'+
+  '<p class="help">Перевод слов · '+h(dictNames.join(', ')||dictMessage())+'<br>Объяснения · '+h(ai().ready?ai().label:'ИИ-помощник выключен')+'</p>'+
+  item('configure','Языковая модель для объяснений','Ollama или LM Studio на компьютере, свой сервер','ai')+
+  '<h3>Модели речи</h3>'
  for(const m of models){
    const st=packState.get('m:'+m.id)
    out+=row('TinyASR · '+m.languages.join('-'),'Языки · '+names(m.languages)+' · '+packs.size(m.bytes)+(base?' + движок и детектор речи '+packs.size(base):'')+' · '+m.license,
@@ -796,7 +867,7 @@ function packsPanel(){
   '<label class="upload secondary">Импорт словаря JSON<input type="file" id="dictFile" accept=".json,application/json" hidden></label>'+
   '<p class="help">Модель TinyASR: языки читаются из файла, нужен движок и детектор речи. Словарь: JSON {"habla_dictionary": 1, "from", "to": "ru", "name", "license", "entries"} до 30 МБ. Язык без словаря работает без перевода слов.</p>'+
   '<p role="status" class="help" id="packProgress"></p>'
- modal('Языки и пакеты',out)
+ modal('Модели и словари',out)
 }
 const retentionOptions=[['session','До закрытия'],['7','7 дней'],['30','30 дней'],['forever','Бессрочно']]
 // Remove expired conversations. Words stay; phrases with lessons stay.
@@ -915,6 +986,8 @@ async function act(action,v,el){
    }break
  case 'close':closeSetup();downloading?.abort();discardVoice();sheet.close();break
  case 'packs':packsPanel();break
+ case 'languages':languagesPanel();break
+ case 'chooseLanguage':await chooseLanguage(v);break
  case 'experiments':experiments();break
  case 'getDictionary':
    if(await packGet(v)){
@@ -940,8 +1013,8 @@ async function act(action,v,el){
    modal('Субтитры','<label>Размер испанского текста<input type="range" min="17" max="34" id="font" value="'+db.font+'"></label><div id="preview">'+speech('¿Cómo estás?')+'</div><label class="row"><input style="width:22px" type="checkbox" id="timing" '+(db.timing?'checked':'')+'>Только подтверждённые фразы</label>'+btn('close','Готово','primary'));break
  case 'prepare':
    if(downloading||active||catalogPending||!catalog||!build?.engine)return
-   if(!needed.length&&!pack)await resolveSpeech()
-   await install(needed,'Загрузка речи','Пакет речи установлен')
+   await resolveSpeech()
+   await install(missingFor(lang),'Загрузка · '+langInfo().name,langInfo().name+' готов к работе без сети')
    break
  case 'cancelPartial':{
    if(active||downloading||!partialPack.length||!confirm('Удалить файлы незавершённой загрузки?'))break
@@ -1200,7 +1273,7 @@ document.addEventListener('input',e=>{
  if(x.id==='wordFilter'){wordFilter=x.value;wordLimit=50;$('#wordsList').innerHTML=wordsList()}
  if(x.id==='query'){query=x.value;$('#historyList').innerHTML=historyList()}
  if(x.id==='question')aiDraft=x.value
- if(!storage.status.readOnly&&!changingPack&&x.id==='font'){db.font=Number(x.value);document.documentElement.style.setProperty('--font',x.value+'px');save()}
+ if(!storage.status.readOnly&&!changingPack&&x.id==='font'){db.font=Number(x.value);document.documentElement.style.setProperty('--font',x.value+'px');placeAll(document);save()}
 })
 document.addEventListener('change',async e=>{
  const x=e.target
@@ -1218,10 +1291,7 @@ document.addEventListener('change',async e=>{
  if(x.id==='file'&&x.files[0]){
    try{await previewImport(x)}catch(e){notify(e.message)}
  }
- if((x.id==='language'||x.id==='settingsLanguage')&&x.value!==lang){
-   try{await setLanguage(x.value)}catch(e){notify(e.message)}
-   if(x.id==='settingsLanguage'&&sheet.open)settings()
- }
+ if(x.name==='speechModel')await chooseModel(x.value)
  if(x.id==='expVoice'){
    db.experiments={...db.experiments,voice:x.checked};save()
    if(!x.checked){voiceAI=voiceMatch=false;closeSetup()}
@@ -1268,7 +1338,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 const packState=new Map()
 const pairLabel=()=>pair()
 function dictMessage(){
- return {ready:'установлен',loading:'загружается…',missing:'не загружен · «Языки и пакеты»',none:'словаря нет · перевод слов недоступен',error:'не удалось открыть'}[dictState]||''
+ return {ready:'установлен',loading:'загружается…',missing:'не загружен',none:'словаря нет · перевод слов недоступен',error:'не удалось открыть'}[dictState]||''
 }
 function dictButton(){
  const d=packs.dictionaryFor(lang,catalog)
@@ -1309,6 +1379,9 @@ async function resolveSpeech(){
  const vad=packs.vadSpec(catalog),engine=packs.engineSpec(build)
  const ok=async s=>!!s&&(await packs.installed(s)||!storage.status.readOnly&&await packs.adopt(s))
  let model=null
+ // The user's choice first, then the catalog order.
+ const chosen=db.speechModels?.[code]
+ if(chosen)models.sort((a,b)=>(modelKey(b)===chosen)-(modelKey(a)===chosen))
  for(const m of models)if(await ok(m)){model=m;break}
  const vadOk=await ok(vad),engineOk=await ok(engine)
  for(const m of (catalog?.models||[]).filter(x=>x.engine==='tinyasr'))packState.set('m:'+m.id,await packs.installed(packs.catalogModel(catalog,m.id)))
@@ -1453,6 +1526,16 @@ async function importChecked(kind,file){
  packsPanel()
  notify(kind==='model'?'Модель добавлена':'Словарь добавлен')
 }
+const modelKey=m=>m.cache===packs.USER_MODELS?'user:'+m.url:'catalog:'+m.item.id
+async function chooseModel(key){
+ if(active||dictation||capture)throw Error('Сначала заверши разговор')
+ const m=packs.modelsFor(lang,catalog,db.packs).find(x=>modelKey(x)===key)
+ if(!m)return
+ db.speechModels={...db.speechModels,[lang]:key};save()
+ discardWarm();await refreshPacks()
+ if(sheet.open)packsPanel()
+ notify(pack&&modelKey(recogniser.model)===key?'Распознаёт '+recogniser.model.name:'Модель выбрана. Её нужно скачать.')
+}
 async function setLanguage(code){
  if(active||dictation||capture)throw Error('Сначала заверши разговор')
  if(!allLanguages().some(l=>l.code===code))throw Error('Язык недоступен')
@@ -1497,4 +1580,5 @@ Promise.all([packs.loadCatalog().catch(e=>{notify(e.message);return null}),packs
  index()
  await refreshPacks()
  if(sheet.open&&$('#settingsLanguage'))settings()
+ else if(sheet.open&&$('[data-a=chooseLanguage]'))languagesPanel()
 }).catch(e=>notify(e?.message||'Не удалось проверить пакеты'))

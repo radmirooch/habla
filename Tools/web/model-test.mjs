@@ -147,3 +147,21 @@ for(const locale of ['pt_br','xy_123456789012']){
 assert.throws(()=>checkDictionary({habla_dictionary:1,from:'fr',to:'ru',entries:{a:['a','я'.repeat(601)]}}))
 console.log('PASS · Spanish legacy defaults, locale fallback and study limits')
 }
+{
+ // One list of quiet words for both clients.
+ const pick=s=>Object.fromEntries([...s.matchAll(/^\s+"?(es|en|it|pt)"?:\s*['"](a [^\n]*?)['"],?(?:pt|\}|\s*$)/gm)].map(m=>[m[1],m[2]]))
+ const web=pick(readFileSync('Web/hints.js','utf8')),mac=pick(readFileSync('App/CaptionLayout.swift','utf8'))
+ assert.equal(Object.keys(web).length,4);assert.deepEqual(mac,web)
+ const {fit,isQuiet}=await import('../../Web/hints.js')
+ assert(isQuiet('de','es')&&!isQuiet('casa','es')&&!isQuiet('de','fr'))
+ // Hints never overlap, never leave the line and always touch their word.
+ for(let seed=1;seed<400;seed++){
+   let x=0,r=seed;const next=n=>(r=(r*1103515245+12345)&0x7fffffff)%n
+   const slots=Array.from({length:1+next(6)},()=>{const w=12+next(80),s={left:x,right:x+w,want:10+next(150)};x+=w+5;return s})
+   const width=Math.max(x,120),at=fit(slots,width);let edge=-Infinity
+   at.forEach((o,i)=>{if(!o)return;const c=(slots[i].left+slots[i].right)/2
+     assert(o.left>=-.5&&o.left+o.width<=width+.5&&o.left>=edge-.5&&o.left<=c+1&&o.left+o.width>=c-1);edge=o.left+o.width})
+   assert(at.some(Boolean))
+ }
+ console.log('PASS · quiet words match Mac, hints never overlap or leave their word')
+}

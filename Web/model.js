@@ -28,7 +28,7 @@ const openEnds=new Set('el la los las un una unos unas de del al en a que para c
 const breaks=new Set('pero porque aunque mientras cuando entonces también después donde y sino'.split(' '))
 const shortForms=new Set('sr. sra. dr. dra. ud. uds. srta. núm. ej. etc. av.'.split(' '))
 // Same boundaries as CaptionSplitter.live on Mac, including partial hypotheses.
-export function splitLine(text){
+export function splitLine(text,limit=58){
   const rows=[], words=[]
   function flush(n=words.length){
     const s=words.splice(0,n).join(' ')
@@ -36,7 +36,7 @@ export function splitLine(text){
   }
   for(const token of text.trim().split(/\s+/u)){
     if(/^[¿¡]/u.test(token))flush()
-    if(words.length>=10||words.join(' ').length+1+token.length>58){
+    if(words.length>=10||words.join(' ').length+1+token.length>limit){
       let cut=words.length
       if(cut>5){
         for(let i=cut-1;i>=5;i--){
@@ -45,7 +45,7 @@ export function splitLine(text){
         while(cut>4&&openEnds.has(normalize(words[cut-1])))cut--
       }
       flush(cut)
-      if(words.join(' ').length+1+token.length>58)flush()
+      if(words.join(' ').length+1+token.length>limit)flush()
     }
     words.push(token)
     const end=token.toLowerCase().replace(/[»”’"')\]]+$/u,'')

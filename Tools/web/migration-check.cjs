@@ -32,8 +32,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),env=
  assert.deepEqual(stored.chats.map(c=>[c.id,c.lang,c.rows.length]),[['c1','es',2]])
  assert.deepEqual(stored.lessons.map(l=>[l.id,l.lang]),[['l1','es']])
  assert.equal(stored.font,23)
- // The verified v1 copy is retired on the next successful load (deleted chats must not survive in it).
- assert.equal(await q.evaluate(()=>localStorage.getItem('habla-v1')),null,'verified legacy backup is retired on the next load')
+ // The v1 copy survives the migrating load and is retired by the next one, once
+ // it matches the stored data (deleted chats must not survive in it).
+ const legacy=()=>q.evaluate(()=>localStorage.getItem('habla-v1'))
+ if(await q.evaluate(async()=>(await import('./storage.js')).status.migrated))assert.equal(await legacy(),raw,'legacy copy must survive the migrating load')
+ await q.reload();await q.waitForSelector('[data-a=start],[data-a=prepare]');await env.state(q)
+ assert.equal(await legacy(),null,'verified legacy copy is retired on the next load')
  const qa=a=>q.locator('[data-a="'+a+'"]:visible').last().click()
  await qa('history');assert((await q.locator('main').innerText()).includes('Yo no sabe.'))
  await qa('words');assert((await q.locator('main').innerText()).includes('tenías'))

@@ -6,7 +6,7 @@
 <key>CFBundleName</key><string>Habla</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>30</string>
-<key>CFBundleShortVersionString</key><string>0.15.0</string>
+<key>CFBundleShortVersionString</key><string>0.16.0</string>
 <key>CFBundleIconFile</key><string>Habla.icns</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSMicrophoneUsageDescription</key><string>Для субтитров изучаемого языка. Звук не сохраняется.</string>
