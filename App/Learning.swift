@@ -111,7 +111,7 @@ struct Glossary {
                 guard let meaning, !meaning.isEmpty else { continue }
                 length = size
                 if !adaptive || marked?.needsHint != false {
-                    let short = meaning.components(separatedBy:" · ").first?.components(separatedBy:"; ").first ?? meaning
+                    let short = plainGloss(meaning).components(separatedBy:" · ").first?.components(separatedBy:"; ").first ?? meaning
                     if short.count <= 38 { hint = short }
                 }
                 break
@@ -449,7 +449,7 @@ final class TranslationPump {
 }
 
 enum WordScope:String, CaseIterable {
-    case all = "Все", favorites = "Избранное", deck = "В колоде"
+    case all = "Все", favorites = "Избранное", deck = "На повторении"
 }
 enum WordSubset:String, CaseIterable {
     case all = "Все записи", phrases = "Выражения", studying = "Ещё учу", known = "Уже знаю", missing = "Без перевода"

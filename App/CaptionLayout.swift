@@ -1,5 +1,14 @@
 import SwiftUI
 
+// Dictionary marks («мед.», «устар.», «[1]») belong to the card, not to the
+// hint. Same rule as plain() in Web/hints.js.
+func plainGloss(_ gloss: String) -> String {
+    let text = gloss.replacingOccurrences(of:#"\s*\[\d+\]"#,with:"",options:.regularExpression)
+        .replacingOccurrences(of:#"^(?:[а-яё]{2,}\.,?\s+)+(?=\S{2})"#,with:"",options:.regularExpression)
+        .trimmingCharacters(in:.whitespaces)
+    return text.isEmpty ? gloss : text
+}
+
 // These rectangles are computed from Spanish words alone. Neither a change of
 // translation nor a new grouping is allowed to reflow the source line.
 struct CaptionGrid {

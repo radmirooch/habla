@@ -19,6 +19,8 @@ const sw=path.join(process.env.HABLA_SITE||'.build/web-r/site','sw.js')
  await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()})
  await p.waitForSelector('#update:not([hidden])',{timeout:15000})
  assert.equal(await p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting),true)
+ // The bar must leave the main button and its neighbours free.
+ assert(await p.evaluate(()=>document.querySelector('#update').getBoundingClientRect().bottom<=document.querySelector('.dock').getBoundingClientRect().top+1),'the update bar covers the main buttons')
  await Promise.all([p.waitForEvent('load',{timeout:15000}),p.locator('#update button').click()])
  await p.waitForSelector('.token small')
  const keys=await p.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('habla-shell-')))

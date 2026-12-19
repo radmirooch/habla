@@ -19,15 +19,15 @@ const wav=path.resolve(process.env.HABLA_EN_WAV||'.build/web-r/en-test.wav')
  const choose=async code=>{await act('languages');await p.locator('[data-a=chooseLanguage][data-v='+code+']').click()}
  await choose('en')
  // A language that needs files offers them at once, with the total size.
- assert.match(await p.locator('#panel').innerText(),/Скачать · \d+/)
+ await p.locator('#panel').getByText(/Скачать английский · \d+/).waitFor()
  await act('close')
- await p.waitForFunction(()=>document.querySelector('#lang')?.textContent==='EN → RU')
+ await p.waitForFunction(()=>document.querySelector('#lang')?.textContent==='EN')
  assert.equal(await p.evaluate(()=>window.media),0)
  assert.equal(await p.locator('[data-a=say]').count(),0,'phrasebook is Spanish only')
  // The English dictionary is a separate pack: size shown, then downloaded.
  await act('settings');await act('packs')
  const panel=await p.locator('#panel').innerText()
- assert.match(panel,/Английский → русский/);assert.match(panel,/встроен в приложение/)
+ assert.match(panel,/Английский → русский/);assert.match(panel,/уже в приложении/)
  await p.locator('[data-a=packGet][data-v="d:en-ru"]').click()
  await p.waitForSelector('[data-a=packRemove][data-v="d:en-ru"]',{timeout:30000})
  await act('close')

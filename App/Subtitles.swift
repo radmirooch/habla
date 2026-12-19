@@ -99,6 +99,17 @@ enum ReadingMode: String, CaseIterable {
     case personal = "Только из словаря"
     case sentences = "По фразам"
     case original = "Оригинал"
+    // Same words as on the phone. Raw values stay as stored.
+    var title: String {
+        switch self {
+        case .gloss: return "Перевод под словами"
+        case .literal: return "Каждое слово отдельно"
+        case .adaptive: return "Только незнакомые"
+        case .personal: return "Только из моего словаря"
+        case .sentences: return "Перевод под фразой"
+        case .original: return "Без перевода"
+        }
+    }
     var icon: String {
         switch self {
         case .gloss, .literal: return "textformat.abc"
@@ -116,18 +127,18 @@ struct ModeMenu: View {
         Menu {
             Picker("Перевод",selection:$subtitles.mode) {
                 ForEach(ReadingMode.allCases,id:\.self) { m in
-                    Label(m.rawValue,systemImage:m.icon).tag(m)
+                    Label(m.title,systemImage:m.icon).tag(m)
                 }
             }.pickerStyle(.inline)
         } label: {
-            Label(subtitles.mode.rawValue,systemImage:subtitles.mode.icon)
+            Label(subtitles.mode.title,systemImage:subtitles.mode.icon)
                 .labelStyle(.iconOnly).font(.title3).frame(minWidth:30,minHeight:30)
         }
         #if os(macOS)
         .menuStyle(.borderlessButton)
         #endif
         .fixedSize()
-        .help("Перевод · " + subtitles.mode.rawValue)
+        .help(subtitles.mode.title)
     }
 }
 

@@ -3,9 +3,9 @@
 // service is one more kind here; the interface stays the same.
 import {endpoint,ask} from './model.js'
 export const presets={
- ollama:{title:'Ollama на этом устройстве',url:'http://localhost:11434/v1/chat/completions',hint:'Ollama должна разрешать запросы с адреса Habla (OLLAMA_ORIGINS).'},
- lmstudio:{title:'LM Studio',url:'http://localhost:1234/v1/chat/completions',hint:'Включи сервер LM Studio и CORS в его настройках.'},
- custom:{title:'Свой сервер',url:'',hint:'Полный HTTPS-адрес совместимого API Chat Completions. Сервер должен разрешать CORS.'}
+ ollama:{title:'Ollama',url:'http://localhost:11434/v1/chat/completions',hint:'Ollama на этом же компьютере. Разреши ей запросы с адреса Habla (OLLAMA_ORIGINS).'},
+ lmstudio:{title:'LM Studio',url:'http://localhost:1234/v1/chat/completions',hint:'LM Studio на этом же компьютере. Включи в нём сервер и CORS.'},
+ custom:{title:'Свой сервер',url:'',hint:'Полный HTTPS-адрес сервера с API Chat Completions. Он должен разрешать CORS.'}
 }
 export function provider(config){
  if(!config?.enabled||config.provider!=='openai-compatible'||!config.url||!config.model)

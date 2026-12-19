@@ -8,7 +8,7 @@ export const NEWER='Данные созданы более новой верси
 const UNREADABLE='Не удалось открыть или проверить хранилище Habla. Проверь доступ к данным браузера.'
 
 export function empty(){
- return {version:SCHEMA,language:'es',words:[],chats:[],lessons:[],mode:'Под словами',timing:false,font:21,
+ return {version:SCHEMA,language:'es',words:[],chats:[],lessons:[],mode:'Под словами',timing:false,font:21,theme:'auto',
   ai:null,retention:'forever',experiments:{},packs:{models:[],dictionaries:[]}}
 }
 const presetFor=url=>/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):11434\//.test(url)?'ollama':/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):1234\//.test(url)?'lmstudio':'custom'
@@ -118,7 +118,7 @@ export function snapshot(data){
 }
 const MARKER='habla-storage', DIGEST='habla-v1-sha256'
 const parseLocal=raw=>raw===null?undefined:JSON.parse(raw)
-const locked='Закрой другие вкладки Habla и перезагрузи страницу. Для записи нужен браузер с Web Locks.'
+const locked=navigator.locks?'Habla уже открыта в другой вкладке. Закрой её и обнови эту страницу.':'Этот браузер не умеет безопасно сохранять данные. Обнови его или открой Habla в Safari или Chrome.'
 const conflict='Обнаружены разные копии истории Habla. Сохрани обе копии перед восстановлением.'
 let lease
 function writer(){
@@ -213,7 +213,7 @@ export async function wipe(){
  await last
  await backend.put('data',empty())
  for(const key of ['meta','backup-v1'])await backend.remove(key)
- localStorage.removeItem(LEGACY);localStorage.removeItem(DIGEST);status.message=''
+ localStorage.removeItem(LEGACY);localStorage.removeItem(DIGEST);localStorage.removeItem('habla-theme');status.message=''
 }
 // For tests and diagnostics: the stored record, not the in-memory state.
 export async function peek(){await opening.catch(()=>{});await last;return backend?.get('data')}

@@ -83,7 +83,7 @@ const cafe={key:'café',meaning:'кофе · кафе',favorite:true,level:2,hit
 assert.equal(recallFeedback('Cafe',cafe,true),'Проверь знак ударения или диерезис')
 assert.equal(recallFeedback('Здравствуйте!',hello,false),'Верно')
 assert.deepEqual(wordResults([hello,cafe,people],'кафе cafe',true,'Все слова','Частые'),[cafe])
-assert.deepEqual(wordResults([cafe,people,hello],'',false,'В колоде','Частые'),[hello,cafe])
+assert.deepEqual(wordResults([cafe,people,hello],'',false,'На повторении','Частые'),[hello,cafe])
 assert.deepEqual(wordResults([hello,cafe,people],'joven',false,'Ещё учу','Частые'),[people])
 console.log('PASS · word directions, accent hints, recall and dictionary scopes')
 for(const [text,first] of [['¿Tomamos café?','выпьем кофе'],['No tengo tiempo.','у меня нет времени'],['No voy a poder.','я не смогу'],['¿Me lo podés escribir?','можешь мне это написать']]){
@@ -152,8 +152,9 @@ console.log('PASS · Spanish legacy defaults, locale fallback and study limits')
  const pick=s=>Object.fromEntries([...s.matchAll(/^\s+"?(es|en|it|pt)"?:\s*['"](a [^\n]*?)['"],?(?:pt|\}|\s*$)/gm)].map(m=>[m[1],m[2]]))
  const web=pick(readFileSync('Web/hints.js','utf8')),mac=pick(readFileSync('App/CaptionLayout.swift','utf8'))
  assert.equal(Object.keys(web).length,4);assert.deepEqual(mac,web)
- const {fit,isQuiet}=await import('../../Web/hints.js')
+ const {fit,isQuiet,plain}=await import('../../Web/hints.js')
  assert(isQuiet('de','es')&&!isQuiet('casa','es')&&!isQuiet('de','fr'))
+ assert.deepEqual(['мед. волчанка','устар. прямой','мед., хим. проба','неисч. время [1]','дом','т. е.','перен.'].map(plain),['волчанка','прямой','проба','время','дом','т. е.','перен.'])
  // Hints never overlap, never leave the line and always touch their word.
  for(let seed=1;seed<400;seed++){
    let x=0,r=seed;const next=n=>(r=(r*1103515245+12345)&0x7fffffff)%n

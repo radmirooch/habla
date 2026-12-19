@@ -30,6 +30,7 @@ struct Options: View {
     @EnvironmentObject var s: Session
     @EnvironmentObject var teacher: TeacherSession
     @Environment(\.dismiss) var dismiss
+    @AppStorage("theme") private var theme = Theme.auto
     @State private var importing: ImportKind?
     @State private var busy = false
     @State private var note = ""
@@ -95,6 +96,13 @@ struct Options: View {
             }
         }
     }
+    @ViewBuilder private var themeSection: some View {
+        Section("Вид") {
+            Picker("Тема",selection:$theme) {
+                ForEach(Theme.allCases,id:\.self) { Text($0.title).tag($0) }
+            }.pickerStyle(.segmented)
+        }
+    }
     @ViewBuilder private var timingSection: some View {
         Section("Показывать текст") { TimingPicker() }
     }
@@ -114,7 +122,7 @@ struct Options: View {
                     }.disabled(busy || s.phase != .idle)
                 }
                 if let model = s.pack.model {
-                    Label("TinyASR · готова офлайн",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk)
+                    Label("TinyASR · работает без сети",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk)
                     Text((s.pack.customModel ? "Своя модель · " : "Встроенная модель · ") + model.lastPathComponent)
                         .font(.callout).foregroundStyle(.secondary)
                 } else {
@@ -237,6 +245,7 @@ struct Options: View {
                 Button("Готово") { dismiss() }.disabled(s.loading || busy)
             }.padding()
             Form {
+                themeSection
                 languageSection
                 timingSection
                 recognitionSection

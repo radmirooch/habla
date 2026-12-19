@@ -45,19 +45,23 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
                     try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
                 }
             }
-            // Dialog bubbles with real speech-like lines. Look at bubbles.png.
+            // Dialog bubbles with real speech-like lines. Look at bubbles-light.png and bubbles-dark.png.
             let reading = Subtitles()
+            for (scheme,look) in [(ColorScheme.light,NSAppearance.Name.aqua),(.dark,.darkAqua)] {
+            app.appearance = NSAppearance(named:look)
             let bubbles = VStack(alignment:.leading,spacing:6) {
                 ForEach(["Mirá, la verdad es que yo no me había dado","cuenta de que ustedes ya habían llegado a casa",
                          "Entonces nos encontramos mañana a las ocho en la puerta","Sí, claro.","Me di cuenta de que tenías razón."],id:\.self) { text in
                     Bubble(line:text,language:"es",tap:{ _ in })
                 }
-            }.frame(width:460).padding(14).background(Color(red:0.94,green:0.96,blue:0.98))
-                .environmentObject(session).environmentObject(reading).environment(\.colorScheme,.light)
+            }.frame(width:460).padding(14).background(paper)
+                .environmentObject(session).environmentObject(reading).environment(\.colorScheme,scheme)
             let sheet = ImageRenderer(content:bubbles)
             sheet.scale = 2
             try! NSBitmapImageRep(cgImage:sheet.cgImage!).representation(using:.png,properties:[:])!
-                .write(to:URL(fileURLWithPath:panelOut + "/bubbles.png"))
+                .write(to:URL(fileURLWithPath:panelOut + "/bubbles-\(scheme == .dark ? "dark" : "light").png"))
+            }
+            app.appearance = nil
             let cinema = Cinema()
             cinema.connect(session)
             cinema.translation = .sentence

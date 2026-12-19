@@ -22,6 +22,23 @@ let accentInk = adaptive(0x216BB2,0x81BBF2)
 let readingInk = adaptive(0x1D2F43,0xE2EAF3)
 let paper = adaptive(0xF0F4F8,0x17212B)
 let coral = Color(red:0.87,green:0.31,blue:0.21)
+// The person's choice. Cinema stays dark in every theme.
+enum Theme: String, CaseIterable {
+    case auto, light, dark
+    var title: String { [.auto:"Как в системе",.light:"Светлая",.dark:"Тёмная"][self]! }
+}
+struct Themed: ViewModifier {
+    @AppStorage("theme") private var theme = Theme.auto
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.onChange(of:theme,initial:true) {
+            NSApp.appearance = theme == .auto ? nil : NSAppearance(named:theme == .dark ? .darkAqua : .aqua)
+        }
+        #else
+        content.preferredColorScheme(theme == .auto ? nil : theme == .dark ? .dark : .light)
+        #endif
+    }
+}
 struct Selection: Identifiable {
     let id = UUID()
     let entries: [Entry]
@@ -68,9 +85,9 @@ struct TimingPicker: View {
     var body:some View {
         Picker("Показывать текст",selection:$s.finalOnly) {
             Text("Сразу").tag(false)
-            Text("После подтверждения").tag(true)
+            Text("Целыми фразами").tag(true)
         }.pickerStyle(.segmented).labelsHidden()
-        Text(s.finalOnly ? "Только финальные фразы движка. При длинной речи возможна пауза." : "Текст виден сразу. Последние слова могут уточняться.")
+        Text(s.finalOnly ? "Фраза появляется целиком и больше не меняется. При длинной речи возможна пауза." : "Текст виден сразу. Последние слова могут уточняться.")
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
     }
 }

@@ -9,11 +9,12 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
+<script>try{var t=localStorage.getItem('habla-theme');if(t==='dark'||t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 <title>Habla</title>
 </head>
 <body>
-<header><div class="bar"><button class="logo" data-a="dialog"><img src="icon.png" alt="">Habla</button><div class="row"><button id="status" data-a="dialog" hidden></button><span id="lang"></span><button class="icon" aria-label="Настройки" data-a="settings" id="gear"></button></div></div></header>
+<header><div class="bar"><button class="logo" data-a="dialog"><img src="icon.png" alt="">Habla</button><div class="row"><button id="status" data-a="dialog" hidden></button><button id="lang" data-a="languages" aria-haspopup="dialog"></button><button class="icon" aria-label="Настройки" data-a="settings" id="gear"></button></div></div></header>
 <main id="app"></main>
 <nav aria-label="Разделы"></nav>
 <dialog id="sheet"><div id="panel"></div></dialog>

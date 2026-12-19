@@ -25,7 +25,7 @@ async function run(){
  const act=a=>p.locator('[data-a="'+a+'"]:visible').last().click()
  const shot=async s=>{await p.waitForTimeout(100);await p.screenshot({path:env.shotPath('qa-'+s)})}
  const state=()=>env.state(p)
- const mode=value=>p.selectOption('#mode',{label:value})
+ const mode=async value=>{await act('font');await p.check('[name=mode][value="'+value+'"]');await act('close')}
  const close=()=>act('close')
  const find=t=>p.getByText(t,{exact:true}).first()
  const checkBounds=async()=>{
@@ -84,7 +84,7 @@ async function run(){
  await act('cinema');await act('demo')
  await p.waitForTimeout(3000);await shot('cinema')
  await act('stop');await act('talk')
- await act('study');await act('transfer')
+ await act('settings');await act('transfer')
  await shot('transfer')
  await act('import')
  await p.setInputFiles('#file',require('node:path').join(process.env.HABLA_OUT||'.build','mac-transfer.json'))
@@ -92,11 +92,11 @@ async function run(){
  assert.equal((await state()).lessons.length,0)
  await act('confirmImport')
  assert.equal((await state()).lessons.length,1)
- await act('transfer');await act('import')
+ await act('settings');await act('transfer');await act('import')
  await p.setInputFiles('#file',require('node:path').join(process.env.HABLA_OUT||'.build','mac-transfer.json'))
  await find('Новых слов и заданий нет.').waitFor()
  await close()
- await act('transfer')
+ await act('settings');await act('transfer')
  await p.check('#withLessons')
  const download=p.waitForEvent('download')
  await act('exportStudy')
@@ -105,8 +105,9 @@ async function run(){
  assert(!result.chats&&!result.ai)
  await close()
  await act('history');await act('openHistory');await act('editRow')
- await p.locator('[data-a=role][data-v=other]').click()
- assert.equal(await p.locator('#own').isVisible(),false)
+ // An imported phrase is the learner's own, so nobody asks who said it.
+ assert.equal(await p.locator('#roles').isVisible(),false)
+ await p.fill('#spoken','Yo no sabía.')
  p.once('dialog',d=>d.accept())
  await act('mark')
  assert.equal((await state()).lessons.length,0)

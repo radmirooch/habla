@@ -13,6 +13,11 @@ export function isQuiet(key,lang){
 }
 // slots: words of one visual row that own a hint, {left,right,want}, sorted.
 // Returns the left edge and width of each hint, or null when it does not fit.
+// Dictionary marks («мед.», «устар.», «[1]») belong to the card, not to the hint.
+export function plain(gloss){
+ const text=gloss.replace(/\s*\[\d+\]/gu,'').replace(/^(?:[а-яё]{2,}\.,?\s+)+(?=\S{2})/u,'').trim()
+ return text||gloss
+}
 export function fit(slots,width,gap=7){
  const out=slots.map(s=>{
    const w=Math.min(s.want,width),c=(s.left+s.right)/2

@@ -28,7 +28,7 @@ struct LearningControls: View {
                 }
                 s.save()
             } label: {
-                Label(entry.progress.scheduled ? "В колоде" : "В карточки",systemImage:entry.progress.scheduled ? "checkmark":"plus")
+                Label(entry.progress.scheduled ? "На повторении" : "В карточки",systemImage:entry.progress.scheduled ? "checkmark":"plus")
             }.buttonStyle(.bordered)
             Spacer(minLength:0)
             Button { editing = true } label: {
@@ -168,7 +168,7 @@ struct Study: View {
                             HStack {
                                 Label("К повторению",systemImage:"rectangle.stack").font(.headline)
                                 Spacer()
-                                Text("В колоде · \(deck.count)").foregroundStyle(.secondary)
+                                Text("На повторении · \(deck.count)").foregroundStyle(.secondary)
                             }
                             Text("\(due.count)").font(.system(size:48,weight:.semibold,design:.rounded))
                             if due.isEmpty, let next {

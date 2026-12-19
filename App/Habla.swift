@@ -151,7 +151,7 @@ struct WordRow: View {
                         }
                         Spacer()
                         if entry.progress.scheduled {
-                            Image(systemName:"rectangle.stack").foregroundStyle(accentInk).accessibilityLabel("В колоде")
+                            Image(systemName:"rectangle.stack").foregroundStyle(accentInk).accessibilityLabel("На повторении")
                         }
                         Image(systemName:open ? "chevron.up":"chevron.down").font(.caption).foregroundStyle(.secondary)
                     }.contentShape(Rectangle())

@@ -25,6 +25,7 @@ const report=process.env.HABLA_REPORT==='1'
      await r.fulfill({response:res,body:s})
    })
    await p.route('**/storage.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:(await res.text()).replace('font:21','font:'+font)})})
+   const mode=async value=>{await p.locator('[data-a=font]').click();await p.check('[name=mode][value="'+value+'"]');await p.evaluate(()=>document.querySelector('#sheet').close())}
    await p.goto(env.URL);await p.waitForSelector('[data-a=demo]')
    await p.waitForFunction(()=>document.querySelector('.welcome .speech small'))
    await p.locator('[data-a=demo]').click()
@@ -56,9 +57,9 @@ const report=process.env.HABLA_REPORT==='1'
    }))
    // Switching the translation off must leave every word where it was.
    const at=()=>p.evaluate(()=>[...document.querySelectorAll('#feed .w')].map(w=>Math.round(w.getBoundingClientRect().left)).join())
-   const withHints=await at();await p.selectOption('#mode','Оригинал')
+   const withHints=await at();await mode('Оригинал')
    if(await at()!==withHints)bad.push(width+'/'+font+' words move when hints are hidden')
-   await p.selectOption('#mode','Под словами');await p.waitForSelector('#feed small')
+   await mode('Под словами');await p.waitForSelector('#feed small')
    await p.addStyleTag({content:'#toast{display:none}'})
    await p.screenshot({path:env.shotPath('bubble-'+width+'-'+font)})
    const max=k=>Math.max(...rows.map(r=>r[k]))
