@@ -12,7 +12,7 @@ project = json.loads(subprocess.check_output(["plutil","-convert","json","-o","-
 objects = project['objects']
 target = next(x for x in objects.values() if x.get('isa')=='PBXNativeTarget' and x['name']=='Habla')
 for phase, expected in [('PBXSourcesBuildPhase',set(Path('App').glob('*.swift'))),
-                        ('PBXResourcesBuildPhase',{p for p in Path('Data').iterdir() if p.suffix!='.icns' and not p.name.startswith('.')} | {Path('Assets.xcassets')})]:
+                        ('PBXResourcesBuildPhase',{p for p in Path('Data').iterdir() if p.suffix!='.icns' and not p.name.startswith('.') and p.name!='mt'} | {Path('Assets.xcassets')})]:
     group = next(objects[k] for k in target['buildPhases'] if objects[k]['isa']==phase)
     files = [Path(objects[objects[k]['fileRef']]['path']) for k in group['files']]
     assert set(files)==expected and len(files)==len(expected) and all(p.exists() for p in files), phase
@@ -26,7 +26,7 @@ for k in objects[target['buildConfigurationList']]['buildConfigurations']:
         assert '$(SRCROOT)/'+lib in cfg['OTHER_LDFLAGS[sdk='+sdk+'*]']
         assert 'arm64' in subprocess.check_output(['lipo','-archs',lib],text=True)
 manifest = json.loads(Path('Data/packs.json').read_text())
-for item in manifest['models'] + manifest['dictionaries']:
+for item in manifest['models'] + manifest['dictionaries'] + manifest['dialects']:
     assert (Path('Data')/item['file']).stat().st_size>0, item['file']
 print('PASS · arm64 libraries, model resources and bridging header')
 PY
