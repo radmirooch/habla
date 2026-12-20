@@ -22,7 +22,8 @@ struct Conversation: Identifiable, Codable {
     var reviews: [Int:SpeechReview]?
     private(set) var lines: [String]
     // Derived presentation only. Keep the unmodified transcript on disk.
-    private(set) var captions: [String]
+    private(set) var captions: [String] = []
+    private(set) var sentences: [CaptionSplitter.Sentence] = []
     enum CodingKeys: String, CodingKey { case id, date, backend, locale, lang, lines, media, reviews, studyPhrase, attribution }
     var language: String { lang ?? "es" }
 
@@ -31,7 +32,7 @@ struct Conversation: Identifiable, Codable {
         self.locale = locale
         self.lines = lines
         self.lang = lang
-        captions = lines.flatMap(CaptionSplitter.split)
+        for line in lines { wrap(line) }
     }
     // A transferred exercise is a single verified example, even if its
     // length exceeds the line wrapping limit of the live transcript.
@@ -39,6 +40,7 @@ struct Conversation: Identifiable, Codable {
         self.init(backend:.tiny,locale:lang,lines:[text],lang:lang)
         studyPhrase = true
         captions = lines
+        sentences = []
     }
     init(from decoder:Decoder) throws {
         let c = try decoder.container(keyedBy:CodingKeys.self)
@@ -48,7 +50,7 @@ struct Conversation: Identifiable, Codable {
         lang = try c.decodeIfPresent(String.self,forKey:.lang)
         media = try c.decodeIfPresent(Bool.self,forKey:.media)
         studyPhrase = try c.decodeIfPresent(Bool.self,forKey:.studyPhrase)
-        if studyPhrase == true { captions = lines }
+        if studyPhrase == true { captions = lines; sentences = [] }
         if media != true { attribution=try c.decodeIfPresent([Int:Int].self,forKey:.attribution)?.mapValues{$0 == -2 ? -1 : $0} }
         if media != true { reviews = try c.decodeIfPresent([Int:SpeechReview].self,forKey:.reviews) }
         id = try c.decode(UUID.self,forKey:.id)
@@ -60,7 +62,12 @@ struct Conversation: Identifiable, Codable {
     }
     mutating func append(_ line:String) {
         lines.append(line)
-        captions.append(contentsOf:CaptionSplitter.split(line))
+        wrap(line)
+    }
+    private mutating func wrap(_ line:String) {
+        let parts = CaptionSplitter.split(line)
+        captions.append(contentsOf:parts)
+        sentences.append(contentsOf:CaptionSplitter.sentences(parts))
     }
 }
 

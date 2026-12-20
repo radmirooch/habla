@@ -91,6 +91,7 @@ struct Glossary {
     func phrase(_ line:String) -> String? {
         let key = line.lowercased().trimmingCharacters(in:.punctuationCharacters.union(.whitespacesAndNewlines))
         if let value = saved[key]?.definition, !value.isEmpty { return value }
+        if line.contains(where:{ "¿?".contains($0) }), dictionary?.overrides.contains(key) != true { return nil }
         return dictionary?.items[key]?.last
     }
     // Preserve the source indices even when several words share one gloss.
@@ -143,6 +144,31 @@ enum CaptionSplitter {
         return parts
     }
 
+    struct Sentence {
+        let text:String
+        let last:Bool
+    }
+    // Scope each group to one recognition result. A width break or a comma
+    // can wrap the original without splitting the translation request.
+    static func sentences(_ parts:[String]) -> [Sentence] {
+        var result = [Sentence]()
+        var start = 0
+        for i in parts.indices {
+            let next = i+1
+            guard next == parts.count || endsSentence(String(parts[i].split(separator:" ").last ?? ""))
+                    || parts[next].hasPrefix("¿") || parts[next].hasPrefix("¡") else { continue }
+            let text = parts[start...i].joined(separator:" ")
+            for j in start...i { result.append(Sentence(text:text,last:j == i)) }
+            start = next
+        }
+        return result
+    }
+    private static func endsSentence(_ word:String) -> Bool {
+        var end = word.lowercased()
+        while let c = end.last, "»”’\"')]".contains(c) { end.removeLast() }
+        guard let c = end.last else { return false }
+        return "?!…;".contains(c) || (c == "." && !abbreviations.contains(end) && !(end.count == 2 && end.first?.isLetter == true))
+    }
     static func split(_ text:String) -> [String] {
         var parts = [String]()
         var words = [String]()
@@ -175,8 +201,7 @@ enum CaptionSplitter {
             var end = word.lowercased()
             while let c = end.last, "»”’\"')]".contains(c) { end.removeLast() }
             guard let c = end.last else { continue }
-            let period = c == "." && !abbreviations.contains(end) && !(end.count == 2 && end.first?.isLetter == true)
-            if period || "?!…;".contains(c) || (",:—".contains(c) && words.count >= 3) { flush(words.count) }
+            if endsSentence(end) || (",:—".contains(c) && words.count >= 3) { flush(words.count) }
         }
         flush(words.count)
         return parts
@@ -187,22 +212,27 @@ struct ReadingLine: Identifiable {
     let id: Int
     let text: String
     let draft: Bool
+    let sentence:CaptionSplitter.Sentence?
     // Keep the confirmed array shared. A new partial should only split the
     // draft, not allocate ReadingLine values for the whole conversation.
     struct Rows: RandomAccessCollection {
         let confirmed: [String]
         let drafts: [String]
+        let sentences:[CaptionSplitter.Sentence]
+        let draftSentences:[CaptionSplitter.Sentence]
         var startIndex: Int { 0 }
         var endIndex: Int { confirmed.count + drafts.count }
         subscript(index: Int) -> ReadingLine {
             let isDraft = index >= confirmed.count
             return ReadingLine(id:index,
                                text:isDraft ? drafts[index-confirmed.count] : confirmed[index],
-                               draft:isDraft)
+                               draft:isDraft,
+                               sentence:isDraft ? draftSentences[index-confirmed.count] : sentences.indices.contains(index) ? sentences[index] : nil)
         }
     }
-    static func rows(_ confirmed: [String], _ preview: String) -> Rows {
-        Rows(confirmed:confirmed,drafts:CaptionSplitter.live(preview))
+    static func rows(_ confirmed: [String], _ preview: String, sentences:[CaptionSplitter.Sentence] = []) -> Rows {
+        let drafts = CaptionSplitter.live(preview)
+        return Rows(confirmed:confirmed,drafts:drafts,sentences:sentences,draftSentences:CaptionSplitter.sentences(drafts))
     }
 }
 

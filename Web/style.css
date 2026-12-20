@@ -128,6 +128,7 @@ details label{margin-top:10px}
 #schedule{width:21px;min-height:22px;accent-color:var(--accent)}
 input[type=checkbox]{width:22px;min-height:24px;accent-color:var(--accent);flex-shrink:0}
 /* The height is fixed before the translation arrives. */
+html:not(.cinema) #feed .speech.grouped{width:100%}
 .phraseHint{--line:calc(max(var(--font,21px)*.6,13px)*1.28);font-size:max(.6em,13px);line-height:var(--line);height:calc(var(--line)*var(--rows,1));margin-top:3px;color:var(--hint);font-weight:450;overflow:hidden;overflow-wrap:anywhere}
 .phraseHint.tight{font-size:max(.5em,11.5px)}
 .whole{border-left:3px solid var(--line-focus);padding-left:11px;display:grid;gap:2px;font-size:16px}

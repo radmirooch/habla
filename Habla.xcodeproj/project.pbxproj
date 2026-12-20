@@ -396,8 +396,8 @@
 			"buildSettings" = {
 				"PRODUCT_NAME" = "Habla";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "local.habla.dialog.personal";
-				"MARKETING_VERSION" = "0.17.1";
-				"CURRENT_PROJECT_VERSION" = "33";
+				"MARKETING_VERSION" = "0.18.0";
+				"CURRENT_PROJECT_VERSION" = "34";
 				"GENERATE_INFOPLIST_FILE" = "YES";
 				"INFOPLIST_KEY_NSMicrophoneUsageDescription" = "Для субтитров изучаемого языка. Звук не сохраняется.";
 				"INFOPLIST_KEY_NSSpeechRecognitionUsageDescription" = "Для распознавания речи на устройстве.";
@@ -422,8 +422,8 @@
 			"buildSettings" = {
 				"PRODUCT_NAME" = "Habla";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "local.habla.dialog.personal";
-				"MARKETING_VERSION" = "0.17.1";
-				"CURRENT_PROJECT_VERSION" = "33";
+				"MARKETING_VERSION" = "0.18.0";
+				"CURRENT_PROJECT_VERSION" = "34";
 				"GENERATE_INFOPLIST_FILE" = "YES";
 				"INFOPLIST_KEY_NSMicrophoneUsageDescription" = "Для субтитров изучаемого языка. Звук не сохраняется.";
 				"INFOPLIST_KEY_NSSpeechRecognitionUsageDescription" = "Для распознавания речи на устройстве.";

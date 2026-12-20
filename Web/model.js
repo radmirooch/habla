@@ -55,6 +55,29 @@ export function splitLine(text,limit=58){
   flush()
   return rows
 }
+// Store boundaries only. No second copy of a conversation in history.
+export function captionRows(text,limit){
+  const rows=splitLine(text,limit).map(text=>({text}))
+  let start=0
+  for(let i=0;i<rows.length;i++){
+    const last=rows[i].text.split(' ').at(-1).toLowerCase().replace(/[»”’"')\]]+$/u,'')
+    const period=last.endsWith('.')&&!shortForms.has(last)&&!/^\p{L}\.$/u.test(last)
+    if(i+1===rows.length||period||/[?!…;]$/u.test(last)||/^[¿¡]/u.test(rows[i+1].text)){
+      if(i>start)for(let j=start;j<=i;j++)rows[j].part=[j-start,i+1-start]
+      start=i+1
+    }
+  }
+  return rows
+}
+export function sentenceAt(rows,i){
+  const row=rows[i],single=row.role==='me'&&row.spoken||row.text
+  if(!Array.isArray(row.part))return {whole:single,last:true}
+  const [offset,count]=row.part,start=i-offset
+  if(!Number.isInteger(offset)||!Number.isInteger(count)||offset<0||offset>=count||start<0||start+count>rows.length)return {whole:single,last:true}
+  const parts=rows.slice(start,start+count)
+  if(!parts.every((r,j)=>r.part?.[0]===j&&r.part[1]===count))return {whole:single,last:true}
+  return {whole:parts.map(r=>r.role==='me'&&r.spoken||r.text).join(' '),last:offset+1===count}
+}
 export function suggestion(source){
   const raw=source.trim().split(/\s+/), w=raw.map(normalize)
   if(w.length<2||w.includes('y')||/[,;:«»"]/.test(source))return

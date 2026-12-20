@@ -41,12 +41,16 @@ for(const sampleRate of [44100,48000]){
  assert.equal(n,16000)
 }
 console.log('PASS',Object.keys(dict).length,'entries, grammar, roles, reviews, import, AI format, overlap, audio rates')
-const {splitLine,answerFeedback,daily,gradeWord}=await import('../../Web/model.js')
+const {splitLine,captionRows,sentenceAt,answerFeedback,daily,gradeWord}=await import('../../Web/model.js')
 const {translation,replies}=await import('../../Web/phrases.js')
 assert.deepEqual(splitLine('La Dra. Peña llegó. ¿Podés venir? ¡'),['La Dra. Peña llegó.','¿Podés venir?'])
 assert.deepEqual(splitLine('El precio es 3.50 euros.'),['El precio es 3.50 euros.'])
 assert.deepEqual(splitLine('Hola, buenos días. Me di cuenta de que tenías razón. ¿Cómo estás?'),['Hola, buenos días.','Me di cuenta de que tenías razón.','¿Cómo estás?'])
 const long='Si querés podemos ir a la plaza y después podemos tomar algo en el café que está al lado del parque.'
+const grouped=captionRows(long,24)
+assert.equal(sentenceAt(grouped,0).last,false)
+assert.equal(sentenceAt(grouped,grouped.length-1).whole,long)
+assert.deepEqual(sentenceAt([{text:'Hola'}],0),{whole:'Hola',last:true})
 const parts=splitLine(long)
 assert(parts.every(x=>x.length<=58&&x.split(' ').length<=10))
 assert.equal(parts.join(' '),long)

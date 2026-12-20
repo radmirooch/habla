@@ -207,12 +207,14 @@ struct PackCatalog {
            let extra = try? Lexicon(url:resources.appendingPathComponent(d.file),from:code,to:d.to) {
             if result == nil { result = extra }
             else { result?.items.merge(extra.items) { _, new in new } }
+            result?.overrides.formUnion(extra.items.keys)
         }
         for d in user.dictionaries where d.from == code && d.to == manifest.target {
             let url = userRoot.appendingPathComponent("Dictionaries/" + d.file)
             guard let extra = try? Lexicon(url:url,from:code,to:d.to) else { continue }
             if result == nil { result = extra }
             else { result?.items.merge(extra.items) { _, new in new } }
+            result?.overrides.formUnion(extra.items.keys)
         }
         return result
     }
@@ -223,6 +225,7 @@ struct PackCatalog {
 // A user file wraps the same entries with its languages and licence.
 struct Lexicon {
     var items: [String:[String]]
+    var overrides = Set<String>()
     let from: String
     let to: String
     var name: String? = nil

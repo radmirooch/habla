@@ -160,9 +160,10 @@ struct ModeMenu: View {
 // Only the original determines the number of reserved lines.
 private struct PhraseLayout: Layout {
     let reserved: Bool
+    let multiline: Bool
     func sizeThatFits(proposal:ProposedViewSize,subviews:Subviews,cache:inout ()) -> CGSize {
         let source = subviews[0].sizeThatFits(.init(width:proposal.width,height:nil))
-        let track:CGFloat = reserved ? (source.height > 44 ? 38 : 20) : 0
+        let track:CGFloat = reserved ? (multiline || source.height > 44 ? 38 : 20) : 0
         return CGSize(width:source.width,height:source.height + track)
     }
     func placeSubviews(in bounds:CGRect,proposal:ProposedViewSize,subviews:Subviews,cache:inout ()) {
@@ -189,6 +190,7 @@ struct Bubble: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @ScaledMetric(relativeTo:.callout) private var hintHeight: CGFloat = 16
     let line: String
+    var sentence:CaptionSplitter.Sentence? = nil
     var language:String? = nil
     var partial = false
     var current = false
@@ -224,10 +226,13 @@ struct Bubble: View {
         let targeted = mode == .adaptive || mode == .personal
         let inline = mode == .gloss || mode == .literal || targeted
         let glossary = session.glossary(for:language ?? session.language)
-        let known = glossary.phrase(line)
-        let request = SubtitleRequest(text:line,partial:partial,enabled:subtitles.active && !(mode == .sentences && known != nil))
+        let whole = sentence?.text ?? line
+        let last = sentence?.last ?? true
+        let known = glossary.phrase(whole)
+        let source = mode == .sentences ? whole : line
+        let request = SubtitleRequest(text:source,partial:partial,enabled:subtitles.active && (mode != .sentences || last && known == nil))
         let pending = output.pending(request)
-        let full = known ?? (output.source == line ? output.value : nil)
+        let full = known ?? (output.source == whole ? output.value : nil)
         let select: (Int) -> Void = { i in tap(i,full) }
         let presentation = glossary.presentation(request,output:output,inline:inline,adaptive:targeted,savedOnly:mode == .personal)
         let hints = (mode == .literal ? glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.full != nil && mode == .gloss ? glossary.blocks(line,adaptive:false).filter { $0.hint != nil } : presentation.hints)
@@ -237,7 +242,7 @@ struct Bubble: View {
                     || !QuietWords.contains(word,language:language ?? session.language)
             }
         let shape = RoundedRectangle(cornerRadius:15,style:.continuous)
-        PhraseLayout(reserved:mode == .sentences && (subtitles.active || known != nil)) {
+        PhraseLayout(reserved:mode == .sentences && last && (subtitles.active || known != nil),multiline:whole != line) {
             CaptionLayout(count:words.count,glosses:hints,inline:inline,
                           hintHeight:hintHeight) {
                 ForEach(words.indices,id:\.self) { i in
@@ -258,7 +263,7 @@ struct Bubble: View {
                     }.buttonStyle(.plain).transition(.opacity)
                 }
             }
-            if mode == .sentences, let text = known ?? presentation.full {
+            if mode == .sentences, last, let text = known ?? presentation.full {
                 Text(text).font(.system(size:14)).lineLimit(2).minimumScaleFactor(0.8)
                     .foregroundStyle(hintInk.opacity(pending ? 0.8 : 1))
                     .contentTransition(.opacity)

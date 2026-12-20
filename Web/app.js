@@ -3,7 +3,7 @@ import {categories,replies,translation} from './phrases.js'
 import {studyFile,previewStudy,withStudy} from './transfer.js'
 import {Capture,preheat,discardWarm,WorkerTiming} from './audio.js'
 import {isQuiet,plain,place,placeAll} from './hints.js'
-import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,splitLine,parseLesson} from './model.js'
+import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,captionRows,sentenceAt,parseLesson} from './model.js'
 import {Phrases} from './phrasing.js'
 import * as storage from './storage.js'
 import * as packs from './packs.js'
@@ -184,7 +184,11 @@ function token(g){
  const words=g.words.map(w=>'<span class="w"><button data-a="lookup" data-v="'+h(normalize(w))+'" data-group="'+h(g.key)+'">'+h(w)+'</button></span>').join('')
  return '<span class="token">'+words+(gloss?'<small lang="ru" data-group="'+h(g.key)+'">'+h(gloss)+'</small>':'')+'</span>'
 }
-const knownPhrase=text=>saved(normalize(text))?.meaning||phrase(text)||dict[normalize(text)]?.[1]
+let localKeys=new Set()
+const knownPhrase=text=>{
+ const key=normalize(text)
+ return saved(key)?.meaning||phrase(text)||(!/[¿?]/u.test(text)||localKeys.has(key)?dict[key]?.[1]:undefined)
+}
 let mt=null,mtReady=false,mtFailed=false,mtHave=new Set()
 // The engine needs much memory, so it runs only while the phrase view is on.
 function phrasing(){
@@ -194,25 +198,31 @@ function phrasing(){
 }
 // Reserve the line first, fill it later. A long reply gets two lines.
 function phraseLine(node,text,draft=false){
+ node.sentence=text
  let el=node.querySelector('.phraseHint')
  const known=db.mode==='По фразам'&&knownPhrase(text),engine=phrasing()
- if(!known&&!engine){el?.remove();return}
+ if(!text||(!known&&!engine)){node.classList.remove('grouped');el?.remove();return}
  const body=node.querySelector('.text')
  if(!el){el=document.createElement('span');el.className='phraseHint';el.lang='ru';body.after(el)}
- const rows=body.offsetHeight>parseFloat(getComputedStyle(node).fontSize)*1.9?2:1
+ const grouped=text!==node.line
+ node.classList.toggle('grouped',grouped)
+ const font=parseFloat(getComputedStyle(node).fontSize)
+ // Estimate space from the complete source before starting the worker.
+ const rows=grouped?Math.max(2,Math.ceil(text.length*Math.max(font*.5,11.5)*.64/Math.max(1,body.clientWidth))):body.offsetHeight>font*1.9?2:1
  if(el.rows!==rows){el.rows=rows;el.style.setProperty('--rows',rows)}
- const show=line=>{el.of=text;if(el.textContent!==line)el.textContent=line;el.classList.toggle('tight',el.scrollHeight>el.clientHeight+1)}
+ const show=line=>{el.of=text;if(el.textContent!==line)el.textContent=line;el.classList.remove('tight');el.classList.toggle('tight',el.scrollHeight>el.clientHeight+1)}
+ if(el.of!==text){el.of=null;el.textContent='';el.classList.remove('tight')}
  const ready=known||engine.get(text)
  if(ready!=null){show(ready);return}
  if(draft&&text.split(' ').length<3)return
- engine.want(text,line=>{if(el.isConnected&&(node.line===text||draft&&node.line?.startsWith(text)))show(line)},draft)
+ engine.want(text,line=>{if(el.isConnected&&node.sentence===text&&node.contains(el))show(line)},draft)
 }
 function phraseAll(root){
- if(db.mode==='По фразам')for(const node of root.querySelectorAll('.speech[data-text]')){node.line=node.dataset.text;phraseLine(node,node.line)}
+ if(db.mode==='По фразам')for(const node of root.querySelectorAll('.speech[data-text]')){node.line=node.dataset.text;phraseLine(node,node.dataset.sentence??node.line)}
 }
 const phrase=text=>has('phrasebook')?translation(text):undefined
-function speech(text){
- return '<div class="speech" data-text="'+h(text)+'" lang="'+h(lang)+'">'+'<div class="text">'+blocks(text,dict,personal,db.mode).map(token).join('')+'</div></div>'
+function speech(text,{whole=text,last=true}={}){
+ return '<div class="speech" data-text="'+h(text)+'" data-whole="'+h(whole)+'" data-sentence="'+h(last?whole:'')+'" lang="'+h(lang)+'">'+'<div class="text">'+blocks(text,dict,personal,db.mode).map(token).join('')+'</div></div>'
 }
 // A bubble holds at most three lines of speech at the current text size.
 function lineLimit(){
@@ -335,10 +345,10 @@ function meter(level,pending){
 }
 // Keep the same node for a partial and its final form. Only a changed
 // semantic group is replaced. An unchanged word keeps focus and hit target.
-function patchLine(node,text,force){
- if(!force&&node.line===text){
+function patchLine(node,text,force,sentence){
+ if(!force&&node.line===text&&node.sentence===sentence){
    // A line confirmed before its draft was translated still needs its own.
-   if(db.mode==='По фразам'&&!node.classList.contains('draft')&&node.querySelector('.phraseHint')?.of!==text)phraseLine(node,text)
+   if(db.mode==='По фразам'&&sentence&&!node.classList.contains('draft')&&node.querySelector('.phraseHint')?.of!==sentence)phraseLine(node,sentence)
    return
  }
  let body=node.querySelector('.text')
@@ -354,13 +364,13 @@ function patchLine(node,text,force){
  while(body.children.length>groups.length)body.lastElementChild.remove()
  node.line=text
  place(body)
- phraseLine(node,text,node.classList.contains('draft'))
+ phraseLine(node,sentence,node.classList.contains('draft'))
 }
 function updateFeed(force=false){
  const f=$('#feed');if(!f||!active)return
  if(!follow)return
  const lines=active.rows.slice(-60)
- const drafts=db.timing?[]:splitLine(draft,lineLimit())
+ const drafts=db.timing?[]:captionRows(draft,lineLimit())
  const count=lines.length+drafts.length
  if(!count){
    const hint=state==='loading'?'Запускаю движок…':state==='paused'?'Микрофон выключен':db.timing&&draft?'Жду подтверждения…':'Жду речь · '+langInfo().name+'…'
@@ -392,7 +402,10 @@ function updateFeed(force=false){
        node.dataset.author=partial?'Слушаю…':value===0&&lines[i].pinned?'Я':voiceName(value)
        node.dataset.line=partial?'':lines[i].id
      }
-     patchLine(node,partial?drafts[i-lines.length]:lines[i].text,force)
+     const rows=partial?drafts:active.rows,index=partial?i-lines.length:start+i
+     const {whole,last}=sentenceAt(rows,index)
+     node.whole=whole
+     patchLine(node,rows[index].text,force,last?whole:'')
      if(voiceRun){
        const label=node.querySelector('.author')||document.createElement('button')
        label.className='author';label.disabled=partial;label.dataset.a='author';label.dataset.v=node.dataset.line
@@ -494,8 +507,8 @@ function endVoices(cancel=false){
 function commit(c,lines,spans=[]){
  for(const [i,line] of lines.entries()){
    let cursor=0
-   for(const text of splitLine(line,lineLimit())){
-     const row={id:id(),text,role:'unknown'},n=text.split(/\s+/u).length
+   for(const caption of captionRows(line,lineLimit())){
+     const row={id:id(),...caption,role:'unknown'},n=row.text.split(/\s+/u).length
      c.rows.push(row)
      if(!actingDemo&&!c.movie)assignVoice(c,row,spans[i]?.slice(cursor,cursor+n))
      cursor+=n
@@ -581,7 +594,7 @@ function selectFrom(el){
  const tokens=[...line.querySelectorAll('button[data-a=lookup]')]
  const start=tokens.indexOf(el)
  if(start<0||tokens.length<2)return null
- return {words:tokens.map(b=>b.textContent),start,line:line.line||line.dataset.text}
+ return {words:tokens.map(b=>b.textContent),start,line:line.whole||line.dataset.whole||line.line||line.dataset.text}
 }
 function chooseEnd(){
  const {words,start}=selection
@@ -676,7 +689,7 @@ function historyPage(){
        const mine=r.role==='me'
        const changed=mine&&r.spoken&&r.spoken!==r.text
        const own=changed?'<details><summary>Показать исходную расшифровку</summary><p class="muted">'+h(r.text)+'</p></details>':''
-       return '<article id="row-'+(position+j)+'" class="card stack tight historyRow '+(position+j===activeHit?'highlight':'')+'">'+(r.voice!=null&&r.role==='unknown'?'<p class="help">'+voiceName(r.voice)+'</p>':'')+(r.provisional?'<p class=help>Черновик · распознавание прервано</p>':'')+speech(changed?r.spoken:r.text)+own+
+       return '<article id="row-'+(position+j)+'" class="card stack tight historyRow '+(position+j===activeHit?'highlight':'')+'">'+(r.voice!=null&&r.role==='unknown'?'<p class="help">'+voiceName(r.voice)+'</p>':'')+(r.provisional?'<p class=help>Черновик · распознавание прервано</p>':'')+speech(changed?r.spoken:r.text,sentenceAt(c.rows,position+j))+own+
          (!c.movie&&c!==active?btn('editRow',mine?'Я · Разобрать':r.role==='other'?'Собеседник':'Кто сказал?','link','pen',r.id):'')+'</article>'
      }).join('')+counts+
      (c!==active?btn('removeChat','Удалить запись','danger'):'')+'</div>'
@@ -1443,7 +1456,7 @@ function dictNote(){
 }
 async function loadDictionary(code=lang){
  dictState='loading';dict={};dictNames=[]
- const names=[]
+ const names=[],overrides=new Set()
  let base=null,missing=false
  try{
    const d=packs.dictionaryFor(code,catalog)
@@ -1453,17 +1466,17 @@ async function loadDictionary(code=lang){
      else names.push(d.name+' ('+(packs.bundled(d,build)?'встроенный':'из каталога')+')')
    }
    const local=packs.dialectsFor(code,catalog).find(x=>x.item.id===db.dialects[code])
-   if(local&&await packs.installed(local)){base=Object.assign(base||{},await packs.readDictionary(local,null));names.push(local.item.name)}
+   if(local&&await packs.installed(local)){const entries=await packs.readDictionary(local,null);for(const k of Object.keys(entries))overrides.add(k);base=Object.assign(base||{},entries);names.push(local.item.name)}
    for(const u of db.packs.dictionaries.filter(x=>x.from===code)){
      const entries=await packs.userDictionary(u)
-     if(entries){base=Object.assign(base||{},entries);names.push(u.name+' (свой)')}
+     if(entries){for(const k of Object.keys(entries))overrides.add(k);base=Object.assign(base||{},entries);names.push(u.name+' (свой)')}
    }
  }catch{
    if(code===lang){dictState='error';notify('Словарь не загружен. Перезагрузи страницу с подключением.')}
    return
  }
  if(code!==lang)return
- dictNames=names
+ dictNames=names;localKeys=overrides
  dict=base||{}
  dictState=base?'ready':missing?'missing':'none'
  refresh()

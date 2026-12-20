@@ -2,13 +2,13 @@
 
 **[Открыть Habla](https://radmirooch.github.io/habla/)** · [Установка на телефон](#установка-на-телефон-pwa)
 
-**English.** Habla shows live subtitles of foreign speech — a conversation or a film — and lets you tap any word to see its Russian translation, save it and review it later. Speech recognition runs on your device and works offline once the language packs are downloaded. Languages: Spanish, English, Italian and Portuguese → Russian. Interface in Russian. Free and open source (GPL-3.0-or-later). This is an early experimental release (0.17.1): expect rough edges, testing on real devices is ongoing.
+**English.** Habla shows live subtitles of foreign speech — a conversation or a film — and lets you tap any word to see its Russian translation, save it and review it later. Speech recognition runs on your device and works offline once the language packs are downloaded. Languages: Spanish, English, Italian and Portuguese → Russian. Interface in Russian. Free and open source (GPL-3.0-or-later). This is an early experimental release (0.18.0): expect rough edges, testing on real devices is ongoing.
 
 ---
 
 Habla — живые субтитры для тех, кто учит язык на слух. Ты слышишь речь собеседника или фильма, сразу видишь текст на изучаемом языке, касаешься непонятного слова и узнаёшь перевод, пока разговор продолжается. Сохранённые слова потом можно повторить и разобрать.
 
-> **Экспериментальная версия 0.17.1.** Короткий сценарий без сети проверен на iPhone в версии 0.15.0. Проверки на Android, в долгих сеансах и в шуме ещё впереди. При переходе со схемы 1 на схему 2 сохраняется старая копия данных. Обычное обновление такой копии не создаёт. Сохраняй важные записи отдельно.
+> **Экспериментальная версия 0.18.0.** Короткий сценарий без сети проверен на iPhone в версии 0.15.0. Проверки на Android, в долгих сеансах и в шуме ещё впереди. При переходе со схемы 1 на схему 2 сохраняется старая копия данных. Обычное обновление такой копии не создаёт. Сохраняй важные записи отдельно.
 
 ## Для кого
 
@@ -18,6 +18,8 @@ Habla — живые субтитры для тех, кто учит язык н
 
 - **Диалог.** Субтитры речи с микрофона в виде ленты реплик. Последние слова видны приглушённо, пока распознавание их уточняет. Микрофон включается только по нажатию, есть пауза и остановка.
 - **Перевод по касанию.** Касание слова останавливает прокрутку и открывает значения из локального словаря. Распознавание при этом продолжается. «К текущей реплике» возвращает в конец ленты.
+- **Перевод под фразой.** На телефоне доступны пакеты для испанского и английского. Испанский переводится через английский. На Mac доступность языковой пары зависит от системного переводчика Apple. Для перевода заранее оставлено место под текстом.
+- **Где говорят.** Для испанского можно выбрать Аргентину, Испанию или Мексику. Свой словарь имеет приоритет над местными значениями.
 - **Личный словарь.** Сохранение слов и выражений, избранное, статусы знания и повторение карточками.
 - **Кино.** На Mac — субтитры для звука выбранного приложения в отдельном окне поверх видео. На телефоне — через микрофон рядом с телевизором.
 - **История.** Текст бесед можно удалять вручную или по сроку. Слова остаются в словаре. Примеры, учебные материалы и старые копии могут сохраниться. Подробности в [политике приватности](PRIVACY.md).

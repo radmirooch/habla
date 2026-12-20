@@ -50,6 +50,11 @@ import AVFoundation
         let importedCatalog = PackCatalog(resources:resources,userRoot:root,user:packs)
         precondition(importedCatalog.lexicon("es",dialect:"es-AR")?.items[phrase]?.last == "не волнуйся")
         print("PASS · base dictionary, selected dialect, user override")
+        let restaurant = "Entonces nos encontramos mañana a las ocho en la puerta del restaurante,"
+        let dinner = Conversation(backend:.tiny,locale:"es",lines:[restaurant + " ¿te parece bien?"])
+        precondition(dinner.sentences.filter(\.last).map(\.text) == [restaurant,"¿te parece bien?"])
+        precondition(dinner.sentences.first?.last == false)
+        precondition(Glossary(dict,[]).phrase("¿te parece bien?") == nil)
         let line = "Me di cuenta de que tenías razón."
         let c = Conversation(backend:.tiny,locale:"es",lines:[line])
         var film = Conversation(backend:.tiny,locale:"es",lines:(0...8).map { "Texto \($0)." })

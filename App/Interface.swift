@@ -43,6 +43,7 @@ struct Selection: Identifiable {
     let id = UUID()
     let entries: [Entry]
     var full: String? = nil
+    var sentence: String? = nil
 }
 
 struct TranslationCard: View {
@@ -74,8 +75,8 @@ struct TranslationCard: View {
                     }.disabled(session.readOnly).buttonStyle(.plain).accessibilityLabel(starred ? "Убрать из избранного":"В избранное")
                 }
                 if e.id == selection.entries.first?.id,
-                   let full = selection.full ?? session.glossary(for:e.language).phrase(e.example),
-                   e.word.split(separator:" ").count < e.example.split(separator:" ").count {
+                   let full = selection.full ?? session.glossary(for:e.language).phrase(selection.sentence ?? e.example),
+                   e.word.split(separator:" ").count < (selection.sentence ?? e.example).split(separator:" ").count {
                     VStack(alignment:.leading,spacing:2) {
                         Text("Вся фраза").font(.caption).foregroundStyle(.secondary)
                         Text(full)
@@ -117,6 +118,7 @@ struct TimingPicker: View {
 }
 
 struct Feed: View {
+    @EnvironmentObject var subtitles: Subtitles
     @EnvironmentObject var session: Session
     let chat: Conversation?
     var highlight:Int? = nil
@@ -128,11 +130,11 @@ struct Feed: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var scrollTicket = 0
     var preview: String { session.finalOnly ? "" : sampleDraft ?? (live ? session.transcript.preview : "") }
-    func open(_ line: String, _ index: Int, _ full:String?) {
+    func open(_ line: String, _ index: Int, _ full:String?, _ sentence:String? = nil) {
         let entries = session.lookup(line,at:index,source:sampleDraft == nil ? chat?.id : nil,code:chat?.language)
         guard !entries.isEmpty else { return }
         follow = false
-        selection = Selection(entries:Array(entries.reversed()),full:full)
+        selection = Selection(entries:Array(entries.reversed()),full:full,sentence:sentence)
         guard !session.readOnly else { return }
         session.archive.recordLookup(entries)
         session.save()
@@ -143,13 +145,13 @@ struct Feed: View {
                 ScrollView {
                     LazyVStack(alignment:.leading,spacing:7) {
                         let lines = chat?.captions ?? []
-                        let rows = ReadingLine.rows(lines,preview)
+                        let rows = ReadingLine.rows(lines,preview,sentences:chat?.sentences ?? [])
                         ForEach(rows) { row in
                             #if VOICE_ENGINE
                             let active = sampleDraft == nil && live && session.voiceQueue != nil
                             let role = chat?.review(row.id)?.speaker
                             let tag:Int? = role == .me ? 0 : role == .other ? 6 : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
-                            let bubble=Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0,$1) }
+                            let bubble=Bubble(line:row.text,sentence:row.sentence,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0,$1,row.sentence?.text) }
                             if let tag {
                                 VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble,readOnly:session.readOnly){ choice in
                                     guard let index=session.archive.chats.firstIndex(where:{$0.id==chat?.id}),chat?.review(row.id)==nil else{return}
@@ -158,7 +160,7 @@ struct Feed: View {
                                 }
                             }else{bubble}
                             #else
-                            Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0,$1) }
+                            Bubble(line:row.text,sentence:row.sentence,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0,$1,row.sentence?.text) }
                             #endif
                         }
                         if lines.isEmpty && preview.isEmpty {
@@ -212,6 +214,14 @@ struct Feed: View {
                             self.selection = nil
                             if live { follow = true; scrollTicket += 1 }
                         }.id(selection.id)
+                        .task(id:selection.id) {
+                            guard selection.full == nil, let text = selection.sentence,
+                                  subtitles.active, subtitles.mode == .sentences,
+                                  session.glossary(for:chat?.language ?? session.language).phrase(text) == nil,
+                                  let value = try? await subtitles.translate(text),
+                                  self.selection?.id == selection.id else { return }
+                            self.selection?.full = value
+                        }
                     }
                         .frame(maxHeight:250).padding(.horizontal,16)
                 }

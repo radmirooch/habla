@@ -18,13 +18,15 @@ const one=async([width,font,colorScheme],n)=>{
  await act('close')
  // Watch every frame: same original text must keep its size and place.
  await p.evaluate(()=>{window.seen=new Map();window.moves=[];window.filled=0;const look=()=>{for(const el of document.querySelectorAll('#feed .speech')){const t=el.querySelector('.text'),r=t.getBoundingClientRect(),e=el.getBoundingClientRect(),now=[Math.round(e.height),Math.round(r.left),Math.round(r.height),t.innerText].join('|'),hint=el.querySelector('.phraseHint')
-   const old=seen.get(el);if(old&&old.text===el.line&&old.now!==now)moves.push([old.now,now]);if(old&&old.text===el.line&&!old.hint&&hint?.textContent)filled++
-   if(!hint)moves.push(['no room reserved',el.line]);seen.set(el,{text:el.line,now,hint:hint?.textContent})}if(!window.stopLook)requestAnimationFrame(look)};look()})
+   const old=seen.get(el);if(old&&old.text===el.line&&old.sentence===el.sentence&&old.now!==now)moves.push([old.now,now]);if(old&&old.text===el.line&&old.sentence===el.sentence&&!old.hint&&hint?.textContent)filled++
+   if(el.sentence&&!hint)moves.push(['no room reserved',el.line]);seen.set(el,{sentence:el.sentence,text:el.line,now,hint:hint?.textContent})}if(!window.stopLook)requestAnimationFrame(look)};look()})
  await act('demo')
  await p.waitForFunction(()=>/problema/.test(document.querySelector('#feed')?.innerText||'')&&!document.querySelector('#feed .draft')&&[...document.querySelectorAll('#feed .phraseHint')].every(x=>x.textContent))
- const r=await p.evaluate(()=>({moves,filled,rows:[...document.querySelectorAll('#feed .speech')].map(x=>{const t=x.querySelector('.phraseHint');return {es:x.line,ru:t.textContent,cut:t.scrollHeight>t.clientHeight+1,tight:t.classList.contains('tight'),h:x.offsetHeight}})}))
+ const r=await p.evaluate(()=>({moves,filled,rows:[...document.querySelectorAll('#feed .speech')].map(x=>{const t=x.querySelector('.phraseHint');return {es:x.sentence,ru:t?.textContent,cut:t&&t.scrollHeight>t.clientHeight+1,tight:t?.classList.contains('tight'),h:x.offsetHeight}})}))
  if(r.moves.length)bad.push([width,font,'moved',r.moves.slice(0,3)]);if(!r.filled)bad.push([width,font,'never filled later'])
  for(const x of r.rows)if(x.cut)bad.push([width,font,'cut',x.es,x.ru])
+ assert.deepEqual(r.rows.filter(x=>x.ru).map(x=>x.es),[ES[0],ES[1].split(' ¿')[0],'¿te parece bien?',...ES.slice(2)])
+ assert.notEqual(r.rows.find(x=>x.es==='¿te parece bien?').ru,'тебя устраивает')
  if(r.rows.at(-1).ru!=='не переживай')bad.push([width,font,'dialect ignored',r.rows.at(-1).ru])
  await p.evaluate(()=>document.querySelector('#toast').hidden=true);await p.screenshot({path:env.shotPath('phrase-'+width+'-'+font)})
  if(!n){for(const x of r.rows)console.log('  ',x.es,'→',x.ru)
