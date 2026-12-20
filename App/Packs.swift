@@ -206,7 +206,19 @@ struct PackCatalog {
         if let d = dialects(for:code).first(where:{ $0.id == dialect }),
            let extra = try? Lexicon(url:resources.appendingPathComponent(d.file),from:code,to:d.to) {
             if result == nil { result = extra }
-            else { result?.items.merge(extra.items) { _, new in new } }
+            else {
+                for (key,pair) in extra.items {
+                    var updated=pair
+                    if !key.contains(" "),let base=result?.items[key]?.last {
+                        var senses=[String]()
+                        for part in (pair[1]+" · "+base).components(separatedBy:" · ") where !senses.contains(part) {
+                            senses.append(part)
+                        }
+                        updated[1]=String(senses.prefix(3).joined(separator:" · ").prefix(600))
+                    }
+                    result?.items[key]=updated
+                }
+            }
             result?.overrides.formUnion(extra.items.keys)
         }
         for d in user.dictionaries where d.from == code && d.to == manifest.target {

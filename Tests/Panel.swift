@@ -86,13 +86,20 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
                 try await wait("#results")
                 _=try await run("""
                 const dt=new DataTransfer(),f=q('input[type=file]')
-                dt.items.add(new File(['Hola mundo'],'local.txt'))
+                dt.items.add(new File(['Hola mundo por favor'],'local.txt'))
                 f.files=dt.files
                 f.dispatchEvent(new Event('change'))
                 """)
                 try await wait("article")
                 let title=try await run("return q('.tools b').innerText")
                 precondition(title as? String == "local")
+                _=try await run("Array.from(r.querySelectorAll('.word')).find(el=>el.textContent==='por').click()")
+                try await wait("[data-do=selectPhrase]")
+                _=try await run("q('[data-do=selectPhrase]').click()")
+                _=try await run("Array.from(r.querySelectorAll('.word')).find(el=>el.textContent==='favor').click()")
+                try await wait("[data-do=save]")
+                let phrase=try await run("return q('aside').innerText")
+                precondition((phrase as? String)?.contains("пожалуйста") == true)
             }
         }
     }

@@ -46,6 +46,31 @@ struct Selection: Identifiable {
     var sentence: String? = nil
 }
 
+private struct MissingWord: View {
+    @EnvironmentObject var session: Session
+    let entry:Entry
+    @State private var result=[String:String]()
+    var body: some View {
+        VStack(alignment:.leading,spacing:6) {
+            if let text=result["translation"] {
+                Text(text)
+                Text("Машинный перевод · проверь значение").font(.caption).foregroundStyle(.secondary)
+                Button("В словарик") {
+                    session.archive.edit(entry) { $0.customMeaning=text }
+                    session.archive.practice(entry) { $0.scheduled=true; $0.due=nil }
+                    session.save()
+                }.disabled(session.readOnly)
+            } else {
+                Text(result["hint"] ?? "Ищу перевод на устройстве…").foregroundStyle(.secondary)
+            }
+        }.task(id:entry.id) {
+            result=[:]
+            let value=await WordTranslation.lookup(entry.word,from:entry.language)
+            if !Task.isCancelled { result=value }
+        }
+    }
+}
+
 struct TranslationCard: View {
     @EnvironmentObject var session: Session
     let selection: Selection
@@ -64,7 +89,8 @@ struct TranslationCard: View {
                     VStack(alignment:.leading,spacing:4) {
                         Text(e.word).font(.title3.bold())
                         if e.lemma.lowercased() != e.word.lowercased() { Text("Начальная форма · " + e.lemma).foregroundStyle(.secondary) }
-                        Text(selected.definition.isEmpty ? (session.glossary(for:e.language).dictionary == nil ? "Словаря для этого языка нет" : "Нет в словаре") : selected.definition.components(separatedBy:" · ").prefix(3).joined(separator:" · ")).font(.body)
+                        if selected.definition.isEmpty { MissingWord(entry:selected) }
+                        else { Text(selected.definition.components(separatedBy:" · ").prefix(3).joined(separator:" · ")).font(.body) }
                     }
                     Spacer()
                     Button {

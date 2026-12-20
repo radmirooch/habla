@@ -54,6 +54,10 @@ struct Books: NSViewRepresentable {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               let request=message.body as? [String:String], let op=request["op"],
               let key=request["key"], let value=request["value"] else { replyHandler(nil,"Недоступно"); return }
+        if op=="fallback", !key.isEmpty, key.utf16.count<=120 {
+            Task { @MainActor in replyHandler(await WordTranslation.lookup(key,from:language),nil) }
+            return
+        }
         do { replyHandler(try handle(op,key,value),nil) }
         catch { replyHandler(nil,error.localizedDescription) }
     }
@@ -65,7 +69,9 @@ struct Books: NSViewRepresentable {
         case "language": return language
         case "lookup":
             let saved=session.glossary.saved[key]
-            return ["meaning":saved?.definition ?? session.dictionary?.items[key]?.last ?? "",
+            let pair=session.dictionary?.items[key]
+            return ["meaning":session.glossary.phrase(key) ?? "",
+                    "lemma":saved?.lemma ?? pair?.first ?? key,
                     "scheduled":saved?.readyForReview ?? false] as [String:Any]
         case "word":
             guard !session.readOnly, session.language==language, !key.isEmpty, key.count<=120,

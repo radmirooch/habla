@@ -73,6 +73,27 @@ final class Subtitles: ObservableObject {
     }
 }
 
+// Only use an already installed Apple language pair, regardless of caption mode.
+@MainActor
+enum WordTranslation {
+    static func lookup(_ text:String, from code:String) async -> [String:String] {
+        let source=Locale.Language(identifier:code)
+        let status=await LanguageAvailability().status(from:source,to:Subtitles.russian)
+        guard status == .installed else {
+            return ["hint":status == .supported
+                ? "Для слов вне словаря открой «Модели и словари» → «Переводит фразы» и скачай пакет Apple."
+                : "Для этого языка нет перевода на устройстве."]
+        }
+        let unavailable=["hint":"Не удалось перевести. Введи свой вариант."]
+        guard !Task.isCancelled else { return unavailable }
+        let service=TranslationSession(installedSource:source,target:Subtitles.russian)
+        guard let response=try? await service.translate(text) else { return unavailable }
+        let value=response.targetText.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard value.utf16.count<=600,value.range(of:"[а-яА-ЯёЁ]",options:.regularExpression) != nil else { return unavailable }
+        return ["translation":value]
+    }
+}
+
 struct TranslationBar: View {
     @EnvironmentObject var subtitles: Subtitles
     var body: some View {

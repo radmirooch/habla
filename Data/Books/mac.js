@@ -10,6 +10,7 @@
     put:(key,value)=>call('put',key,JSON.stringify(value)),
     remove:key=>call('remove',key),
     story:id=>call('story',id),
+    fallback:key=>call('fallback',key),
     lookup:key=>call('lookup',key),
     word:(key,value)=>call('word',key,value)
   })

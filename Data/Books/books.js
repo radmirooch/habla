@@ -254,10 +254,11 @@
    function draw() {
      selected=null; words=[]
      const i=book.page, marked=book.marks.includes(i)
-     const body=pages[i].trim().split('\n').map((line,n)=>'<p'+(!n&&(!i||/^(cap[ií]tulo|chapter|capitolo|parte|libro)\s/i.test(line))?' class="chapter"':'')+'>'+h(line).replace(/[\p{L}\p{M}]+(?:[’\-][\p{L}\p{M}]+)*/gu,w=>{
+     const body=pages[i].trim().split('\n').map((line,n)=>'<p'+(!n&&(!i||/^(cap[ií]tulo|chapter|capitolo|parte|libro)\s/i.test(line))?' class="chapter"':'')+'>'+line.split(/([\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*)/gu).map((w,j)=>{
+        if(j%2===0)return h(w)
         const n=words.push(w)-1
         return `<span role="button" tabindex="0" data-do="word" data-index="${n}" class="word">${w}</span>`
-     })+'</p>').join('')
+     }).join('')+'</p>').join('')
      view.className='reading'
      view.innerHTML=`<div class="bar tools">${btn('mine',icon('chevron-left')+' Книги')}<b>${h(book.title)}</b>
        ${btn('type','Aa','','','Вид текста')+btn('mark',icon('bookmark'),marked?'filled':'','',marked?'Снять закладку':'Поставить закладку')}</div>
@@ -277,20 +278,46 @@
      if(selected)selected.el.textContent=words[selected.el.dataset.index]
      $('article').style.paddingBottom=''
      $('aside').hidden=true
-     $('.chosen')?.classList.remove('chosen')
+     for(const w of root.querySelectorAll('.chosen'))w.classList.remove('chosen')
      selected=null
    }
-   async function lookup(el) {
-     const key=words[el.dataset.index].toLowerCase().normalize('NFC')
-     if(key.length>120)return
-     const {meaning,scheduled}=await api.lookup(key)
-     close();selected={key,meaning,el};el.classList.add('chosen')
+   async function lookup(el,end=el) {
+     const start=Math.min(+el.dataset.index,+end.dataset.index)
+     const stop=Math.max(+el.dataset.index,+end.dataset.index)
+     const key=words.slice(start,stop+1).join(' ').replaceAll('’',"'").toLowerCase().normalize('NFC')
+     if(key.length>120)return say('Выбери фразу до 120 символов.')
+     const {meaning,scheduled,lemma}=await api.lookup(key)
+     close();selected={key,meaning,el,end}
+     const tokens=root.querySelectorAll('.word')
+     for(let n=start;n<=stop;n++)tokens[n].classList.add('chosen')
      const card=$('aside')
      card.hidden=false
      card.innerHTML=`<div class="bar"><h2>${h(key)}</h2>${btn('close',icon('x'),'','','Закрыть')}</div>
-       ${meaning?'<p>'+h(meaning)+'</p>':'<p>В словаре нет перевода</p><input maxlength="600" placeholder="Свой перевод">'}
+       ${lemma && lemma!==key?'<small>Начальная форма · '+h(lemma)+'</small>':''}
+       ${meaning?'<p>'+h(meaning)+'</p>':'<p id="fallback">Ищу перевод на устройстве…</p><textarea rows="2" maxlength="600" aria-label="Значение" placeholder="Свой перевод"></textarea>'}
        <div class="actions">${scheduled?'<b>✓ В словарике</b>':btn('save','В словарик','primary')}
-       ${meaning?btn('quiz','Закрепить'):''}</div>`
+       ${meaning&&el===end?btn('quiz','Закрепить'):''}
+       ${el===end?btn('selectPhrase','Перевести фразу'):''}</div>`
+     if(!meaning)fillMissing(selected)
+     reveal(card,end)
+   }
+   async function fillMissing(request){
+     const note=$('#fallback'), input=$('aside textarea')
+     let result
+     try{result=await api.fallback(request.key)}catch{}
+     if(selected!==request||!note.isConnected)return
+     if(input.value){note.hidden=true;return}
+     const value=result?.translation||result?.definition
+     if(value){
+       input.value=value
+       note.textContent=result.translation?'Машинный перевод · проверь значение':'Перевод из словаря'
+     }else{
+       note.textContent=result?.hint||'Не удалось перевести. Введи свой вариант.'
+       if(result?.packs&&api.packs)note.insertAdjacentHTML('beforeend',btn('packs','Модели и словари'))
+     }
+     reveal($('aside'),request.end)
+   }
+   function reveal(card,el){
      if(card.getBoundingClientRect().top<el.getBoundingClientRect().bottom && getComputedStyle(card).position==='absolute'){
        $('article').style.paddingBottom=card.offsetHeight+'px'
        el.scrollIntoView({block:'center'})
@@ -338,13 +365,22 @@
        case 'go':await move(Number(v||opt.querySelector('input').value)-1);break
        case 'prev':await move(book.page-1);break
        case 'next':await move(book.page+1);break
-       case 'word':await lookup(el);break
+       case 'packs':api.packs();break
+       case 'selectPhrase':
+         selected={...selected,choosing:true}
+         $('article').style.paddingBottom=''
+         $('aside').innerHTML='<div class="bar">Нажми последнее слово фразы'+btn('close',icon('x'),'','','Отмена')+'</div>'
+         break
+       case 'word':
+         if(selected?.choosing)await lookup(selected.el,el)
+         else await lookup(el)
+         break
        case 'close':close();break
        case 'save': {
-         const meaning=selected.meaning||$('aside input').value.trim()
+         const meaning=selected.meaning||$('aside textarea').value.trim()
          if(!meaning)return say('Введи перевод.')
          await api.word(selected.key,meaning)
-         await lookup(selected.el);break
+         await lookup(selected.el,selected.end);break
        }
        case 'quiz':
          selected.el.textContent='_____'
@@ -376,7 +412,7 @@
        $('[data-do=type]').focus({preventScroll:true})
        return
      }
-     if(e.target.closest('#appearance,input,select'))return
+     if(e.target.closest('#appearance,input,textarea,select'))return
      if(e.key==='ArrowRight'||e.key==='ArrowLeft')run(()=>move(book.page+(e.key==='ArrowRight'?1:-1)))
    })
    picker.onchange=()=>{

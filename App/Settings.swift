@@ -105,7 +105,7 @@ struct Options: View {
                 }
                 Text("Словарь \(d.from.uppercased()) → \(d.to.uppercased()) · \(d.items.count) записей" + (s.pack.customDictionary ? " · свой" : ""))
             } else {
-                Text("Словаря для этого языка нет. Касание слова покажет его без перевода, перевод фраз работает через пакеты Apple.").foregroundStyle(.secondary)
+                Text("Словаря для этого языка нет. Для перевода слов и фраз нужен доступный на устройстве пакет Apple.").foregroundStyle(.secondary)
             }
             if !s.pack.has(.grammar) {
                 Text("Локальные подсказки по грамматике пока есть только для испанского.").font(.callout).foregroundStyle(.secondary)

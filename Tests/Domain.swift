@@ -37,6 +37,13 @@ import AVFoundation
         print("PASS · one data folder, schema 2 migration with backup, newer schema read only, retention, languages")
         let resources = URL(fileURLWithPath:"Data")
         let dict = try Lexicon(directory:resources)
+        for id in ["es-AR","es-ES","es-MX"] {
+            let regional=PackCatalog(resources:resources).lexicon("es",dialect:id)!
+            precondition(dict.items.keys.allSatisfy { regional.items[$0] != nil })
+            precondition(regional.items["caminábamos"]?.first=="caminar")
+            precondition(regional.items["había"]?.last?.contains("было")==true)
+            if id=="es-AR" { precondition(regional.items["plata"]?.last=="деньги · серебро") }
+        }
         let phrase = "no te hagas problema"
         let built = PackCatalog(resources:resources)
         precondition(built.lexicon("es")?.items[phrase] == nil)

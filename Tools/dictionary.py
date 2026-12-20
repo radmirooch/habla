@@ -6,8 +6,8 @@
 Input: .build/ru.gz, the Kaikki.org (Wiktextract) JSONL dump of ru.wiktionary.org.
 Output: {"surface form in lower case": ["lemma", "meaning · meaning"]}, up to 3 meanings.
 
-Spanish keeps the original build (Tools/extra.txt and Tools/context.txt) so that its
-output stays byte-identical to the shipped file. Other languages use a cleaner gloss
+Spanish adds inflections, Russian reverse translations and curated forms.
+Other languages use a cleaner gloss
 filter, map "form of" senses to their lemma, add regular inflections the dump lacks
 and the short curated lists from Tools/curate.py.
 """
@@ -15,6 +15,7 @@ import collections,gzip,json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'Tools'))
+from spanish import expand
 from curate import enrich,FORMS,rows
 
 DUMP=ROOT/'.build'/'ru.gz'
@@ -27,13 +28,19 @@ LETTERS={
  'pt':'a-záâãàçéêíóôõúü',
 }
 
-def read(langs):
+def read(langs,reverse):
     """One pass over the dump; returns {lang: [entry, ...]} in dump order."""
     keys={l:b'"lang_code": "%s"'%l.encode() for l in langs}
     found={l:[] for l in langs}
     with gzip.open(DUMP) as f:
         for line in f:
             head=line[:220]
+            if 'es' in langs and b'"lang_code": "ru"' in head and keys['es'] in line:
+                a=json.loads(line)
+                if a.get('lang_code')=='ru':
+                    for t in a.get('translations',[]):
+                        if t.get('lang_code')=='es' and t.get('word'):
+                            reverse[t['word']].append((a['word'],a.get('pos')))
             for l,k in keys.items():
                 if k in head:
                     a=json.loads(line)
@@ -48,7 +55,7 @@ def write(lang,result):
     path.write_bytes(data)
     return path
 
-# --- Spanish: the original algorithm, unchanged (output must not drift). ---
+# --- Spanish: direct entries take priority over inferred forms. ---
 def spanish(entries):
     words=collections.defaultdict(list)
     forms=collections.defaultdict(list)
@@ -338,9 +345,11 @@ def main(langs):
     unknown=[l for l in langs if l not in LETTERS]
     if unknown:sys.exit('unknown language: '+' '.join(unknown)+' (known: '+' '.join(LETTERS)+')')
     if not DUMP.exists():sys.exit('missing '+str(DUMP)+' (Kaikki ru.wiktionary JSONL, see docs/PACKS.md)')
-    found=read(langs)
+    reverse=collections.defaultdict(list)
+    found=read(langs,reverse)
     for lang in langs:
         count,result=spanish(found[lang]) if lang=='es' else generic(lang,found[lang])
+        if lang=='es':expand(result,found[lang],reverse)
         path=write(lang,result)
         print(lang,'headwords',count,'entries',len(result),'bytes',path.stat().st_size,path.relative_to(ROOT))
 

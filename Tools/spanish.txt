@@ -1,0 +1,246 @@
+# lemma | surface forms (including the lemma if needed) | Russian gloss
+el|los|определённый артикль мн. числа · их
+la|las|определённый артикль мн. числа · их
+de|del|из, от, о (de + el) · указывает на принадлежность
+a|al|к, в, на (a + el) · при
+un|unos|несколько, какие-то · примерно
+una|unas|несколько, какие-то · примерно
+su|sus|его, её, их · Ваши
+mi|mis|мои
+tu|tus|твои
+le|les|им · вам
+todo|toda|вся, целая
+todo|todos|все, каждый
+todo|todas|все (женский род)
+otro|otra|другая · ещё одна
+otro|otras otros|другие · ещё
+alguno|algún|какой-нибудь · какой-то
+alguno|alguna|какая-нибудь · какая-то
+alguno|algunas algunos|некоторые, несколько
+ninguno|ningún ninguna|никакой, никакая · ни один, ни одна
+este|este|этот · восток
+este|estos estas|эти
+ese|esa|та · эта
+ese|esos esas|те · эти
+aquel|aquella|та
+aquel|aquellos aquellas|те
+mucho|mucha|много · большая
+mucho|muchas muchos|много · многие
+tanto|tanta|столько · такая
+tanto|tantos tantas|столько · такие многочисленные
+tal|tales|такие
+cual|cuales|которые · какие
+cuyo|cuya cuyas cuyos|чья, чьи · которого, которой, которых
+mío|mía|моя
+mío|míos mías|мои
+tuyo|tuya|твоя
+tuyo|tuyos tuyas|твои
+suyo|suya suyas suyos|его, её, их · Ваш, Ваша, Ваши
+nuestro|nuestra|наша
+nuestro|nuestros nuestras|наши
+vuestro|vuestra|ваша
+vuestro|vuestros vuestras|ваши
+vosotros|vosotras|вы
+grande|gran|большой · великий
+primero|primer|первый
+tercero|tercer|третий
+vez|veces|разы · раз (несколько раз)
+razón|razones|причины, доводы
+cualquier|cualquier cualquiera|любой, какой угодно
+haber|he|я (в составе прошедшего времени) · вспомогательный глагол
+haber|has|ты (в составе прошедшего времени) · вспомогательный глагол
+haber|ha|он, она или Вы (в составе прошедшего времени) · вспомогательный глагол
+haber|hemos habéis han|вспомогательный глагол прошедшего времени
+haber|había habían|было, имелось · вспомогательный глагол прошедшего времени
+haber|habías habíamos habíais|вспомогательный глагол прошедшего времени
+haber|hubo|было, произошло
+haber|haya hayas hayan hayamos hayáis|пусть будет · вспомогательный глагол в сослагательном наклонении
+haber|habiendo habido|быть, иметься · вспомогательный глагол
+ser|soy|я есть, я являюсь
+ser|eres sos|ты есть, ты являешься
+ser|somos|мы есть, мы являемся
+ser|sois|вы есть, вы являетесь
+ser|era|был, была · эра
+ser|eras|ты был, была
+ser|éramos erais eran|были, являлись
+ser|sea seas seamos seáis sean|быть, являться (сослагательное наклонение)
+ser|sido|был, была, было (причастие)
+ser|siendo|будучи, являясь
+ser|fui fuiste|был, была · пошёл, поехал (ir)
+ser|fuimos fuisteis fueron|были · пошли, поехали (ir)
+ser|fueras fuéramos fuerais fueran fuese fueses fuésemos fueseis fuesen|быть или идти (сослагательное наклонение)
+ser|fuera|снаружи, вне · быть или идти (сослагательное наклонение)
+ir|voy vas va vamos vais van|идти, ехать · собираться что-то сделать
+ir|iba ibas íbamos ibais iban|шёл, ехал · собирался
+ir|vaya vayas vayamos vayáis vayan|идти, ехать (сослагательное наклонение)
+ir|ido yendo|идти, ехать
+estar|estoy estás está estamos estáis están|быть, находиться
+estar|esté estés estemos estéis estén|быть, находиться (сослагательное наклонение)
+estar|estado|состояние · государство · был, находился
+dar|doy das da damos dais dan dio diste dimos disteis dieron dé des demos deis den dado dando|давать, дать
+decir|digo dices dice decimos decís dicen|говорить, сказать
+decir|diciendo|говоря, сказав
+decir|diga digas digamos digáis digan|сказать, говорить
+decir|dicho|сказанный · сказано · поговорка
+ver|veo ves vemos veis vio vi viste vimos visteis vieron veía veías veíamos veíais veían vea veas veamos veáis vean visto|видеть, смотреть
+ver|viendo|видя, глядя
+venir|vengo vienes viene venimos venís vienen venga vengas vengamos vengáis vengan viniendo venido|приходить, приезжать
+tener|tenga tengas tengamos tengáis tengan teniendo tenido|иметь, обладать
+poder|pueda puedas podamos podáis puedan pudiendo podido|мочь, быть в состоянии
+querer|quiera quieras queramos queráis quieran queriendo querido|хотеть · любить
+hacer|hago haces hace hacemos hacéis hacen haga hagas hagamos hagáis hagan haciendo|делать, совершать
+hacer|hecho|сделанный · факт, событие
+saber|sabes sabe sabemos sabéis saben sepa sepas sepamos sepáis sepan sabiendo sabido|знать · уметь
+poner|pongo pones pone ponemos ponéis ponen ponga pongas pongamos pongáis pongan poniendo puesto|класть, ставить · надевать
+salir|salgo sales sale salimos salís salen salga salgas salgamos salgáis salgan saliendo salido|выходить · уезжать
+traer|traigo traes trae traemos traéis traen traiga traigas traigamos traigáis traigan trayendo traído|приносить, привозить
+oír|oigo oyes oye oímos oís oyen oyó oí oyeron oiga oyendo oído|слышать
+volver|vuelvo vuelves vuelve volvemos vuelven volví volvió volvieron vuelto volviendo|возвращаться · снова что-то делать
+morir|muero mueres muere mueren murió murieron muriendo muerto|умирать, умереть
+pedir|pido pides pide piden pidió pidieron pidiendo|просить, заказывать
+seguir|sigo sigues sigue siguen siguió siguieron siguiendo|следовать · продолжать
+leer|leyó leyeron leyendo leído leí|читать
+creer|creyó creyeron creyendo creído creí|верить · считать
+caer|cayó cayeron cayendo caído caí|падать
+decir|dime|скажи мне
+decir|dijo|сказал, сказала
+replicar|replicar replicó|возразить · ответить
+oh|oh|о! · ах!
+ah|ah|ах! · а!
+merced|merced|милость · в обращении «vuestra merced» — Ваша милость
+cura|cura|священник · лечение
+escudero|escudero|оруженосец
+duque|duque|герцог
+duquesa|duquesa|герцогиня
+mancha|mancha|пятно · Ла-Манча (регион Испании)
+quijote|quijote|Кихот (в имени Дон Кихот) · мечтатель, идеалист
+andante|andante|странствующий, бродячий
+mismo|mesmo|тот же, сам (старое написание mismo)
+este|deste|из этого, этого (устаревшее de este)
+este|desta|из этой, этой (устаревшее de esta)
+vuestro|vuesa|ваша (устаревшее)
+ventura|ventura|судьба · удача
+menester|menester|необходимость · дело
+doncella|doncella|девушка · служанка
+castillo|castillo|замок, крепость
+venta|venta|продажа · постоялый двор
+aventura|aventura|приключение
+fama|fama|слава, известность
+ventero|ventero|хозяин постоялого двора
+ínsula|ínsula|остров (устаревшее)
+fonda|fonda|постоялый двор, гостиница
+sepulturero|sepulturero|могильщик
+embargo|embargo|арест имущества · sin embargo — однако
+escribano|escribano|писарь · нотариус
+clavo|clavo|гвоздь · гвоздика (пряность)
+crimen|crimen|преступление
+caminar|caminar|идти пешком · ходить, гулять
+pasear|pasear|гулять, прогуливаться
+preguntar|preguntar|спрашивать
+responder|responder respondió|отвечать
+hermoso|hermoso|красивый, прекрасный
+blanco|blanco|белый · мишень
+solo|solo|один, одинокий · только
+mismo|mismo|тот же · сам
+último|último|последний
+primero|primero|первый · сначала
+junto|juntos juntas|вместе
+aquello|aquello|то, то самое
+este|éste éstos|этот, эти
+este|ésta éstas|эта, эти
+ese|ése ésa ésos ésas|тот, та, те
+cuanto|cuantos cuantas|сколько · все, кто
+cuán|cuán|как, насколько
+estar|estando|находясь, будучи
+salir|salí saliste salió salimos salisteis salieron|выйти, уехать
+ser|fuere|будет (устаревшее сослагательное наклонение)
+ser|será|будет
+ser|sería|был бы, была бы
+haber|hubiera hubieran hubiese hubiesen|было бы · вспомогательный глагол
+deber|deber|быть должным · долг, обязанность
+deber|debía debían|должен был, должны были
+hablar|habla|говорит · речь
+decir|decirme|сказать мне
+decir|dígale|скажите ему, ей
+ver|verla|увидеть её
+ver|verme|увидеть меня
+dar|darle|дать ему, ей
+dar|diese diera|дал бы, дала бы
+dar|di|я дал, дала · скажи (decir)
+venir|ven|иди сюда · видят (ver)
+volver|volvía volvían|возвращался, возвращались
+sentido|sentido|смысл, значение · чувство · направление
+criado|criado|слуга · воспитанный
+criado|criados|слуги · воспитанные
+entendimiento|entendimiento|понимание · разум
+consigo|consigo|с собой · мне удаётся
+remedio|remedio|средство, лекарство · выход из положения
+valeroso|valeroso|храбрый, доблестный
+andante|andantes|странствующие
+bachiller|bachiller|бакалавр
+villa|villa|городок · вилла
+dicha|dicha|счастье · упомянутая
+lúgubre|lúgubre|мрачный, угрюмый
+júbilo|júbilo|ликование, радость
+repetir|repitió repitieron|повторил, повторили
+riesgo|riesgo|риск, опасность
+anterior|anterior|предыдущий, прежний
+hermoso|hermosísima hermosísimo|очень красивый, прекраснейший
+segundo|segunda|вторая
+suponer|supongo|полагаю, предполагаю
+detener|detuvo detuvieron|остановил, задержал · остановили, задержали
+carruaje|carruaje|экипаж, повозка
+abrir|abrió abrieron abrí abría|открывать, открыть
+escribir|escribió escribieron escribí|писать, написать
+conmigo|conmigo|со мной
+contigo|contigo|с тобой
+gustar|gustar gusta gustan gustaba gustaban gustó|нравиться
+gustar|gustaría|хотелось бы · понравилось бы
+gustar|gustas|нравишься
+señor|señor|господин, сеньор
+señora|señora|госпожа, сеньора
+piso|piso|этаж · квартира · пол
+factura|factura facturas|счёт, счёт-фактура
+padre|padre|отец · священник
+saludar|saluda saludas saludan|приветствовать, здороваться
+escribir|escrito escrita escritos escritas|написанный, написано
+empezar|empiezo empiezas empieza empiezan|начинать
+leer|leo lees lee leemos leéis leen|читать
+sonreír|sonrío sonríes sonríe sonríen|улыбаться
+reír|ríes ríe ríen|смеяться
+bienvenido|bienvenida bienvenidos bienvenidas|добро пожаловать · приветствие
+llevar|llevarle|отнести ему, ей
+herramienta|herramienta herramientas|инструмент, орудие
+maceta|maceta macetas|цветочный горшок
+imprescindible|imprescindible imprescindibles|необходимый, незаменимый
+añadir|añadió añadieron|добавил, добавили
+decir|dígame díganme|скажите мне
+saludar|saludar|приветствовать, здороваться
+o|o|или
+
+bien|bien|хорошо · верно · благо, добро
+mal|mal|плохо · неправильно · зло
+donde|donde|где · куда · там, где
+bajo|bajo|под · низкий · бас
+ya|ya|уже · сейчас · больше (с отрицанием)
+nada|nada|ничего · ничто · совсем не
+hacer|hizo|сделал, сделала
+hacer|hicieron|сделали
+tener|tengo|у меня есть · имею
+tener|tienes|у тебя есть · имеешь
+tener|tiene|у него, у неё или у Вас есть · имеет
+tener|tenemos|у нас есть · имеем
+tener|tenéis|у вас есть · имеете
+tener|tienen|у них или у вас есть · имеют
+querer|quiero|хочу · люблю
+querer|quieres|хочешь · любишь
+querer|quiere|хочет · любит · хотите (Вы)
+querer|queremos|хотим · любим
+querer|queréis|хотите · любите
+querer|quieren|хотят · любят · хотите (вы)
+poder|puedo|могу
+poder|puedes|можешь
+poder|puede|может · можете (Вы)
+poder|podemos|можем
+poder|podéis|можете
+poder|pueden|могут · можете

@@ -34,9 +34,9 @@
    "from": "es",
    "to": "ru",
    "file": "dict/es-ru.json",
-   "bytes": 1960806,
-   "sha256": "aefd59ae95f860f8ff45bbcd8a4dcc14b966c843dd422fd150313a54ee02448c",
-   "entries": 22968,
+   "bytes": 7751737,
+   "sha256": "4459743e7240db20b406403ea1915fcb79a7d0c16f489410fa06af60e59cb2fd",
+   "entries": 124554,
    "license": "CC BY-SA 4.0",
    "source": "Wiktionary (ru) via kaikki.org"
   },

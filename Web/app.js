@@ -161,11 +161,16 @@ async function library(){
  try{
    const store=await storage.library()
    await window.mountBooks(host,{...store,list:store.metadata,lang:host.lang,
-     lookup(key){
+     async lookup(key){
+       if(catalogPending)await startup
+       if(dictState==='loading')await dictionaryLoaded
        const word=saved(key)
        const pair=Object.hasOwn(dict,key)?dict[key]:null
-       return {meaning:word?.meaning||pair?.[1]||'',scheduled:!!word&&word.scheduled!==false}
+       return {meaning:word?.meaning||pair?.[1]||phrase(key)||'',lemma:word?.lemma||pair?.[0],
+         scheduled:!!word?.meaning&&word.scheduled!==false}
      },
+     fallback:wordFallback,
+     packs:packsPanel,
      async word(key,meaning){
        if(storage.status.readOnly||changingPack||host.lang!==lang)throw Error('Словарь сейчас недоступен.')
        const old=saved(key)
@@ -225,11 +230,44 @@ const knownPhrase=text=>{
  return saved(key)?.meaning||phrase(text)||(!/[¿?]/u.test(text)||localKeys.has(key)?dict[key]?.[1]:undefined)
 }
 let mt=null,mtReady=false,mtFailed=false,mtHave=new Set()
-// The engine needs much memory, so it runs only while the phrase view is on.
-function phrasing(){
- const on=mtReady&&!mtFailed&&db.mode==='По фразам'
+// Reuse the phrase worker. A lookup outside phrase mode leases it briefly.
+let releaseWordEngine
+function phrasing(forWord=false){
+ const on=mtReady&&!mtFailed&&(forWord||db.mode==='По фразам')
  if(!on){mt?.close();mt=null;return null}
  return mt??=new Phrases(packs.translatorFor(lang,catalog).files,()=>{mt=null;mtFailed=true;refresh();notify('Не хватило памяти для перевода фраз. Субтитры продолжаются.')})
+}
+async function wordFallback(text){
+ const code=lang
+ if(catalogPending)await startup
+ if(dictState==='loading')await dictionaryLoaded
+ if(code!==lang)return {}
+ const known=saved(text)?.meaning||dict[text]?.[1]
+ if(known)return {definition:known}
+ if(!mtReady&&dictState==='missing')return {hint:'Для этого языка нужен словарь.',packs:true}
+ if(!mtReady){
+   if(!packs.translatorFor(code,catalog))return {hint:'В словаре нет перевода. Можно добавить свой словарь.',packs:true}
+   return {hint:'Для слов вне словаря установи пакет «Переводит фразы».',packs:true}
+ }
+ const unavailable={hint:'Не удалось получить перевод на устройстве.'}
+ let timer,engine
+ try{
+   clearTimeout(releaseWordEngine)
+   engine=phrasing(true)
+   if(!engine)return unavailable
+   const value=engine.get(text)||await new Promise(resolve=>{
+     timer=setTimeout(()=>resolve(''),15000)
+     engine.want(text,resolve)
+   })
+   if(code!==lang||!/[а-яё]/i.test(value)||value.length>600)return unavailable
+   return {translation:value}
+ }catch{return unavailable}
+ finally{
+   clearTimeout(timer)
+   if(engine&&db.mode!=='По фразам')releaseWordEngine=setTimeout(()=>{
+     if(mt===engine&&db.mode!=='По фразам'){mt.close();mt=null}
+   },20000)
+ }
 }
 // Reserve the line first, fill it later. A long reply gets two lines.
 function phraseLine(node,text,draft=false){
@@ -671,6 +709,7 @@ function lookup(term,group=term,record=false,origin=null){
   (group&&group!==term?item('expression',group,saved(group)?.meaning||dict[group]?.[1]||'Выражение','words',group):'')+
   (selection?btn('chooseEnd','Перевести несколько слов','link','words'):'')+
   (simple?'<details><summary>Изменить перевод или уровень</summary>':'')+
+  (!meaning?'<p id="wordFallback" class="help">Ищу перевод на устройстве…</p>':'')+
   '<label>Значение<textarea id="meaning" rows="2" maxlength="600">'+h(meaning)+'</textarea></label>'+
   '<label>Уровень<select id="level">'+options(levels,levels[word?.level||0])+'</select></label>'+
   (word?.hits?'<p class="help">Запросов перевода · '+word.hits+'</p>':'')+
@@ -679,6 +718,16 @@ function lookup(term,group=term,record=false,origin=null){
   (filmActions?'':simple?btn('saveWord',scheduled?'Готово':'В словарик','primary',scheduled?'check':'plus',term):
     '<label class="row"><input type="checkbox" id="schedule" '+(!word||word.scheduled!==false?'checked':'')+'>Повторять по карточкам</label>'+btn('saveWord','Сохранить','primary','save',term))+
   (word&&!simple?btn('deleteWord','Удалить слово','danger','',term):''))
+ if(!meaning){
+   const field=$('#meaning'),note=$('#wordFallback')
+   wordFallback(term).then(({translation,hint,packs,definition})=>{
+     if(!note.isConnected||!sheet.open)return
+     if(field.value){note.hidden=true;return}
+     if(definition){field.value=definition;note.hidden=true;return}
+     if(translation)field.value=translation
+     note.innerHTML=translation?'Машинный перевод · проверь значение':h(hint)+(packs?btn('packs','Модели и словари','link'):'')
+   })
+ }
 }
 let position=0,matchIndex=0,historyScope='Все'
 const pageSize=36
@@ -1489,7 +1538,11 @@ function dictButton(){
 function dictNote(){
  return dictState==='missing'||dictState==='none'?'<p class="help">Словарь '+h(pair())+' · '+h(dictMessage())+'</p>'+dictButton():''
 }
-async function loadDictionary(code=lang){
+let dictionaryLoaded=Promise.resolve(),dictionaryRevision=0
+function loadDictionary(code=lang){
+ return dictionaryLoaded=readWords(code,++dictionaryRevision)
+}
+async function readWords(code,revision){
  dictState='loading';dict={};dictNames=[]
  const names=[],overrides=new Set()
  let base=null,missing=false
@@ -1501,16 +1554,33 @@ async function loadDictionary(code=lang){
      else names.push(d.name+' ('+(packs.bundled(d,build)?'встроенный':'из каталога')+')')
    }
    const local=packs.dialectsFor(code,catalog).find(x=>x.item.id===db.dialects[code])
-   if(local&&await packs.installed(local)){const entries=await packs.readDictionary(local,null);for(const k of Object.keys(entries))overrides.add(k);base=Object.assign(base||{},entries);names.push(local.item.name)}
+   // An unavailable extension must not discard the main dictionary.
+   async function supplement(name,read,regional=false){
+     try{
+       const entries=await read()
+       if(!entries||!Object.values(entries).every(v=>Array.isArray(v)&&typeof v[1]==='string'&&v[1].trim()))throw Error()
+       for(const [k,pair] of Object.entries(entries)){
+         overrides.add(k)
+         // Dialect leads, but retain other meanings (plata: money and silver).
+         if(regional&&!k.includes(' ')&&Object.hasOwn(base||{},k)){
+           const alternatives=[...new Set((pair[1]+' · '+base[k][1]).split(' · '))]
+           pair[1]=alternatives.slice(0,3).join(' · ').slice(0,600)
+         }
+       }
+       base=Object.assign(base||{},entries);names.push(name)
+     }catch{
+       if(code===lang&&revision===dictionaryRevision)notify('Не удалось открыть дополнение «'+name+'».')
+     }
+   }
+   if(local)await supplement(local.item.name,async()=>await packs.installed(local)?packs.readDictionary(local,null):null,true)
    for(const u of db.packs.dictionaries.filter(x=>x.from===code)){
-     const entries=await packs.userDictionary(u)
-     if(entries){for(const k of Object.keys(entries))overrides.add(k);base=Object.assign(base||{},entries);names.push(u.name+' (свой)')}
+     await supplement(u.name+' (свой)',()=>packs.userDictionary(u))
    }
  }catch{
-   if(code===lang){dictState='error';notify('Словарь не загружен. Перезагрузи страницу с подключением.')}
+   if(code===lang&&revision===dictionaryRevision){dictState='error';notify('Словарь не загружен. Перезагрузи страницу с подключением.')}
    return
  }
- if(code!==lang)return
+ if(code!==lang||revision!==dictionaryRevision)return
  dictNames=names;localKeys=overrides
  dict=base||{}
  dictState=base?'ready':missing?'missing':'none'
@@ -1727,7 +1797,7 @@ if('serviceWorker' in navigator){
    notify(offlineError)
  })
 }else offlineError='В этом браузере Habla не откроется без сети. Подойдут Safari или Chrome.'
-Promise.all([packs.loadCatalog().catch(e=>{notify(e.message);return null}),packs.loadBuild()]).then(async ([c,b])=>{
+const startup=Promise.all([packs.loadCatalog().catch(e=>{notify(e.message);return null}),packs.loadBuild()]).then(async ([c,b])=>{
  catalog=c;build=b;catalogPending=false
  if(!storage.status.readOnly&&!allLanguages().some(l=>l.code===lang)&&catalog){lang='es';db.language='es'}
  index()
