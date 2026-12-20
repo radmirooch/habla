@@ -71,7 +71,7 @@
      <input type="file" hidden accept=".epub,.txt,application/epub+zip,text/plain">`
    const $=s=>root.querySelector(s), view=$('#view'), notice=$('[role=status]'), picker=$('[type=file]')
    const lang=api.lang
-   let mine=[],book,pages,tab='mine',query='',size=21,busy=false,selected,words=[],timer
+   let mine=[],book,pages,tab='mine',query='',busy=false,selected,words=[],timer
    const find=id=>mine.find(b=>b.id===id)
    const available=()=>mine.filter(b=>b.lang===lang).sort((a,b)=>b.time-a.time)
    function say(message) {
@@ -162,36 +162,126 @@
      if(!data?.length) throw Error('Текст недоступен. Добавь книгу заново.')
      book=b;pages=data;draw()
    }
+   // Per device, across books. Only accept known options from storage.
+   const defaults={theme:'auto',font:'system',size:21,spacing:'normal',margin:'normal',highlight:true}
+   const fonts={
+     system:['Системный','-apple-system, BlinkMacSystemFont, system-ui, sans-serif'],
+     georgia:['Georgia','Georgia, serif'],
+     palatino:['Palatino','Palatino, "Palatino Linotype", serif'],
+     avenir:['Avenir','Avenir, "Avenir Next", system-ui, sans-serif']
+   }
+   const themes={auto:'Авто',light:'Белая',paper:'Бумага',night:'Ночь'}
+   const spacing={tight:1.35,normal:1.6,loose:1.9}
+   const margins={tight:'clamp(12px, 3vw, 24px)',normal:'clamp(20px, 5vw, 48px)',loose:'clamp(32px, 9vw, 86px)'}
+   let prefs={...defaults}
+   async function loadPrefs(){
+     const saved=await api.get('reader') || {size:await api.get('size')}
+     for(const [key,choices] of Object.entries({theme:themes,font:fonts,spacing,margin:margins})){
+       if(Object.hasOwn(choices,saved[key]))prefs[key]=saved[key]
+     }
+     if(Number.isInteger(saved.size))prefs.size=Math.max(16,Math.min(36,saved.size))
+     if(typeof saved.highlight==='boolean')prefs.highlight=saved.highlight
+   }
+   function applyPrefs(){
+     // Keep the first fully visible word in place as line wrapping changes.
+     const top=$('.tools').getBoundingClientRect().bottom
+     const anchor=view.scrollTop>0 && Array.from(root.querySelectorAll('.word')).find(w=>w.getBoundingClientRect().top>=top)
+     const before=anchor && anchor.getBoundingClientRect().top
+     view.dataset.theme=prefs.theme
+     view.classList.toggle('plain',!prefs.highlight)
+     const style=$('article').style
+     style.fontFamily=fonts[prefs.font][1]
+     style.fontSize=prefs.size+'px'
+     style.lineHeight=spacing[prefs.spacing]
+     style.paddingInline=margins[prefs.margin]
+     if(anchor)view.scrollTop+=anchor.getBoundingClientRect().top-before
+   }
+   function stylePanel(){
+     const choices=(key,values)=>Object.entries(values).map(([id,name])=>
+       `<button data-pref="${key}" value="${id}">${name}</button>`).join('')
+     const panel=$('#appearance')
+     panel.innerHTML=`<div class="bar"><b>Вид текста</b>${btn('done','Готово')}</div>
+       <div class="themes" role="group" aria-label="Тема чтения">${choices('theme',themes)}</div>
+       <label>Шрифт<select id="face">${Object.entries(fonts).map(([id,[name]])=>`<option value="${id}">${name}</option>`).join('')}</select></label>
+       <div class="bar">Размер<div class="stepper">
+         <button data-pref="size" value="-1" aria-label="Мельче">А−</button><output></output>
+         <button data-pref="size" value="1" aria-label="Крупнее">А+</button></div></div>
+       <div class="bar">Интервал<div class="stepper" role="group" aria-label="Межстрочный интервал">
+         ${choices('spacing',{tight:'1,35',normal:'1,6',loose:'1,9'})}</div></div>
+       <div class="bar">Поля<div class="stepper" role="group" aria-label="Поля">
+         ${choices('margin',{tight:'Узкие',normal:'Средние',loose:'Шире'})}</div></div>
+       <label>Подсветка слов<input type="checkbox" id="highlight"></label>
+       <button data-pref="reset">Вернуть исходный вид</button>`
+     $('#face').onchange=e=>changePref('font',e.target.value)
+     $('#highlight').onchange=e=>changePref('highlight',e.target.checked)
+     syncPanel()
+   }
+   function syncPanel(){
+     $('#face').value=prefs.font
+     $('#face').style.fontFamily=fonts[prefs.font][1]
+     $('#highlight').checked=prefs.highlight
+     $('#appearance output').textContent=prefs.size
+     for(const el of root.querySelectorAll('#appearance [data-pref]')){
+       const key=el.dataset.pref
+       if(key==='size')el.disabled=Number(el.value)<0?prefs.size<=16:prefs.size>=36
+       else if(key!=='reset')el.setAttribute('aria-pressed',String(prefs[key]===el.value))
+     }
+   }
+   function changePref(key,value){
+     if(key==='reset')prefs={...defaults}
+     else if(key==='size')prefs.size+=Number(value)
+     else prefs[key]=value
+     applyPrefs()
+     syncPanel()
+     api.put('reader',{...prefs}).catch(()=>say('Не удалось сохранить вид текста на устройстве.'))
+   }
+   function showPanel(show){
+     const panel=$('#appearance')
+     if(!panel)return
+     const trigger=$('[data-do=type]')
+     if(show){
+       close()
+       $('#options').hidden=true
+       stylePanel()
+     }
+     panel.hidden=!show
+     trigger.setAttribute('aria-expanded',String(show))
+     if(show){
+       panel.scrollTop=0
+       $('[data-do=done]').focus({preventScroll:true})
+     }
+   }
    function draw() {
      selected=null; words=[]
      const i=book.page, marked=book.marks.includes(i)
      const body=pages[i].trim().split('\n').map((line,n)=>'<p'+(!n&&(!i||/^(cap[ií]tulo|chapter|capitolo|parte|libro)\s/i.test(line))?' class="chapter"':'')+'>'+h(line).replace(/[\p{L}\p{M}]+(?:[’\-][\p{L}\p{M}]+)*/gu,w=>{
         const n=words.push(w)-1
-        return btn('word',w,'word',n)
+        return `<span role="button" tabindex="0" data-do="word" data-index="${n}" class="word">${w}</span>`
      })+'</p>').join('')
      view.className='reading'
      view.innerHTML=`<div class="bar tools">${btn('mine',icon('chevron-left')+' Книги')}<b>${h(book.title)}</b>
-       ${btn('type','Aa','','','Размер текста')+btn('mark',icon('bookmark'),marked?'filled':'','',marked?'Снять закладку':'Поставить закладку')}</div>
-       <div id="options" hidden></div><div class="spread"><article style="font-size:${size}px">${body}</article>
+       ${btn('type','Aa','','','Вид текста')+btn('mark',icon('bookmark'),marked?'filled':'','',marked?'Снять закладку':'Поставить закладку')}</div>
+       <div id="appearance" role="region" aria-label="Вид текста" hidden></div><div id="options" hidden></div><div class="spread"><article>${body}</article>
        <aside hidden></aside></div>
        <footer>${btn('prev',icon('chevron-left'),'','','Назад')+btn('jump',`${i+1} / ${book.count} ▾`)+btn('next',icon('chevron-right'),'','','Вперёд')}</footer>`
+     view.scrollTop=0
+     applyPrefs()
      $('[data-do=prev]').disabled=!i
      $('[data-do=next]').disabled=i===book.count-1
-     view.scrollTop=0
    }
    async function move(page) {
      if(!Number.isInteger(page)||page<0||page>=book.count)return
      await save({...book,page,time:Date.now()});draw()
    }
    function close() {
-     if(selected)selected.el.textContent=words[selected.el.value]
+     if(selected)selected.el.textContent=words[selected.el.dataset.index]
      $('article').style.paddingBottom=''
      $('aside').hidden=true
      $('.chosen')?.classList.remove('chosen')
      selected=null
    }
    async function lookup(el) {
-     const key=words[el.value].toLowerCase().normalize('NFC')
+     const key=words[el.dataset.index].toLowerCase().normalize('NFC')
      if(key.length>120)return
      const {meaning,scheduled}=await api.lookup(key)
      close();selected={key,meaning,el};el.classList.add('chosen')
@@ -208,6 +298,7 @@
    }
    async function action(el) {
      const v=el.value, opt=$('#options')
+     if(el.dataset.do!=='type' && book && !$('#appearance').hidden)showPanel(false)
      switch(el.dataset.do){
        case 'mine': tab='mine';query='';shelf();break
        case 'catalog':
@@ -228,17 +319,15 @@
          const b=find(v), data=await api.get('text-'+v)
          await save({...b,time:Date.now()});open(b,data);break
        }
-       case 'type':case 'jump': {
-         if(!opt.hidden&&opt.dataset.current===el.dataset.do){opt.hidden=true;break}
-         opt.hidden=false;opt.dataset.current=el.dataset.do
-         opt.innerHTML=el.dataset.do==='type'?btn('font','A−','',-2)+btn('font','A+','',2):
-           `<input type="number" min="1" max="${book.count}" value="${book.page+1}" aria-label="Страница">${btn('go','Перейти')}
+       case 'type':showPanel($('#appearance').hidden);break
+       case 'done':$('[data-do=type]').focus({preventScroll:true});break
+       case 'jump': {
+         if(!opt.hidden){opt.hidden=true;break}
+         opt.hidden=false
+         opt.innerHTML=`<input type="number" min="1" max="${book.count}" value="${book.page+1}" aria-label="Страница">${btn('go','Перейти')}
              ${book.marks.length?'Закладки '+book.marks.map(n=>btn('go',n+1,'',n+1)).join(''):''}`
          break
        }
-       case 'font':
-         size=Math.min(36,Math.max(16,size+Number(v)));$('article').style.fontSize=size+'px'
-         await api.put('size',size);break
        case 'mark': {
          const marks=book.marks.includes(book.page)?book.marks.filter(i=>i!==book.page):[...book.marks,book.page].sort((a,b)=>a-b)
          await save({...book,marks})
@@ -270,11 +359,24 @@
      }
    }
    root.addEventListener('click',e=>{
-     const el=e.target.closest('button')
-     if(el)run(()=>action(el))
+     const el=e.target.closest('button,.word')
+     if(el?.dataset.pref)changePref(el.dataset.pref,el.value)
+     else if(el)run(()=>action(el))
+     else if(!e.target.closest('#appearance'))showPanel(false)
    })
    root.addEventListener('keydown',e=>{
-     if(!book||e.target.tagName==='INPUT')return
+     if(!book)return
+     if(e.target.matches('.word') && (e.key==='Enter'||e.key===' ')){
+       e.preventDefault()
+       e.target.click()
+       return
+     }
+     if(e.key==='Escape' && !$('#appearance').hidden){
+       showPanel(false)
+       $('[data-do=type]').focus({preventScroll:true})
+       return
+     }
+     if(e.target.closest('#appearance,input,select'))return
      if(e.key==='ArrowRight'||e.key==='ArrowLeft')run(()=>move(book.page+(e.key==='ArrowRight'?1:-1)))
    })
    picker.onchange=()=>{
@@ -283,7 +385,7 @@
    }
    await run(async()=>{
      mine=await api.list()
-     size=await api.get('size')||21
+     await loadPrefs()
      shelf()
    })
  }

@@ -45,6 +45,25 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
                 try await shot("translation")
                 _=try await run("q('[data-do=save]').click()")
                 try await wait(".actions b")
+                _=try await run("q('[data-do=type]').click()")
+                try await wait("#face")
+                _=try await run("""
+                const face=q('#face')
+                face.value='avenir'
+                face.dispatchEvent(new Event('change'))
+                q('[data-pref=theme][value=paper]').click()
+                q('[data-pref=margin][value=tight]').click()
+                q('[data-pref=spacing][value=loose]').click()
+                q('[data-pref=size][value="1"]').click()
+                q('#highlight').click()
+                """)
+                let rowsSeparated=try await run("""
+                const rows=Array.from(q('#appearance').children)
+                return rows.every((el,i)=>i===0 || el.getBoundingClientRect().top >= rows[i-1].getBoundingClientRect().bottom)
+                """)
+                precondition(rowsSeparated as? Bool == true)
+                try await shot("appearance")
+                _=try await run("q('[data-do=done]').click()")
                 _=try await run("q('[data-do=next]').click()")
                 try await wait("[data-do=next]:disabled")
             } else {
@@ -52,6 +71,16 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
                 try await shot("shelf")
                 _=try await run("q('[data-do=open]').click()")
                 try await wait("[data-do=next]:disabled")
+                _=try await run("q('[data-do=type]').click()")
+                try await wait("#face")
+                let restored=try await run("""
+                return q('#face').value==='avenir' && q('#view').dataset.theme==='paper'
+                    && q('article').style.fontSize==='22px' && !q('#highlight').checked
+                    && q('[data-pref=margin][aria-pressed=true]').value==='tight'
+                    && q('[data-pref=spacing][aria-pressed=true]').value==='loose'
+                """)
+                precondition(restored as? Bool == true)
+                _=try await run("q('[data-pref=reset]').click(); q('[data-do=done]').click()")
                 try await shot("night")
                 _=try await run("q('[data-do=mine]').click()")
                 try await wait("#results")

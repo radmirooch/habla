@@ -87,7 +87,7 @@ struct Books: NSViewRepresentable {
                 .map { try String(contentsOf:$0,encoding:.utf8) }
         default: break
         }
-        guard key.range(of:#"\A(size|(meta|text)-[a-zA-Z0-9-]{1,64})\z"#,options:.regularExpression) != nil else {
+        guard key.range(of:#"\A(reader|size|(meta|text)-[a-zA-Z0-9-]{1,64})\z"#,options:.regularExpression) != nil else {
             throw CocoaError(.fileReadInvalidFileName)
         }
         let file=folder.appendingPathComponent(key+".json")
