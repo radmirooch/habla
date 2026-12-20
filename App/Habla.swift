@@ -303,6 +303,9 @@ struct Home: View {
             }
             Group {
                 switch tab {
+                #if os(macOS)
+                case 5: Books().id(s.language)
+                #endif
                 case 1: History()
                 case 2: Words()
                 case 3: Study()
@@ -321,6 +324,9 @@ struct Home: View {
                 item(0,cinema.movie ? "Кино" : "Диалог",cinema.movie ? "film":"waveform")
                 #else
                 item(0,"Диалог","waveform")
+                #endif
+                #if os(macOS)
+                item(5,"Книги","books.vertical")
                 #endif
                 item(1,"История","clock")
                 item(2,"Словарь","book")

@@ -1,10 +1,72 @@
 #if os(macOS)
 import AppKit
 import SwiftUI
+import WebKit
 
 // Compiled without App/Main.swift. The session is in memory only.
 let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r"
 @main struct PanelCheck {
+    @MainActor static func books() async throws {
+        let resources=URL(fileURLWithPath:"Data")
+        let history=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+"/History.v2.json")
+        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:970,height:710),styleMask:[.titled],backing:.buffered,defer:false)
+        defer { window.orderOut(nil) }
+        for dark in [false,true] {
+            let session=Session(history:history,resources:resources)
+            session.select(language:"es")
+            let reader=LibraryBridge(session,dark:dark).reader()
+            window.contentView=reader
+            window.orderFront(nil)
+            func run(_ code:String) async throws -> Any? {
+                try await reader.evaluateJavaScript("(()=>{const r=document.querySelector('#library')?.shadowRoot,q=s=>r?.querySelector(s);"+code+"})()")
+            }
+            func wait(_ selector:String) async throws {
+                for _ in 0..<100 {
+                    if try await run("return !!q('\(selector)')") as? Bool == true { return }
+                    try await Task.sleep(for:.milliseconds(60))
+                }
+                let info=try await run("return r?.textContent || document.body.innerText")
+                fatalError("Reader timeout \(selector) \(String(describing:info))")
+            }
+            func shot(_ name:String) async throws {
+                try await Task.sleep(for:.milliseconds(200))
+                let image=try await reader.takeSnapshot(configuration:nil)
+                let data=NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!
+                try data.write(to:URL(fileURLWithPath:panelOut+"/books-"+name+".png"))
+            }
+            try await wait("#results")
+            if !dark {
+                _=try await run("q('[data-do=catalog]').click()")
+                try await shot("catalog")
+                _=try await run("q('[value=sur]').click()")
+                try await wait("article")
+                _=try await run("Array.from(r.querySelectorAll('.word')).find(el=>el.textContent==='casa').click()")
+                try await wait("[data-do=save]")
+                try await shot("translation")
+                _=try await run("q('[data-do=save]').click()")
+                try await wait(".actions b")
+                _=try await run("q('[data-do=next]').click()")
+                try await wait("[data-do=next]:disabled")
+            } else {
+                precondition(session.glossary.saved["casa"]?.readyForReview == true)
+                try await shot("shelf")
+                _=try await run("q('[data-do=open]').click()")
+                try await wait("[data-do=next]:disabled")
+                try await shot("night")
+                _=try await run("q('[data-do=mine]').click()")
+                try await wait("#results")
+                _=try await run("""
+                const dt=new DataTransfer(),f=q('input[type=file]')
+                dt.items.add(new File(['Hola mundo'],'local.txt'))
+                f.files=dt.files
+                f.dispatchEvent(new Event('change'))
+                """)
+                try await wait("article")
+                let title=try await run("return q('.tools b').innerText")
+                precondition(title as? String == "local")
+            }
+        }
+    }
     @MainActor static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -351,6 +413,7 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
             precondition(cinema.unlocked)
             cinema.close()
             precondition(!cinema.visible && !cinema.runningDemo && !p.isVisible)
+            try! await books()
             print("PASS · floating panel, demo, pause, lock, resize, reset, close")
             app.terminate(nil)
         }

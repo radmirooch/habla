@@ -46,6 +46,9 @@ def put(source,name):
     shutil.copyfile(source,target)
     files.append(name)
 
+reader=['Books/'+p.name for p in sorted((ROOT/'Data/Books').iterdir()) if p.suffix in ('.js','.css') and p.name!='mac.js']
+for name in reader: put(ROOT/'Data'/name,name)
+for p in sorted((ROOT/'Data/Books').glob('*.txt')): put(p,'Books/'+p.name)
 for name in SHELL: put(ROOT/'Web'/name,name)
 for name in NOTICES: put(ROOT/'Data'/name,name)
 engine=Path(args.engine) if args.engine else next((p for p in (ROOT/'.build/web-r/engine.wasm',ROOT/'.build/mobile/engine.wasm') if p.exists()),None)
@@ -89,7 +92,7 @@ info={'app':'Habla','version':name,'build':build,
 files.append('build.json')
 
 # Offline shell: interface, manifests, bundled dictionary, prompts, notices.
-shell=['./',*SHELL,*NOTICES,'build.json','packs/packs.json',*bundled,*prompts,
+shell=['./',*SHELL,*reader,*NOTICES,'build.json','packs/packs.json',*bundled,*prompts,
        *[v for v in voice if v not in VOICE_ON_DEMAND]]
 shell=[s for s in shell if s!='sw.js']
 h=sha256()

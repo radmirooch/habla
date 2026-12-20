@@ -59,9 +59,9 @@ function view(d){
  return empty()
 }
 
-async function indexed(){
+async function indexed(name=NAME){
  if(!globalThis.indexedDB)throw Error('IndexedDB недоступен')
- const open=indexedDB.open(NAME,1)
+ const open=indexedDB.open(name,1)
  open.onupgradeneeded=()=>open.result.createObjectStore(STORE)
  const db=await new Promise((resolve,reject)=>{
    open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);open.onblocked=()=>reject(Error('Хранилище занято другой вкладкой'))
@@ -73,6 +73,12 @@ async function indexed(){
    t.oncomplete=()=>resolve(r?.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Запись прервана'))
  })
  return {kind:'indexeddb',
+  insert:(book,pages)=>run('readwrite',s=>{
+    s.add(pages,'text-'+book.id)
+    return s.add(book,'meta-'+book.id)
+  }),
+  metadata:()=>run('readonly',s=>s.getAll(IDBKeyRange.bound('meta-','meta-\uffff'))),
+  clear:()=>run('readwrite',s=>s.clear()),
   get:key=>run('readonly',s=>s.get(key)),
   put:(key,value)=>run('readwrite',s=>s.put(value,key)),
   remove:key=>run('readwrite',s=>s.delete(key))}
@@ -208,9 +214,14 @@ export function save(data){
    return write
  }catch(e){return Promise.reject(e)}
 }
+let books
+export function library(){
+ return books??=indexed('habla-books')
+}
 export async function wipe(){
  if(readOnly||!backend)throw Error(status.message||'Только чтение')
  await last
+ if(globalThis.indexedDB)await (await library()).clear()
  await backend.put('data',empty())
  for(const key of ['meta','backup-v1'])await backend.remove(key)
  localStorage.removeItem(LEGACY);localStorage.removeItem(DIGEST);localStorage.removeItem('habla-theme');status.message=''

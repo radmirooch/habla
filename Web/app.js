@@ -11,6 +11,7 @@ import {provider,presets,configure as aiSettings,teacherPrompt,inspectPrompt} fr
 const $=s=>document.querySelector(s), app=$('#app'), sheet=$('#sheet'), panel=$('#panel')
 const h=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
+ books:'M3 4v16 M7 4v16 M11 4v16 M15 4l5 16',
  copy:'M8 8h12v13H8zM4 16H3V3h12v1',
  micOff:'M3 3l18 18M9 5a3 3 0 0 1 6 0v6M9 9v2a3 3 0 0 0 4 3M5 10v2a7 7 0 0 0 12 5M19 13v-3M12 19v3M8 22h8',
  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
@@ -90,6 +91,7 @@ const themes=[['auto','Как в системе'],['light','Светлая'],['d
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 const isDark=()=>db.theme==='dark'||db.theme!=='light'&&systemDark.matches
 function applyTheme(){
+ $('#library')?.classList.toggle('dark',isDark())
  document.documentElement.classList.toggle('dark',isDark())
  try{localStorage.setItem('habla-theme',db.theme)}catch{}
  status()
@@ -116,7 +118,7 @@ const langInfo=(code=lang)=>allLanguages().find(l=>l.code===code)||{code,name:pa
 const has=feature=>(langInfo().features||[]).includes(feature)
 const pair=()=>lang.toUpperCase()+' → RU'
 const ai=()=>provider(db.ai)
-const allSections={dialog:'Диалог',history:'История',words:'Словарь',study:'Практика',ai:'С ИИ'}
+const allSections={dialog:'Диалог',books:'Книги',history:'История',words:'Словарь',study:'Практика',ai:'С ИИ'}
 const sections=()=>Object.entries(allSections).filter(([k])=>k!=='ai'||ai().ready)
 // Stored value, the button, the choice, what it does.
 const modes=[['Под словами','Под словами','Перевод под словами','Слова и устойчивые выражения'],['По фразам','Под фразой','Перевод под фразой','Одна строка со смыслом всей фразы'],
@@ -150,10 +152,43 @@ function navigate(to){
  if(page==='dialog'&&active)follow=true
  sheet.close();page=to;detail=null;wordFilter='';query='';task=null;render();window.scrollTo(0,0)
 }
+async function library(){
+ const old=$('#library')
+ if(old?.lang===lang)return
+ const host=document.createElement('div')
+ host.id='library';host.lang=lang;host.classList.toggle('dark',isDark())
+ app.replaceChildren(host)
+ try{
+   const store=await storage.library()
+   await window.mountBooks(host,{...store,list:store.metadata,lang:host.lang,
+     lookup(key){
+       const word=saved(key)
+       const pair=Object.hasOwn(dict,key)?dict[key]:null
+       return {meaning:word?.meaning||pair?.[1]||'',scheduled:!!word&&word.scheduled!==false}
+     },
+     async word(key,meaning){
+       if(storage.status.readOnly||changingPack||host.lang!==lang)throw Error('Словарь сейчас недоступен.')
+       const old=saved(key)
+       const value=old?{...old,meaning,scheduled:true}:
+         {key,lang,lemma:dict[key]?.[0]||key,level:0,meaning,due:0,favorite:false,scheduled:true,hits:1}
+       if(old)db.words[db.words.indexOf(old)]=value
+       else db.words.unshift(value)
+       index()
+       try{await storage.save(db)}catch{
+         const i=db.words.indexOf(value)
+         if(i>=0)db.words.splice(i,1,...(old?[old]:[]))
+         index();throw Error(failedSave)
+       }
+     }
+   })
+ }catch{host.textContent='Не удалось открыть библиотеку. Проверь доступ к хранилищу.'}
+}
 function render(){
  status()
  document.documentElement.style.setProperty('--font',db.font+'px')
  $('nav').innerHTML='<div>'+sections().map(([k,v])=>btn(k,k==='dialog'&&movie?'Кино':v,k===page?'active':'',k==='dialog'&&movie?'film':k)).join('')+'</div>'
+ app.classList.toggle('books',page==='books')
+ if(page==='books'){library();return}
  app.innerHTML=({dialog:dialogPage,history:historyPage,words:wordsPage,study:studyPage,ai:aiPage})[page]()
  if(page==='dialog'&&active){
    const f=$('#feed')
@@ -1351,7 +1386,7 @@ async function act(action,v,el){
  case 'clearAi':cancel();chat=[];aiDraft='';render();break
  case 'cancel':cancel();sheet.close();refresh();break
  case 'wipe':
-   if(!active&&confirm('Удалить все записи, слова, задания и настройки Habla?')){
+   if(!active&&confirm('Удалить все записи, книги, слова, задания и настройки Habla?')){
      closeSetup();endVoices(true);voiceAI=voiceMatch=voiceReady=false;await removeVoice();cancel()
      const previous=db.packs;mt?.close();mt=null;mtReady=false
      await storage.wipe();db=empty();applyTheme();lang=db.language;timing=null;movie=false;blocked=false;banner();chat=[];key='';aiDraft='';favorites=false;subset='Все слова';order='Недавние';historyScope='Все';aiSource=lessonSelected=null;save()

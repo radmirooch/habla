@@ -691,6 +691,11 @@ final class Capture: SoundInput {
         }
         save()
     }
+    func commitBookWord(_ next:Archive) throws {
+        guard !readOnly else { throw CocoaError(.fileWriteNoPermission) }
+        if writable { try HistoryStore.write(next,to:file) }
+        archive=next
+    }
     func save() {
         pendingSave?.cancel()
         pendingSave = nil
