@@ -69,8 +69,13 @@ async function indexed(name=NAME){
  db.onversionchange=()=>db.close()
  const run=(mode,fn)=>new Promise((resolve,reject)=>{
    const t=db.transaction(STORE,mode),r=fn(t.objectStore(STORE))
-   t.commit?.()
-   t.oncomplete=()=>resolve(r?.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Запись прервана'))
+   // Chrome can finish a transaction before a large value has been decoded.
+   // Wait for the request as well as the transaction, including write errors.
+   let ready=!r, complete=false, value
+   if(r)r.onsuccess=()=>{value=r.result;ready=true;if(complete)resolve(value)}
+   if(mode==='readwrite')t.commit?.()
+   t.oncomplete=()=>{complete=true;if(ready)resolve(value)}
+   t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Запись прервана'))
  })
  return {kind:'indexeddb',
   insert:(book,pages)=>run('readwrite',s=>{

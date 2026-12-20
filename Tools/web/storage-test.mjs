@@ -14,7 +14,15 @@ globalThis.indexedDB={open(){
  if(!online)throw Error('unavailable')
  const open={result:{transaction(){
    const tx={objectStore:()=>({
-     get:k=>({result:structuredClone(records.get(k))}),
+     // Deliver the result after transaction completion, like a large read.
+     get:k=>{
+       const req={}
+       queueMicrotask(()=>queueMicrotask(()=>{
+         req.result=structuredClone(records.get(k))
+         req.onsuccess()
+       }))
+       return req
+     },
      put:(v,k)=>{records.set(k,structuredClone(v))},
      delete:k=>{records.delete(k)}
    })}

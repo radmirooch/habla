@@ -16,9 +16,10 @@ with ZipFile(buf,'w',ZIP_DEFLATED) as z:
 sys.stdout.buffer.write(buf.getvalue())
 `])
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ // Use disk-backed storage, as in an installed app. Incognito keeps blobs in memory.
+ const ctx=await chromium.launchPersistentContext('',{channel:'chrome',headless:true,
+   viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  try{
-  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   const p=await ctx.newPage(), errors=[]
   p.setDefaultTimeout(7000)
   p.on('pageerror',e=>errors.push(e.message))
@@ -39,7 +40,14 @@ sys.stdout.buffer.write(buf.getvalue())
     await snap('catalog')
     assert.equal(await p.locator('.tile').count(),24)
     // Exercise the large Latin-1 catalog path without contacting GitHub.
-    const novel=Buffer.alloc(2155394,'El niño vive en una casa.\n\n','latin1')
+    // Vary the text so compression cannot hide Chrome's deferred blob reads.
+    const novel=Buffer.alloc(2155394)
+    let seed=23
+    for(let i=0;i<novel.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      novel[i]=i%7===6?32:97+(seed>>>24)%26
+    }
+    novel.write('El niño vive en una casa. ',0,'latin1')
     await p.route('https://raw.githubusercontent.com/**',r=>r.fulfill({
       body:novel,headers:{'access-control-allow-origin':'*','content-type':'text/plain'}
     }))
@@ -67,7 +75,10 @@ sys.stdout.buffer.write(buf.getvalue())
     await snap('shelf')
     await ctx.setOffline(true)
     await open()
-    await act('open')
+    await act('open','pg2000')
+    await p.waitForSelector('[data-do=jump]:has-text("2000 /")')
+    await act('mine')
+    await act('open',await p.locator('.tile').filter({hasText:'Mi casa'}).locator('[data-do=open]').getAttribute('value'))
     await p.waitForSelector('.filled')
     await act('prev')
     await p.waitForSelector('article:has-text("Hola")')
@@ -98,5 +109,5 @@ sys.stdout.buffer.write(buf.getvalue())
     console.error(errors,await p.locator('#library').evaluate(el=>el.shadowRoot?.textContent.slice(-340)).catch(()=>null))
     await snap('failure');throw e
   }
- }finally{await browser.close()}
+ }finally{await ctx.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
