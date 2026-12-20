@@ -32,7 +32,7 @@ try{
   for(const k of ['x','-','+','t','~','d',''])await p.selectOption('#filter',k)
  }
  await p.click('#releases')
- assert.equal(await p.locator('.version').count(),21)
+ assert.equal(await p.locator('.version').count(),22)
  await p.click('#map')
  console.log('PASS',width)
  }
