@@ -88,6 +88,11 @@ struct Glossary {
         byID = Dictionary(entries.map { ($0.id,$0) },uniquingKeysWith:{ a,_ in a })
         saved = Dictionary(entries.map { ($0.word.lowercased(),$0) }, uniquingKeysWith:{ a,_ in a })
     }
+    func phrase(_ line:String) -> String? {
+        let key = line.lowercased().trimmingCharacters(in:.punctuationCharacters.union(.whitespacesAndNewlines))
+        if let value = saved[key]?.definition, !value.isEmpty { return value }
+        return dictionary?.items[key]?.last
+    }
     // Preserve the source indices even when several words share one gloss.
     func blocks(_ line: String, adaptive: Bool, savedOnly:Bool = false, single:Bool = false) -> [Gloss] {
         let tokens = line.split(whereSeparator:\.isWhitespace).map(String.init)
@@ -449,7 +454,7 @@ final class TranslationPump {
 }
 
 enum WordScope:String, CaseIterable {
-    case all = "Все", favorites = "Избранное", deck = "На повторении"
+    case mine = "Мой словарик", viewed = "Просмотренные", all = "Все слова"
 }
 enum WordSubset:String, CaseIterable {
     case all = "Все записи", phrases = "Выражения", studying = "Ещё учу", known = "Уже знаю", missing = "Без перевода"
@@ -479,8 +484,8 @@ struct WordIndex {
         let terms = Self.normalized(query).split(separator:" ").map(String.init)
         let found = items.compactMap { item -> Entry? in
             let entry = item.entry
-            if scope == .favorites && !entry.favorite { return nil }
-            if scope == .deck && !entry.progress.scheduled { return nil }
+            let mine = entry.favorite || entry.progress.scheduled
+            if scope == .mine && !mine || scope == .viewed && mine { return nil }
             switch subset {
             case .all: break
             case .phrases: guard entry.word.contains(where: \.isWhitespace) else { return nil }

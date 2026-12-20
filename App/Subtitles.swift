@@ -110,6 +110,16 @@ enum ReadingMode: String, CaseIterable {
         case .original: return "Без перевода"
         }
     }
+    var explanation: String {
+        switch self {
+        case .gloss: return "Слова и устойчивые выражения"
+        case .sentences: return "Одна строка со смыслом всей фразы"
+        case .adaptive: return "Слова с уровнем «Знаю» остаются без подписи"
+        case .original: return "Коснись слова, чтобы узнать значение"
+        case .literal: return "Без объединения в выражения"
+        case .personal: return "Слова, которые ты сохраняешь"
+        }
+    }
     var icon: String {
         switch self {
         case .gloss, .literal: return "textformat.abc"
@@ -123,13 +133,18 @@ enum ReadingMode: String, CaseIterable {
 
 struct ModeMenu: View {
     @EnvironmentObject var subtitles: Subtitles
+    private func choices(_ modes:[ReadingMode]) -> some View {
+        ForEach(modes,id:\.self) { m in
+            Button { subtitles.mode = m } label: {
+                Label(m.title,systemImage:subtitles.mode == m ? "checkmark" : m.icon)
+                Text(m.explanation)
+            }
+        }
+    }
     var body: some View {
         Menu {
-            Picker("Перевод",selection:$subtitles.mode) {
-                ForEach(ReadingMode.allCases,id:\.self) { m in
-                    Label(m.title,systemImage:m.icon).tag(m)
-                }
-            }.pickerStyle(.inline)
+            choices([.gloss,.sentences,.adaptive,.original])
+            Menu("Ещё") { choices([.literal,.personal]) }
         } label: {
             Label(subtitles.mode.title,systemImage:subtitles.mode.icon)
                 .labelStyle(.iconOnly).font(.title3).frame(minWidth:30,minHeight:30)
@@ -139,6 +154,31 @@ struct ModeMenu: View {
         #endif
         .fixedSize()
         .help(subtitles.mode.title)
+    }
+}
+
+// Only the original determines the number of reserved lines.
+private struct PhraseLayout: Layout {
+    let reserved: Bool
+    func sizeThatFits(proposal:ProposedViewSize,subviews:Subviews,cache:inout ()) -> CGSize {
+        let source = subviews[0].sizeThatFits(.init(width:proposal.width,height:nil))
+        let track:CGFloat = reserved ? (source.height > 44 ? 38 : 20) : 0
+        return CGSize(width:source.width,height:source.height + track)
+    }
+    func placeSubviews(in bounds:CGRect,proposal:ProposedViewSize,subviews:Subviews,cache:inout ()) {
+        let width = bounds.width
+        let source = subviews[0].sizeThatFits(.init(width:width,height:nil))
+        subviews[0].place(at:bounds.origin,anchor:.topLeading,proposal:.init(source))
+        if subviews.count > 1 {
+            subviews[1].place(at:CGPoint(x:bounds.minX,y:bounds.minY+source.height+2),anchor:.topLeading,
+                              proposal:.init(width:width,height:max(0,bounds.height-source.height-2)))
+        }
+    }
+}
+
+extension Bubble {
+    init(line:String,language:String? = nil,current:Bool = false,tap:@escaping (Int) -> Void) {
+        self.init(line:line,language:language,current:current,tap:{ i,_ in tap(i) })
     }
 }
 
@@ -153,8 +193,8 @@ struct Bubble: View {
     var partial = false
     var current = false
     var voice:Int? = nil
-    var tap: (Int) -> Void
-    @State private var output = TranslationBuffer()
+    var tap: (Int,String?) -> Void
+    @State var output = TranslationBuffer()
     @State private var pump = TranslationPump()
     @State private var appeared = false
 
@@ -183,22 +223,25 @@ struct Bubble: View {
         let mode = subtitles.mode
         let targeted = mode == .adaptive || mode == .personal
         let inline = mode == .gloss || mode == .literal || targeted
-        let request = SubtitleRequest(text:line,partial:partial,enabled:subtitles.active)
-        let pending = output.pending(request)
         let glossary = session.glossary(for:language ?? session.language)
+        let known = glossary.phrase(line)
+        let request = SubtitleRequest(text:line,partial:partial,enabled:subtitles.active && !(mode == .sentences && known != nil))
+        let pending = output.pending(request)
+        let full = known ?? (output.source == line ? output.value : nil)
+        let select: (Int) -> Void = { i in tap(i,full) }
         let presentation = glossary.presentation(request,output:output,inline:inline,adaptive:targeted,savedOnly:mode == .personal)
-        let hints = (mode == .literal ? glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.hints)
+        let hints = (mode == .literal ? glossary.blocks(line,adaptive:false,single:true).filter{$0.hint != nil} : presentation.full != nil && mode == .gloss ? glossary.blocks(line,adaptive:false).filter { $0.hint != nil } : presentation.hints)
             .filter { block in
                 guard block.words.count == 1, let word = block.words.first else { return true }
                 return glossary.saved[word.trimmingCharacters(in:.punctuationCharacters).lowercased()] != nil
                     || !QuietWords.contains(word,language:language ?? session.language)
             }
         let shape = RoundedRectangle(cornerRadius:15,style:.continuous)
-        VStack(alignment:.leading,spacing:0) {
+        PhraseLayout(reserved:mode == .sentences && (subtitles.active || known != nil)) {
             CaptionLayout(count:words.count,glosses:hints,inline:inline,
                           hintHeight:hintHeight) {
                 ForEach(words.indices,id:\.self) { i in
-                    Button { tap(i) } label: {
+                    Button { select(i) } label: {
                         Text(words[i]).font(.system(size:24,weight:.medium))
                             .lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(readingInk)
@@ -208,18 +251,17 @@ struct Bubble: View {
                         .transition(.opacity)
                 }
                 ForEach(hints) { block in
-                    Button { tap(block.id) } label: {
+                    Button { select(block.id) } label: {
                         Text(block.hint ?? "").font(.system(size:14)).lineLimit(1).minimumScaleFactor(0.85)
                             .multilineTextAlignment(.center).foregroundStyle(hintInk)
                             .contentTransition(.opacity)
                     }.buttonStyle(.plain).transition(.opacity)
                 }
             }
-            if let text = presentation.full {
-                Text(text).font(.system(size:14)).lineLimit(3).padding(.top,2)
+            if mode == .sentences, let text = known ?? presentation.full {
+                Text(text).font(.system(size:14)).lineLimit(2).minimumScaleFactor(0.8)
                     .foregroundStyle(hintInk.opacity(pending ? 0.8 : 1))
-                    .fixedSize(horizontal:false,vertical:true)
-                    .contentTransition(.opacity).transition(.opacity)
+                    .contentTransition(.opacity)
             }
         }
         .padding(.horizontal,13).padding(.vertical,8)

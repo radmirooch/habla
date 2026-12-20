@@ -577,7 +577,7 @@ final class Capture: SoundInput {
     func glossary(for code:String) -> Glossary {
         if code == language { return glossary }
         if let cached = otherGlossary, cached.0 == code { return cached.1 }
-        let result = Glossary(catalog.lexicon(code),archive.words(in:code))
+        let result = Glossary(catalog.lexicon(code,dialect:dialect(for:code)),archive.words(in:code))
         otherGlossary = (code,result)
         return result
     }
@@ -600,9 +600,18 @@ final class Capture: SoundInput {
             otherGlossary = (code,Glossary(previous.dictionary,archive.words(in:code)))
         }
     }
+    func dialect(for code:String) -> String {
+        let id = UserDefaults.standard.string(forKey:"dialect." + code) ?? ""
+        return catalog.dialects(for:code).contains { $0.id == id } ? id : ""
+    }
+    func chooseDialect(_ id:String) {
+        guard id.isEmpty || catalog.dialects(for:language).contains(where:{ $0.id == id }) else { return }
+        UserDefaults.standard.set(id,forKey:"dialect." + language)
+        loadDictionary()
+    }
     private func loadDictionary() {
         otherGlossary = nil
-        dictionary = catalog.lexicon(language)
+        dictionary = catalog.lexicon(language,dialect:dialect(for:language))
         rebuildGlossary()
     }
     func select(language code:String) {

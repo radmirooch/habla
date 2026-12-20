@@ -5,6 +5,19 @@ import AppKit
 #endif
 
 // Compact language switch next to the recognition button. It never opens the microphone.
+struct DialectPicker: View {
+    @EnvironmentObject var s: Session
+    var body: some View {
+        let choices = s.catalog.dialects(for:s.language)
+        if !choices.isEmpty {
+            Picker("Где говорят",selection:Binding(get:{ s.dialect(for:s.language) },set:s.chooseDialect)) {
+                Text("Не важно").tag("")
+                ForEach(choices,id:\.id) { Text($0.name ?? $0.id).tag($0.id) }
+            }
+        }
+    }
+}
+
 struct LanguageMenu: View {
     @EnvironmentObject var s: Session
     var body: some View {
@@ -12,6 +25,7 @@ struct LanguageMenu: View {
             Picker("Изучаемый язык",selection:Binding(get:{ s.language },set:{ s.select(language:$0) })) {
                 ForEach(s.catalog.languages) { Text($0.title).tag($0.code) }
             }.pickerStyle(.inline)
+            DialectPicker()
         } label: {
             Text(s.pack.name).font(.headline).frame(minHeight:30)
         }
@@ -29,6 +43,7 @@ private enum ImportKind { case model, dictionary }
 struct Options: View {
     @EnvironmentObject var s: Session
     @EnvironmentObject var teacher: TeacherSession
+    @EnvironmentObject var subtitles: Subtitles
     @Environment(\.dismiss) var dismiss
     @AppStorage("theme") private var theme = Theme.auto
     @State private var importing: ImportKind?
@@ -83,6 +98,7 @@ struct Options: View {
             Picker("Язык",selection:Binding(get:{ s.language },set:{ s.select(language:$0) })) {
                 ForEach(s.catalog.languages) { Text($0.title).tag($0.code) }
             }.disabled(s.phase != .idle)
+            DialectPicker()
             if let d = s.dictionary {
                 ForEach(s.catalog.user.dictionaries.filter { $0.from == s.language }) { item in
                     Text("Подключён словарь · " + item.name).font(.caption)
@@ -107,7 +123,8 @@ struct Options: View {
         Section("Показывать текст") { TimingPicker() }
     }
     @ViewBuilder private var recognitionSection: some View {
-        Section("Распознавание речи") {
+        Group {
+            Text("Распознаёт речь").font(.headline)
             Picker("Модель",selection:$s.backend) {
                 ForEach(Backend.allCases,id:\.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).disabled(s.loading || s.phase != .idle)
@@ -123,7 +140,7 @@ struct Options: View {
                 }
                 if let model = s.pack.model {
                     Label("TinyASR · работает без сети",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk)
-                    Text((s.pack.customModel ? "Своя модель · " : "Встроенная модель · ") + model.lastPathComponent)
+                    Text((s.pack.customModel ? "Своя модель · " : "Уже в приложении · ") + model.lastPathComponent)
                         .font(.callout).foregroundStyle(.secondary)
                 } else {
                     Text("Для этого языка нет модели TinyASR. Импортируй свою модель ниже или выбери Apple.").foregroundStyle(.secondary)
@@ -139,13 +156,14 @@ struct Options: View {
                 else if s.ready { Label("Пакет установлен",systemImage:"checkmark.circle.fill").foregroundStyle(accentInk) }
                 else {
                     Text("Для загрузки потребуется интернет. Размер пакета определяет система.")
-                    Button("Загрузить пакет Apple") { Task { await s.install() } }
+                    Button("Скачать пакет Apple") { Task { await s.install() } }
                 }
             }
         }
     }
     @ViewBuilder private var packsSection: some View {
         Section("Модели и словари") {
+            recognitionSection
             Text("Свои файлы хранятся только на этом Mac. Модель до 300 МБ можно выбрать выше. Словари дополняют встроенный, при совпадении побеждает последняя добавленная запись.")
                 .font(.callout).foregroundStyle(.secondary)
             ForEach(s.catalog.user.models) { m in
@@ -158,8 +176,13 @@ struct Options: View {
                     Spacer()
                     Button(role:.destructive) {
                         do { try s.removeModel(m.file); note = "Модель удалена." } catch { note = error.localizedDescription }
-                    } label: { Image(systemName:"trash") }.buttonStyle(.borderless).accessibilityLabel("Удалить модель")
+                    } label: { Text("Удалить") }.buttonStyle(.borderless).disabled(busy || s.phase != .idle)
                 }
+            }
+            Button("Добавить модель .tzf") { importing = .model }.disabled(busy || s.phase != .idle)
+            Text("Переводит слова").font(.headline)
+            ForEach(s.catalog.manifest.dictionaries,id:\.id) { d in
+                Text(LanguagePack.displayName(d.from) + " → русский · уже в приложении")
             }
             ForEach(s.catalog.user.dictionaries) { d in
                 HStack {
@@ -171,15 +194,27 @@ struct Options: View {
                     Spacer()
                     Button(role:.destructive) {
                         do { try s.removeDictionary(d.file); note = "Словарь удалён." } catch { note = error.localizedDescription }
-                    } label: { Image(systemName:"trash") }.buttonStyle(.borderless).accessibilityLabel("Удалить словарь")
+                    } label: { Text("Удалить") }.buttonStyle(.borderless).disabled(busy || s.phase != .idle)
                 }
             }
             HStack {
-                Button("Добавить модель .tzf") { importing = .model }
                 Button("Добавить словарь JSON") { importing = .dictionary }
                 if busy { ProgressView().controlSize(.small) }
             }.disabled(busy || s.phase != .idle)
             if !note.isEmpty { Text(note).font(.callout) }
+            Text("Переводит фразы").font(.headline)
+            Text(s.pack.name + " → русский · Apple")
+            if subtitles.preparing || subtitles.status == nil { ProgressView() }
+            else if subtitles.status == .installed { Text("Пакет установлен · работает без сети") }
+            else if subtitles.status == .supported { Button("Скачать") { subtitles.download() } }
+            else { Text("Перевод недоступен на устройстве") }
+            Text("Размером и удалением пакета управляет система.").foregroundStyle(.secondary)
+            if !s.catalog.dialects(for:s.language).isEmpty {
+                Text("Диалекты").font(.headline)
+                DialectPicker()
+                Text("Местные слова и выражения · уже в приложении").foregroundStyle(.secondary)
+            }
+            aiSection
         }
     }
     @ViewBuilder private var historySection: some View {
@@ -200,7 +235,9 @@ struct Options: View {
         }
     }
     @ViewBuilder private var aiSection: some View {
-        Section("ИИ-помощник") {
+        Group {
+            Text("Объясняет ошибки").font(.headline)
+            Text("ИИ-помощник")
             Toggle("Включить вкладку «С ИИ»",isOn:$teacher.enabled)
             if teacher.enabled {
                 if let recipient = teacher.provider.recipient {
@@ -248,10 +285,8 @@ struct Options: View {
                 themeSection
                 languageSection
                 timingSection
-                recognitionSection
                 packsSection
                 historySection
-                aiSection
                 experimentsSection
                 aboutSection
             }.formStyle(.grouped).disabled(s.readOnly)

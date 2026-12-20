@@ -183,7 +183,7 @@ struct WordRow: View {
 struct Words: View {
     @EnvironmentObject var s: Session
     @State private var query = ""
-    @State private var scope = WordScope.all
+    @State private var scope = WordScope.mine
     @State private var subset = WordSubset.all
     @State private var order = WordOrder.recent
     @State private var exporting = false
@@ -191,7 +191,7 @@ struct Words: View {
     @State private var expanded: String?
     var body: some View {
         let entries = s.glossary.index.results(query:query,scope:scope,subset:subset,order:order)
-        let filtered = subset != .all || scope != .all || !query.isEmpty
+        let filtered = subset != .all || scope != .mine || !query.isEmpty
         NavigationStack {
             VStack(spacing:10) {
                 HStack(spacing:10) {
@@ -236,7 +236,7 @@ struct Words: View {
                             .buttonStyle(.borderless)
                     }
                     if filtered || order != .recent {
-                        Button("Сбросить") { query = ""; scope = .all; subset = .all; order = .recent }.buttonStyle(.borderless)
+                        Button("Сбросить") { query = ""; scope = .mine; subset = .all; order = .recent }.buttonStyle(.borderless)
                     }
                 }.font(.callout).foregroundStyle(.secondary).padding(.horizontal)
                 .sheet(isPresented:$exporting) { ExportWords(entries:entries) }

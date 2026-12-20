@@ -17,6 +17,7 @@ struct PackManifest: Decodable {
         let from: String
         let to: String
         let file: String
+        var name: String? = nil
         var entries: Int? = nil
         var license: String? = nil
         var source: String? = nil
@@ -38,8 +39,9 @@ struct PackManifest: Decodable {
     var models: [Model] = []
     var dictionaries: [Dictionary] = []
     var languages: [Language] = []
+    var dialects: [Dictionary] = []
 
-    enum CodingKeys: String, CodingKey { case schema, target, models, dictionaries, languages }
+    enum CodingKeys: String, CodingKey { case schema, target, models, dictionaries, languages, dialects }
     init(schema:Int = 1,target:String = "ru",models:[Model],dictionaries:[Dictionary],languages:[Language]) {
         self.schema = schema; self.target = target; self.models = models
         self.dictionaries = dictionaries; self.languages = languages
@@ -51,6 +53,7 @@ struct PackManifest: Decodable {
         target = try c.decodeIfPresent(String.self, forKey: .target) ?? "ru"
         models = try c.decodeIfPresent([Model].self, forKey: .models) ?? []
         dictionaries = try c.decodeIfPresent([Dictionary].self, forKey: .dictionaries) ?? []
+        dialects = try c.decodeIfPresent([Dictionary].self, forKey: .dialects) ?? []
         languages = try c.decodeIfPresent([Language].self, forKey: .languages) ?? []
     }
 
@@ -191,11 +194,19 @@ struct PackCatalog {
         self.init(resources: resources, userRoot: resources, user: UserPacks())
     }
     var vad: URL? { manifest.vad.map { resources.appendingPathComponent($0.file) } }
-    func lexicon(_ code:String) -> Lexicon? {
+    func dialects(for code:String) -> [PackManifest.Dictionary] {
+        manifest.dialects.filter { $0.from == code && $0.to == manifest.target }
+    }
+    func lexicon(_ code:String, dialect:String = "") -> Lexicon? {
         var result: Lexicon?
         if let id = manifest.languages.first(where:{ $0.code == code })?.dictionary,
            let d = manifest.dictionaries.first(where:{ $0.id == id }) {
             result = try? Lexicon(url:resources.appendingPathComponent(d.file),from:code,to:manifest.target)
+        }
+        if let d = dialects(for:code).first(where:{ $0.id == dialect }),
+           let extra = try? Lexicon(url:resources.appendingPathComponent(d.file),from:code,to:d.to) {
+            if result == nil { result = extra }
+            else { result?.items.merge(extra.items) { _, new in new } }
         }
         for d in user.dictionaries where d.from == code && d.to == manifest.target {
             let url = userRoot.appendingPathComponent("Dictionaries/" + d.file)

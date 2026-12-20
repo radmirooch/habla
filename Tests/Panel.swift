@@ -61,6 +61,36 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
             try! NSBitmapImageRep(cgImage:sheet.cgImage!).representation(using:.png,properties:[:])!
                 .write(to:URL(fileURLWithPath:panelOut + "/bubbles-\(scheme == .dark ? "dark" : "light").png"))
             }
+            let phrases = Subtitles()
+            phrases.mode = .sentences
+            phrases.status = .installed
+            for (scheme,look) in [(ColorScheme.light,NSAppearance.Name.aqua),(.dark,.darkAqua)] {
+                app.appearance = NSAppearance(named:look)
+                let theme = scheme == .dark ? "dark" : "light"
+                let samples = [("Nunca te dije eso.","Я никогда тебе этого не говорил."),
+                               ("Entonces nos encontramos mañana a las ocho","Значит, договорились встретиться завтра в восемь часов у входа в ресторан.")]
+                @MainActor func sample(_ pair:(String,String), _ translated:Bool) -> some View {
+                    var buffer = TranslationBuffer()
+                    if translated { buffer.accept(pair.1,for:.init(text:pair.0,partial:false,enabled:true)) }
+                    return Bubble(line:pair.0,tap:{ _,_ in },output:buffer).frame(width:370)
+                        .environmentObject(session).environmentObject(phrases).environment(\.colorScheme,scheme)
+                }
+                for pair in samples {
+                    let before = ImageRenderer(content:sample(pair,false)).cgImage!
+                    let after = ImageRenderer(content:sample(pair,true)).cgImage!
+                    precondition(before.height == after.height && before.width == after.width)
+                }
+                let card = Selection(entries:Array(session.lookup(samples[0].0,at:2,source:nil).reversed()),full:samples[0].1)
+                let comparison = VStack(alignment:.leading,spacing:8) {
+                    sample(samples[0],true)
+                    sample(samples[1],true)
+                    TranslationCard(selection:card) {}.frame(width:370)
+                }.padding(16).background(paper).environmentObject(session).environment(\.colorScheme,scheme)
+                let image = ImageRenderer(content:comparison)
+                image.scale = 2
+                try! NSBitmapImageRep(cgImage:image.cgImage!).representation(using:.png,properties:[:])!
+                    .write(to:URL(fileURLWithPath:panelOut + "/phrases-" + theme + ".png"))
+            }
             app.appearance = nil
             let cinema = Cinema()
             cinema.connect(session)

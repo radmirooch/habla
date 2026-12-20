@@ -42,6 +42,7 @@ struct Themed: ViewModifier {
 struct Selection: Identifiable {
     let id = UUID()
     let entries: [Entry]
+    var full: String? = nil
 }
 
 struct TranslationCard: View {
@@ -61,8 +62,8 @@ struct TranslationCard: View {
                 HStack {
                     VStack(alignment:.leading,spacing:4) {
                         Text(e.word).font(.title3.bold())
-                        if e.lemma.lowercased() != e.word.lowercased() { Text(e.lemma).foregroundStyle(.secondary) }
-                        Text(selected.definition.isEmpty ? (session.glossary(for:e.language).dictionary == nil ? "Словаря для этого языка нет" : "Нет в словаре") : selected.definition).font(.body)
+                        if e.lemma.lowercased() != e.word.lowercased() { Text("Начальная форма · " + e.lemma).foregroundStyle(.secondary) }
+                        Text(selected.definition.isEmpty ? (session.glossary(for:e.language).dictionary == nil ? "Словаря для этого языка нет" : "Нет в словаре") : selected.definition.components(separatedBy:" · ").prefix(3).joined(separator:" · ")).font(.body)
                     }
                     Spacer()
                     Button {
@@ -72,7 +73,30 @@ struct TranslationCard: View {
                         Image(systemName:starred ? "star.fill":"star").font(.title2).foregroundStyle(.orange).frame(width:44,height:44)
                     }.disabled(session.readOnly).buttonStyle(.plain).accessibilityLabel(starred ? "Убрать из избранного":"В избранное")
                 }
-                LearningControls(entry:selected)
+                if e.id == selection.entries.first?.id,
+                   let full = selection.full ?? session.glossary(for:e.language).phrase(e.example),
+                   e.word.split(separator:" ").count < e.example.split(separator:" ").count {
+                    VStack(alignment:.leading,spacing:2) {
+                        Text("Вся фраза").font(.caption).foregroundStyle(.secondary)
+                        Text(full)
+                    }
+                }
+                if !selected.definition.isEmpty && !session.readOnly {
+                    Button {
+                        if !selected.progress.scheduled {
+                            session.archive.practice(selected) { $0.scheduled = true; $0.due = nil }
+                            session.save()
+                        }
+                        close()
+                    } label: {
+                        Label(selected.progress.scheduled ? "Готово" : "В словарик",
+                              systemImage:selected.progress.scheduled ? "checkmark" : "plus")
+                            .frame(maxWidth:.infinity)
+                    }.buttonStyle(.borderedProminent).controlSize(.large)
+                    DisclosureGroup("Изменить перевод или уровень") { LearningControls(entry:selected) }
+                } else {
+                    LearningControls(entry:selected)
+                }
                 if e.id != selection.entries.last?.id { Divider() }
             }
         }.padding(16).background(.regularMaterial,in:RoundedRectangle(cornerRadius:22))
@@ -104,11 +128,11 @@ struct Feed: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var scrollTicket = 0
     var preview: String { session.finalOnly ? "" : sampleDraft ?? (live ? session.transcript.preview : "") }
-    func open(_ line: String, _ index: Int) {
+    func open(_ line: String, _ index: Int, _ full:String?) {
         let entries = session.lookup(line,at:index,source:sampleDraft == nil ? chat?.id : nil,code:chat?.language)
         guard !entries.isEmpty else { return }
         follow = false
-        selection = Selection(entries:Array(entries.reversed()))
+        selection = Selection(entries:Array(entries.reversed()),full:full)
         guard !session.readOnly else { return }
         session.archive.recordLookup(entries)
         session.save()
@@ -125,7 +149,7 @@ struct Feed: View {
                             let active = sampleDraft == nil && live && session.voiceQueue != nil
                             let role = chat?.review(row.id)?.speaker
                             let tag:Int? = role == .me ? 0 : role == .other ? 6 : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
-                            let bubble=Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0) }
+                            let bubble=Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0,$1) }
                             if let tag {
                                 VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble,readOnly:session.readOnly){ choice in
                                     guard let index=session.archive.chats.firstIndex(where:{$0.id==chat?.id}),chat?.review(row.id)==nil else{return}
@@ -134,7 +158,7 @@ struct Feed: View {
                                 }
                             }else{bubble}
                             #else
-                            Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0) }
+                            Bubble(line:row.text,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0,$1) }
                             #endif
                         }
                         if lines.isEmpty && preview.isEmpty {
@@ -148,7 +172,7 @@ struct Feed: View {
                                 }
                                 if selection == nil, let example = DemoScript.sample[session.language] {
                                     Text("Попробуй перевод").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.top,16)
-                                    Bubble(line:example) { open(example,$0) }
+                                    Bubble(line:example) { open(example,$0,$1) }
                                 }
                             } else {
                                 Label(session.phase == .paused ? "На паузе" : "Жду речь · " + session.pack.short,systemImage:"waveform").foregroundStyle(.secondary).padding()
@@ -183,7 +207,12 @@ struct Feed: View {
                 }
                 .onAppear { if live && follow { proxy.scrollTo("end",anchor:.bottom) } }
                 if let selection {
-                    ScrollView { TranslationCard(selection:selection) { self.selection = nil } }
+                    ScrollView {
+                        TranslationCard(selection:selection) {
+                            self.selection = nil
+                            if live { follow = true; scrollTicket += 1 }
+                        }.id(selection.id)
+                    }
                         .frame(maxHeight:250).padding(.horizontal,16)
                 }
                 if live && !follow && chat != nil {
