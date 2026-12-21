@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),env=
    await act('books')
    await p.waitForSelector('#results')
    await p.locator('#library input[type=file]').setInputFiles({name:'Palabras.txt',mimeType:'text/plain',
-     buffer:Buffer.from('los del al bien quiero había caminábamos razones plata piso computadora imprescindibles llevándome alcanzarla las puertas están abiertas por favor')})
+     buffer:Buffer.from('los del al bien quiero había caminábamos razones plata piso computadora imprescindibles llevándome alcanzarla reconectar inagotable escribirle las puertas están abiertas por favor')})
    await p.waitForSelector('article')
    for(const [id,w,translation] of [['es-AR','plata','деньги · серебро'],['es-ES','piso','квартира'],['es-MX','computadora','компьютер']]){
      await choose(id)
@@ -36,7 +36,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),env=
      }
      console.log('PASS',id)
    }
-   await word('alcanzarla')
+   assert((await word('escribirle')).includes('ему, ей'))
+   await word('reconectar')
    await p.waitForSelector('aside [data-do=packs]')
    await p.click('aside [data-do=packs]')
    await p.locator('[data-a=packGet][data-v="t:es"]').click()
@@ -70,10 +71,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),env=
    await p.click('[data-do=save]')
    await p.waitForSelector('aside:has-text("В словарике")')
    assert.equal((await env.state(p)).words.find(w=>w.key==='las puertas están abiertas').meaning,'двери открыты')
-   await word('alcanzarla')
+   await word('reconectar')
    await p.waitForSelector('aside #fallback:has-text("Машинный перевод")')
    assert.match(await p.locator('aside textarea').inputValue(),/[а-яё]/i)
-   await word('llevándome')
+   assert((await word('alcanzarla')).includes('догнать её'))
+   await word('inagotable')
    assert((await word('razones')).includes('причины'))
    await p.waitForTimeout(500)
    assert.match(await p.locator('aside').innerText(),/причины/)

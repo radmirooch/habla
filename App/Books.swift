@@ -69,14 +69,14 @@ struct Books: NSViewRepresentable {
         case "language": return language
         case "lookup":
             let saved=session.glossary.saved[key]
-            let pair=session.dictionary?.items[key]
+            let pair=session.dictionary?.wordPair(key)
             return ["meaning":session.glossary.phrase(key) ?? "",
                     "lemma":saved?.lemma ?? pair?.first ?? key,
                     "scheduled":saved?.readyForReview ?? false] as [String:Any]
         case "word":
             guard !session.readOnly, session.language==language, !key.isEmpty, key.count<=120,
                   !value.isEmpty, value.count<=600 else { throw CocoaError(.fileWriteNoPermission) }
-            let entry=Entry(word:key,lemma:session.dictionary?.items[key]?.first ?? key,meaning:value,
+            let entry=Entry(word:key,lemma:session.dictionary?.wordPair(key)?.first ?? key,meaning:value,
                             example:"",source:nil,hits:1,lang:language)
             var next=session.archive
             next.edit(entry) { if $0.definition.isEmpty { $0.customMeaning=value } }

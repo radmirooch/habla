@@ -170,3 +170,21 @@ console.log('PASS · Spanish legacy defaults, locale fallback and study limits')
  }
  console.log('PASS · quiet words match Mac, hints never overlap or leave their word')
 }
+
+{
+ const {wordPair}=await import('../../Web/packs.js')
+ for(const [lang,checks] of Object.entries({
+   es:{escribirle:'ему, ей',leyéndolo:'читать',alcanzarla:'догнать её'},
+   en:{an:'артикль',these:'эти',whom:'кого',whose:'чей'},
+   it:{della:'di + la',gli:'артикль','dell’acqua':'вода',"l'amico":'друг'},
+   pt:{uma:'артикль',as:'артикль',dos:'de ',sim:'да','comprá-lo':'купить','dizer-lhe':'сказать'}
+ })){
+   const dict=JSON.parse(readFileSync('Data/dict/'+lang+'-ru.json'))
+   for(const [k,s] of Object.entries(checks))assert(wordPair(dict,lang,k)?.[1].includes(s),lang+' '+k)
+   if(lang==='en')assert.equal(wordPair(dict,lang,'clam')[1],'двустворчатый моллюск')
+   assert.equal(wordPair(dict,lang,'zzzzzzzz'),null)
+ }
+ assert.deepEqual(wordPair({tree:['tree','дерево']},'en',"tree’s"),['tree',"tree — дерево · 's — принадлежность или is / has"])
+ assert.equal(wordPair({"l'amico":['amico','свой вариант']},'it',"l'amico")[1],'свой вариант')
+ console.log('PASS · common words, clitics, elisions and exact overrides in four languages')
+}

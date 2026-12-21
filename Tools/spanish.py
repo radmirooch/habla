@@ -93,3 +93,16 @@ def expand(result, entries, reverse):
                    not w.endswith(('eer','aer','olver')) or
                    w.endswith(('bir','vir')) and not w.endswith(('cribir','brir')))
         for form in conjugate(w,regular): add(form,w)
+        if w in STRONG or w in ('ser','ir','dar','ver','haber','estar','oír','reír'): continue
+        stem=w[:-2]
+        if w.endswith('ar'):
+            for end in 'as a an áis ad'.split():add(stem+end,w)
+        elif not w.endswith(('eer','aer','uir')):
+            for end in 'es e en'.split():add(stem+end,w)
+            if w.endswith('ir'):
+                for end in 'í iste imos isteis ido ida idos idas'.split():add(stem+end,w)
+                if not re.search(r'[eo][^aeiou]+$',stem):
+                    for end in 'ió ieron iendo iera iesen'.split():add(stem+end,w)
+        if regular:
+            base=stem+('aron' if w.endswith('ar') else 'ieron')
+            for end in 're res ren'.split():add(base[:-3]+end,w)

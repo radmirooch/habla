@@ -35,12 +35,16 @@ def read(langs,reverse):
     with gzip.open(DUMP) as f:
         for line in f:
             head=line[:220]
-            if 'es' in langs and b'"lang_code": "ru"' in head and keys['es'] in line:
+            if b'"lang_code": "ru"' in head and b'"translations":' in line:
                 a=json.loads(line)
                 if a.get('lang_code')=='ru':
+                    # A figurative or vulgar reverse gloss can be unrelated to
+                    # the everyday sense (e.g. English clam). Keep direct articles.
+                    if any('Матерные выражения/ru' in s.get('categories',[]) for s in a.get('senses',[])):continue
                     for t in a.get('translations',[]):
-                        if t.get('lang_code')=='es' and t.get('word'):
-                            reverse[t['word']].append((a['word'],a.get('pos')))
+                        if re.search(r'перен\.|вульг\.|бран\.|груб\.',t.get('other','')):continue
+                        if t.get('lang_code') in keys and t.get('word'):
+                            reverse[t['lang_code']][t['word']].append((a['word'],a.get('pos')))
             for l,k in keys.items():
                 if k in head:
                     a=json.loads(line)
@@ -51,7 +55,7 @@ def write(lang,result):
     OUT.mkdir(parents=True,exist_ok=True)
     path=OUT/(lang+'-ru.json')
     data=json.dumps(result,ensure_ascii=False,separators=(',',':')).encode('utf-8')
-    if len(data)>8_000_000:sys.exit(f'{lang}: dictionary exceeds 8 MB ({len(data)} bytes)')
+    if len(data)>12_000_000:sys.exit(f'{lang}: dictionary exceeds 12 MB ({len(data)} bytes)')
     path.write_bytes(data)
     return path
 
@@ -341,15 +345,50 @@ def generic(lang,entries):
                         result[form]=[w,meanings(w) if len(first[w])==1 else g]
     return len(lemmas),result
 
+def supplement(lang,result,entries,reverse):
+    """Generated forms never displace direct entries. Reviewed corrections come last."""
+    if lang=='es':
+        expand(result,entries,reverse)
+    valid=re.compile('['+LETTERS[lang]+']{3,}')
+    added=[]
+    for word,pairs in reverse.items():
+        if not valid.fullmatch(word) or word in result:continue
+        senses=[]
+        for ru,pos in pairs:
+            if not re.fullmatch('[а-яё]+(?:-[а-яё]+)?',ru):continue
+            if pos not in ('noun','verb','adj','adv'):continue
+            if pos=='verb' and lang=='it' and not word.endswith(('are','ere','ire')):continue
+            if pos=='verb' and lang=='pt' and not word.endswith(('ar','er','ir')):continue
+            if ru not in senses:senses.append(ru)
+            if lang!='es':added.append((word,pos,ru))
+        if senses:result[word]=[word,' · '.join(senses[:3])]
+    for word,pos,ru in added:
+        for form in (english if lang=='en' else INFLECT[lang])(word,pos):
+            if form not in result:result[form]=[word,ru]
+    # Retain real place and personal names when the source gives a Russian equivalent.
+    for word,pairs in reverse.items():
+        key=word.lower()
+        if key in result or not valid.fullmatch(key) or not word.istitle():continue
+        for ru,pos in pairs:
+            if pos in ('noun','name') and re.fullmatch('[А-ЯЁ][а-яё-]{2,}',ru):
+                result[key]=[word,ru]
+                break
+    for row in rows((ROOT/'Tools'/'reading.txt').read_text()):
+        code,lemma,forms,meaning=row.split('|')
+        if code!=lang:continue
+        for form in forms.split():
+            result[form]=[lemma or form,meaning]
+
+
 def main(langs):
     unknown=[l for l in langs if l not in LETTERS]
     if unknown:sys.exit('unknown language: '+' '.join(unknown)+' (known: '+' '.join(LETTERS)+')')
     if not DUMP.exists():sys.exit('missing '+str(DUMP)+' (Kaikki ru.wiktionary JSONL, see docs/PACKS.md)')
-    reverse=collections.defaultdict(list)
+    reverse={l:collections.defaultdict(list) for l in langs}
     found=read(langs,reverse)
     for lang in langs:
         count,result=spanish(found[lang]) if lang=='es' else generic(lang,found[lang])
-        if lang=='es':expand(result,found[lang],reverse)
+        supplement(lang,result,found[lang],reverse[lang])
         path=write(lang,result)
         print(lang,'headwords',count,'entries',len(result),'bytes',path.stat().st_size,path.relative_to(ROOT))
 

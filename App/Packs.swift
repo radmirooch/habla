@@ -312,6 +312,55 @@ struct Lexicon {
         result.license = file.license.map { String($0.prefix(200)) }
         return result
     }
+    // Keep in sync with Web/packs.js. Exact and personal entries have priority.
+    func wordPair(_ raw:String) -> [String]? {
+        if let pair=items[raw] { return pair }
+        guard !raw.contains(" ") else { return nil }
+        let key=raw.replacingOccurrences(of:"’",with:"'")
+        if let pair=items[key] { return pair }
+        let base:String, part:String
+        switch from {
+        case "en" where key.hasSuffix("'s"):
+            base=String(key.dropLast(2))
+            part="'s — принадлежность или is / has"
+        case "it":
+            let prefix=["l":"артикль","un":"артикль","d":"из, от, о","dell":"из, от, о","all":"к, в","nell":"в, на","sull":"на, о","dall":"из, от"]
+            let pieces=key.components(separatedBy:"'")
+            guard pieces.count==2, let gloss=prefix[pieces[0]],pieces[1].count>1,
+                  let first=pieces[1].first,"aeiouàèéìòù".contains(first) else { return nil }
+            base=pieces[1]
+            part=pieces[0]+"' — "+gloss
+        case "es","pt":
+            var stem:String
+            let end:String
+            var suffix=["me":"меня, мне","te":"тебя, тебе","se":"себя, себе","nos":"нас, нам","lo":"его, это","la":"её","los":"их","las":"их"]
+            if from=="es" {
+                suffix.merge(["os":"вас, вам","le":"ему, ей","les":"им"]) { _,new in new }
+                guard let e=suffix.keys.sorted(by:{$0.count>$1.count}).first(where:{key.hasSuffix($0)}) else { return nil }
+                end=e
+                stem=String(key.dropLast(e.count))
+                guard ["ar","er","ir","ír","ándo","iéndo","yéndo"].contains(where:{stem.hasSuffix($0)}) else { return nil }
+                if stem.hasSuffix("ándo") { stem=String(stem.dropLast(4))+"ando" }
+                if stem.hasSuffix("éndo") { stem=String(stem.dropLast(4))+"endo" }
+            } else {
+                suffix.merge(["vos":"вас, вам","o":"его, это","a":"её","os":"их","as":"их","lhe":"ему, ей","lhes":"им"]) { _,new in new }
+                guard let sep=key.lastIndex(of:"-") else { return nil }
+                stem=String(key[..<sep])
+                end=String(key[key.index(after:sep)...])
+                if ["lo","la","los","las"].contains(end),let last=stem.last,
+                   let restored=["á":"ar","ê":"er","i":"ir"][String(last)] {
+                    stem=String(stem.dropLast())+restored
+                }
+            }
+            guard let meaning=suffix[end],let lemma=items[stem]?.first,
+                  ["ar","er","ir","ír"].contains(where:{lemma.hasSuffix($0)}) else { return nil }
+            base=stem
+            part=end+" — "+meaning
+        default:return nil
+        }
+        guard let pair=items[base],let first=pair.last?.components(separatedBy:" · ").first else { return nil }
+        return [pair[0],String((base+" — "+first+" · "+part).prefix(600))]
+    }
     func lookup(_ line: String, at index: Int, source: UUID?) -> [Entry] {
         let original = line.split(whereSeparator: \.isWhitespace)
         let tokens = original.map { $0.trimmingCharacters(in: .punctuationCharacters) }
@@ -323,7 +372,7 @@ struct Lexicon {
                 let raw = tokens[start..<start+size].joined(separator: " ")
                 let key = raw.lowercased()
                 guard !key.isEmpty, size == 1 || result.isEmpty else { continue }
-                let pair = items[key]
+                let pair = wordPair(key)
                 if let pair, pair.count >= 2 {
                     result.append(Entry(word: raw, lemma: pair[0], meaning: pair[1], example: line, source: source, lang: from))
                 } else if size == 1 {

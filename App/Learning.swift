@@ -92,7 +92,7 @@ struct Glossary {
         let key = line.lowercased().trimmingCharacters(in:.punctuationCharacters.union(.whitespacesAndNewlines))
         if let value = saved[key]?.definition, !value.isEmpty { return value }
         if line.contains(where:{ "¿?".contains($0) }), dictionary?.overrides.contains(key) != true { return nil }
-        return dictionary?.items[key]?.last
+        return dictionary?.wordPair(key)?.last
     }
     // Preserve the source indices even when several words share one gloss.
     func blocks(_ line: String, adaptive: Bool, savedOnly:Bool = false, single:Bool = false) -> [Gloss] {

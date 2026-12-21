@@ -166,6 +166,14 @@ export const size=n=>n>=1048576?(n/1048576).toFixed(n>=10485760?0:1).replace('.'
 
 // Dictionaries map a lower-case form to [lemma, meaning]. User entries win.
 const lower=s=>s.toLowerCase().normalize('NFC').trim().replace(/\s+/gu,' ')
+// A previous verified dictionary stays readable offline until its replacement
+// has passed the size and hash checks in download().
+export async function previousDictionary(s){
+ if(!s.url.startsWith(ROOT+'dict/'))return false
+ const r=await match(s)
+ const hash=r?.headers.get(HASH)
+ return !!r?.ok&&!!hash&&hash!==s.sha256
+}
 export async function readDictionary(s,build){
  const r=bundled(s,build)?await fetch(s.url,{credentials:'omit'}):await match(s)
  if(!r?.ok)return null
@@ -236,4 +244,37 @@ function inspect(files){
    }
    w.postMessage({type:'load',files})
  })
+}
+// Look up a compound only after trying the exact spelling. Keep the parts
+// visible: their meanings are not a translation of the whole expression.
+export function wordPair(dict,lang,key){
+ const get=w=>Object.hasOwn(dict,w)?dict[w]:null
+ const exact=get(key)
+ if(exact||key.includes(' '))return exact
+ key=key.replaceAll('’',"'")
+ if(get(key))return get(key)
+ let base,part
+ if(lang==='en'&&key.endsWith("'s")){
+   base=key.slice(0,-2);part="'s — принадлежность или is / has"
+ }else if(lang==='it'){
+   const match=key.match(/^(l|un|d|dell|all|nell|sull|dall)'([aeiouàèéìòù].+)$/u)
+   if(!match)return null
+   const prefix={l:'артикль',un:'артикль',d:'из, от, о',dell:'из, от, о',all:'к, в',nell:'в, на',sull:'на, о',dall:'из, от'}
+   base=match[2];part=match[1]+"' — "+prefix[match[1]]
+ }else if(lang==='es'||lang==='pt'){
+   const m=lang==='es'?key.match(/^(.+(?:ar|er|ir|ír|ándo|iéndo|yéndo)|ir)(me|te|se|nos|os|lo|la|los|las|le|les)$/u)
+                      :key.match(/^(.+)-([a-z]+)$/u)
+   if(!m)return null
+   const suffix=lang==='es'?{me:'меня, мне',te:'тебя, тебе',se:'себя, себе',nos:'нас, нам',os:'вас, вам',lo:'его, это',la:'её',los:'их',las:'их',le:'ему, ей',les:'им'}
+     :{me:'меня, мне',te:'тебя, тебе',se:'себя, себе',nos:'нас, нам',vos:'вас, вам',o:'его, это',a:'её',os:'их',as:'их',lhe:'ему, ей',lhes:'им',lo:'его, это',la:'её',los:'их',las:'их'}
+   if(!Object.hasOwn(suffix,m[2]))return null
+   base=m[1].replace(/ándo$/,'ando').replace(/éndo$/,'endo')
+   if(lang==='pt'&&m[2].startsWith('l')&&!m[2].startsWith('lh'))
+     base=base.replace(/á$/,'ar').replace(/ê$/,'er').replace(/i$/,'ir')
+   const lemma=get(base)?.[0]
+   if(!lemma||!/(?:ar|er|ir|ír)$/.test(lemma))return null
+   part=m[2]+' — '+suffix[m[2]]
+ }else return null
+ const pair=get(base)
+ return pair?[pair[0],(base+' — '+pair[1].split(' · ')[0]+' · '+part).slice(0,600)]:null
 }

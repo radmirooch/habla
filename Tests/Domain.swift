@@ -44,6 +44,16 @@ import AVFoundation
             precondition(regional.items["había"]?.last?.contains("было")==true)
             if id=="es-AR" { precondition(regional.items["plata"]?.last=="деньги · серебро") }
         }
+        for (lang,key,form,sense) in [("es","escribirle","escribir","ему, ей"),
+                                      ("en","whose","whose","чей"),
+                                      ("it","dell’acqua","acqua","вода"),
+                                      ("pt","comprá-lo","comprar","купить")] {
+            let book=PackCatalog(resources:resources).lexicon(lang)!
+            let pair=book.wordPair(key)!
+            precondition(pair.first==form && pair.last!.contains(sense))
+            precondition(Glossary(book,[]).phrase(key)==pair.last)
+            precondition(book.lookup(key,at:0,source:nil).first?.lemma==form)
+        }
         let phrase = "no te hagas problema"
         let built = PackCatalog(resources:resources)
         precondition(built.lexicon("es")?.items[phrase] == nil)

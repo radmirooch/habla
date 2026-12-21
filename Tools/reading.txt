@@ -1,0 +1,400 @@
+# language|lemma (blank for headwords)|forms|Russian meaning
+# Literary Spanish and older spellings.
+es|de él|dél|от него, его (устар. de él)
+es|de ella|della|от неё, её (устар. de ella)
+es|de ellos|dellos|от них, их (устар. de ellos)
+es|de ellas|dellas|от них, их (устар. de ellas)
+es|de este|deste desta destos destas|этого, этой, этих (устар.)
+es|de esto|desto|об этом, из этого (устар.)
+es|de ese|dese desa desos desas|того, той, тех (устар.)
+es|mismo|mesmo mesma mesmos mesmas|тот же, тот самый (устар.)
+es|así|ansí|так (устар.)
+es|asimismo|asimesmo|также (устар.)
+es|prisa|priesa|спешка (устар.)
+es|efecto|efeto|следствие, результат (устар.)
+es|extremo|estremo estrema estremos estremas|крайний, чрезвычайный (устар.)
+es|extraño|estraño estraña estraños estrañas|странный, чужой (устар.)
+es|recibir|recebir recebido recebida recebidos recebidas|получать, принимать (устар.)
+es|sazón|sazón sazones|пора, подходящий момент · приправа
+es|presto|presto presta prestos prestas|быстро, скоро · готовый
+es|maese|maese|мастер (обращение)
+es|oficio|oficio oficios|занятие, ремесло · должность
+es|discreción|discreción|рассудительность · сдержанность
+es|plática|plática pláticas|беседа, разговор
+es|proseguir|prosiguió prosigue prosiguieron prosiguiendo proseguía|продолжать
+es|poner|puesta puestas|поставленная, надетая · заход (солнца)
+es||verdaderamente|действительно, поистине
+es|mirar|mirad|смотрите
+es|ingenio|ingenio ingenios|ум, изобретательность · устройство
+es|albarda|albarda albardas|вьючное седло
+es|andar|anda|идёт · иди · ну же
+es|desdichado|desdichado desdichada desdichados desdichadas|несчастный, злополучный
+es|linaje|linaje linajes|род, происхождение
+es|agravio|agravio agravios|обида, оскорбление
+es|oidor|oidor oidores|судья (ист.)
+es|legua|legua leguas|лига (старая мера расстояния)
+es|mayordomo|mayordomo mayordomos|управляющий, дворецкий
+es|donaire|donaire donaires|изящество · остроумие, шутка
+es|decir|díjole díjoles|сказал ему, ей, им (устар.)
+es|yelmo|yelmo yelmos|шлем
+es|canónigo|canónigo canónigos|каноник
+es|ver|viese viesen vieran viera vieses vieras|видеть (сослагательное наклонение)
+es|gentil|gentil gentiles|любезный, благородный · язычник
+es|hacer|hecha hechas hechos|сделанный, готовый
+es|entrambos|entrambos entrambas|оба, обе
+es|labrador|labradora labradoras|крестьянка
+es|grande|grandísimo grandísima grandísimos grandísimas|огромный, величайший
+es||presteza|быстрота, проворство
+es|engaño|engaño engaños|обман, заблуждение
+es|moza|moza mozas|девушка · служанка
+es|alforja|alforja alforjas|седельная сумка
+es|andar|andado andada andados andadas|пройденный
+es|encantamiento|encantamento encantamentos|колдовство, чары (устар.)
+es|dolorido|dolorida dolorido doloridos doloridas|огорчённый, скорбящий
+es|san|san|святой (перед именем)
+es|revés|revés reveses|обратная сторона · неудача
+es|anca|anca ancas|круп лошади
+es||ay|ах, ой
+es|bacía|bacía bacías|таз для бритья
+es|mancebo|mancebo mancebos|юноша
+es|hallar|hallo halla hallan hallamos|находить
+es|sobresalto|sobresalto sobresaltos|испуг, тревога
+es|forzoso|forzoso forzosa forzosos forzosas|неизбежный, вынужденный
+es|harto|harto harta hartos hartas|сытый · уставший от чего-либо · весьма
+es|ventero|ventera venteras|хозяйка постоялого двора
+es|majestad|majestad majestades|величество
+es|suplicar|suplico suplica suplicó|умолять
+es|enojo|enojo enojos|гнев, досада
+es|mula|mula mulas|мулица
+es|vizcaíno|vizcaíno vizcaína vizcaínos vizcaínas|бискаец · бискайский
+es|ínsula|ínsula ínsulas|остров (книжн.)
+es|señoría|señoría señorías|светлость, милость (обращение)
+es|despecho|despecho|досада, обида
+es|convenir|conviene convienen convino|подходить · следует
+es|infanta|infanta infantas|инфанта, дочь короля
+es|cuerdo|cuerdo cuerda cuerdos cuerdas|здравомыслящий, разумный · cuerda также верёвка
+es|asir|asió asieron|схватить
+es|malicia|malicia|злоба · хитрость
+es|traza|traza trazas|вид · замысел
+es|juramento|juramento juramentos|клятва
+es|promotor|promotor promotores|инициатор · прокурор (ист.)
+es|ora|ora|теперь · то … то (устар.)
+es|felipe|felipe|Фелипе, Филипп
+es|etcétera|etc|и так далее
+es|figurar|figuraos|представьте себе
+es|desventurado|desventurado desventurada desventurados desventuradas|несчастный
+es|rocín|rocín rocines|кляча, рабочая лошадь
+es|reponer|repuso repuse repusieron|ответить, возразить · вернуть на место
+es||indudablemente|несомненно
+es|presa|presa presas|добыча · плотина · пленница
+es|morir|muera mueras mueran muero muere mueren murió murieron muriendo|умирать
+es|recelo|recelo recelos|подозрение, опасение
+es|mayoral|mayoral mayorales|старший пастух · кучер
+es|diantre|diantre diantres|чёрт, дьявол
+es|relevo|relevo relevos|смена, замена
+es|permanecer|permanecer permanece permaneció permanecían|оставаться
+es|negar|negar niego niega niegan negó|отрицать · отказывать
+es|presenciar|presenciar presenció|присутствовать, быть свидетелем
+es|querer|quisiere quisieres quisieren|захочет, захочешь, захотят (устар.)
+es|volver|volviese volviesen volviera volvieron vuelva vuelvan|вернуться · снова сделать
+es|merecer|merece merecen mereció|заслуживать, стоить
+es|acudir|acudió acudieron acudía|прийти, явиться · обратиться
+es|tercero|tercera terceras|третья, третьи
+es|aquel|aquélla aquéllas aquél aquéllos|тот, та, те
+es|bajel|bajel bajeles|корабль (книжн.)
+es|lacayo|lacayo lacayos|лакей, слуга
+es|maestresala|maestresala|распорядитель при дворе
+es|penitencia|penitencia penitencias|покаяние, епитимья
+es|talante|talante|настроение, нрав
+es||apriesa|поспешно (устар.)
+es||ligereza|лёгкость · легкомыслие
+es||aparte|отдельно · в сторону
+es|aviso|aviso avisos|извещение, предупреждение
+es|alcanzar|alcanza alcanzan alcanzó|достигать, догонять
+es|llegar|llegue lleguen|прибыть, прийти
+es|salir|saliese saliera saliesen salieran|выйти (сослагательное наклонение)
+es|hacer|hízolo|сделал это (устар.)
+es|ver|vee|видит (устар.)
+es||juntamente|вместе, одновременно
+es|parecer|paréceme|мне кажется (устар.)
+es|cuadrillero|cuadrillero cuadrilleros|стражник (ист.)
+es|virrey|visorrey|вице-король (устар.)
+es|desencanto|desencanto|разочарование · снятие чар
+es|vestir|vestida vestidas vestidos|одетая, одетые
+es|ofrecimiento|ofrecimiento ofrecimientos|предложение, обещание
+es|yerba|yerba yerbas|трава
+es|suspenso|suspenso suspensos suspensa suspensas|поражённый · приостановленный
+es|prudente|prudente prudentes|благоразумный
+es|valer|válame|помоги мне (в восклицаниях)
+es|dar|diesen dieran diese diera|дать (сослагательное наклонение)
+es|descubrir|descubrió descubrieron|открыть, обнаружить
+es|andar|andan andamos|идут, идут пешком · ходить
+es|poder|pudiere pudieres pudieren|сможет, сможешь, смогут (устар.)
+es|venir|viniere vinieren|придёт, придут (устар.)
+es|haber|hubiere hubieren|будет, будут (устар.)
+es|ser|érase|жил-был, жила-была (в начале сказки)
+es|ir|vete|уходи
+es|casar|casémonos|давай поженимся
+es|añadir|añadí añadió añadieron|добавить
+es|obtener|obtuve obtuvo obtuvieron|получить
+es|viajero|viajera viajeras|путешественница
+es|quien|quienes|кто, которые
+es||conque|так что, стало быть
+es||bellísima bellísimas|прекраснейшая, очень красивая
+es||turbación|смущение, волнение
+es||vivamente|живо, горячо
+es||violentamente|резко, с силой
+es||horriblemente|ужасно
+es||desengaño|разочарование
+es||osario|костница
+es||parroquia|приход, приходская церковь
+es||captura|поимка, захват
+es||albricias|ура, хорошая новость
+es||autora|писательница, автор
+es||magistrado|судья
+es||indefinible|неописуемый
+es||exquisita|изысканная
+es||encantadora|очаровательная
+es||distinguido|выдающийся, почтенный
+es|decir|diciéndole|говоря ему или ей
+es|dar|darme|дать мне
+es|ver|viéndose|видя себя · оказавшись
+es|volver|volviéndose|оборачиваясь · возвращаясь
+es|dar|dándole|давая ему или ей
+es|alcanzar|alcanzarla|догнать её · достичь её
+es|decir|decirle|сказать ему или ей
+es|parecer|pareciéndole|как ему или ей казалось
+es|levantar|levantándose|вставая, поднимаясь
+es|llevar|llevándome|забирая меня · унося с собой
+es|rucio|rucio|серый, сивый · осёл Санчо Пансы
+es|zarco|zarco|голубоглазый · Сарко (фамилия)
+es|carrasco|carrasco|каменный дуб · Карраско (фамилия)
+es|romeral|romeral|заросли розмарина · Ромераль
+es|Dulcinea|dulcinea|Дульсинея
+es|Rocinante|rocinante|Росинант
+es|Toboso|toboso|Тобосо
+es|Camila|camila|Камила
+es|Lotario|lotario|Лотарио
+es|Anselmo|anselmo|Ансельмо
+es|Dorotea|dorotea|Доротея
+es|Cardenio|cardenio|Карденио
+es|Luscinda|luscinda|Лусинда
+es|Teresa|teresa|Тереса
+es|Zoraida|zoraida|Сораида
+es|Altisidora|altisidora|Альтисидора
+es|Basilio|basilio|Басилио
+es|Roque|roque|Роке
+es|Montesinos|montesinos|Монтесинос
+es|Amadís|amadís|Амадис
+es|Leonela|leonela|Леонела
+es|Rodríguez|rodríguez|Родригес
+es|Quiteria|quiteria|Китерия
+es|Luis|luis|Луис
+es|Cide|cide|Сид (титул)
+es|Hamete|hamete|Ахмет
+es|Ricote|ricote|Рикоте
+es|Camacho|camacho|Камачо
+es|Maritornes|maritornes|Мариторнес
+es|Grisóstomo|grisóstomo|Грисостомо
+es|Gaula|gaula|Гаула
+es|Trifaldi|trifaldi|Трифальди
+es|Marcela|marcela|Марсела
+es|Tosilos|tosilos|Тосилос
+es|Gregorio|gregorio|Грегорио
+es|Roldán|roldán|Роланд
+es|Sanchica|sanchica|Санчика
+es|Álvaro|álvaro|Альваро
+es|Andrés|andrés|Андрес
+es|Melisendra|melisendra|Мелисендра
+es|Nicolás|nicolás|Николас
+es|Benengeli|benengeli|Бененхели
+es|Leandra|leandra|Леандра
+es|Malambruno|malambruno|Маламбруно
+es|Clavileño|clavileño|Клавиленьо
+es|Gabriela|gabriela|Габриэла
+es|Zahara|zahara|Саара
+es|Gutiérrez|gutiérrez|Гутьеррес
+es|Mirabeau|mirabeau|Мирабо
+es|Alhambra|alhambra|Альгамбра
+en||a an|неопределённый артикль · один, какой-то
+en||these|эти
+en||those|те
+en||its|его, её, свой (о предмете или животном)
+en||others|другие, остальные
+en||whom|кого, кому, кем
+en||whose|чей, чья, чьё, чьи
+en|can|cannot|не могу, не может · нельзя
+en||yourself|себя, себе · ты сам, вы сами
+en||yourselves|себя, себе · вы сами
+en||oh|о, ах
+en||toward towards|к, по направлению к · по отношению к
+en||unto|к, до (устар.)
+en||thou|ты (устар.)
+en||thee|тебя, тебе (устар.)
+en||thy thine|твой, твоя, твоё (устар.)
+en||thyself|себя, сам (устар.)
+en|shall|shalt|будешь, должен (устар.)
+en|have|hast hath|иметь (устар.)
+en|say|saith|говорит (устар.)
+en|come|cometh|приходит (устар.)
+en|speak|spake|говорил (устар.)
+en||mr|господин, мистер
+en||mrs|госпожа, миссис
+en||ms|госпожа, мисс
+en||dr|доктор
+en||per|за, на, в расчёте на
+en||just|только что · просто · справедливый
+en||still|всё ещё · тем не менее · неподвижный
+en||them|их, им, ими
+en||yes|да
+en||one's|свой, чьей-либо
+en||somebody's|чей-то, чей-нибудь
+en||people|люди · народ
+en||you've|у тебя или у вас есть · you have
+en||i'll|я буду, я сделаю (I will)
+it||il|определённый артикль мужского рода
+it||i|определённый артикль мужского рода мн. числа
+it||lo|определённый артикль мужского рода · его, это
+it||la|определённый артикль женского рода · её
+it||le|определённый артикль женского рода мн. числа · ей, их
+it||gli|определённый артикль мужского рода мн. числа · ему, им
+it||ed|и, а (перед гласной)
+it||di|из, от, о · указывает на принадлежность
+it||del|из, от, о (di + il) · немного
+it||della|из, от, о (di + la) · немного
+it||dello|из, от, о (di + lo) · немного
+it||dei degli delle|из, от, о (di с артиклем мн. числа) · несколько
+it||a ad|к, в, на · кому-либо
+it||al allo alla ai agli alle|к, в, на (a с артиклем)
+it||nel nello nella negli nei nelle|в, на (in с артиклем)
+it||sul sullo sulla sulle sugli sui|на, о (su с артиклем)
+it||dal dallo dalla dagli dai dalle|из, от, у (da с артиклем)
+it||col coi|с (con с артиклем)
+it||l|определённый артикль перед гласной
+it||sua suoi sue|его, её, свой
+it||mia|моя
+it||miei mie|мои
+it||tua|твоя
+it||tuoi tue|твои
+it||nostro nostra nostri nostre|наш, наша, наши
+it||vostro vostra vostri vostre|ваш, ваша, ваши
+it||vi|вам, вас · там, туда
+it||li|их
+it||quindi|поэтому, следовательно · затем
+it||c'è|есть, имеется
+it||c'era|был, была, было
+it||c'erano|были
+it||dov'è|где находится
+it||com'è|как, какой
+it||cos'è|что такое
+it||un'altra|другая, ещё одна
+it||anch'io|я тоже
+it||d'accordo|согласен, договорились
+it||però|однако, но
+it||questo questa|этот, эта, это
+it||questi queste|эти
+it||quello quella quel|тот, та, то
+it||quelle quegli quei|те
+it|avere|aver|иметь (сокращённая форма)
+it|avere|avea|имел, имела (устар.)
+it|essere|son|я есть, они есть (сокращённая форма)
+it||lor|их, им (устар.)
+it||seco|с собой (устар.)
+it||appresso|возле, после, вслед
+it|cadere|cadde caddero|упал, упала, упали
+pt||o|определённый артикль мужского рода · его, это
+pt||a|определённый артикль женского рода · к, в · её
+pt||os as|определённый артикль мн. числа · их
+pt||um|неопределённый артикль мужского рода · один
+pt||uma|неопределённый артикль женского рода · одна
+pt||uns umas|несколько, какие-то · около
+pt||se|если · себя, себе · возвратная частица
+pt||por|по, через · за, из-за · кем-либо
+pt||do|из, от, о (de + o) · указывает на принадлежность
+pt||da|из, от, о (de + a) · указывает на принадлежность
+pt||dos das|из, от, о (de с артиклем мн. числа) · принадлежность
+pt||no na|в, на (em с артиклем)
+pt||nos|в, на (em + os) · нас, нам
+pt||nas|в, на (em + as)
+pt||ao aos à às|к, в, на (a с артиклем) · кому-либо
+pt||pelo pela pelos pelas|по, через, за (por с артиклем)
+pt||num numa nuns numas|в, на (em с неопределённым артиклем)
+pt||dum duma duns dumas|из, от (de с неопределённым артиклем)
+pt||meus minhas|мои
+pt||teus tuas|твои
+pt||tua|твоя
+pt||nossa|наша · вот это да!
+pt||nossos nossas|наши
+pt||seus suas|его, её, их, ваши, свои
+pt||lhe|ему, ей, Вам
+pt||lhes|им, вам
+pt||vos|вас, вам
+pt||essa|эта, та
+pt||aquela|та
+pt||aí|там, тут · тогда
+pt||sim|да, верно
+pt||só|только · один, одинокий
+pt||antes|раньше, прежде, до
+pt||qualquer|любой, какой-нибудь
+pt|haver|há|есть, имеется · тому назад
+pt|haver|havia havia-se|было, имелось
+pt|haver|houve|было, произошло
+pt||nem|ни · и не · даже не
+pt||diante|перед, впереди
+pt||perante|перед, в присутствии
+pt||deles delas|их, от них
+pt||porém|однако, но
+pt||boa|хорошая
+pt||maior|больше, больший · старший
+pt||alguns algumas|некоторые, несколько
+pt||também|тоже, также
+pt||multidão|толпа, множество
+pt||possui possuem|имеет, имеют
+pt||forma|форма, способ
+pt||espécies|виды, разновидности
+pt||tornar|становиться · возвращать, делать
+en||clam|двустворчатый моллюск
+en||honeypot|горшок с мёдом · ловушка, приманка
+en||agent|агент, представитель
+en||spa|курорт, спа-центр
+en||poultry|домашняя птица
+it||grembo|колени, лоно, утроба
+it||sportello|окошко, стойка обслуживания · дверца
+it||buco|дыра, отверстие
+it||intervallo|промежуток, перерыв
+it||passera|воробьиха · воробей
+pt||vara|прут, палка · судебный округ
+pt||rola|горлица · катится
+pt||rata|крыса (самка)
+pt||arroba|знак @ · арроба (мера веса)
+pt||cachorra|собака (самка)
+pt||cadela|собака (самка)
+# Ambiguous regional and colloquial words need an explicit register.
+es|bollo|bollo bollos|булочка, сдоба · вмятина
+es|argolla|argolla argollas|кольцо, обруч
+es|almeja|almeja almejas|двустворчатый моллюск
+es|peluche|peluche peluches|плюш · мягкая игрушка
+es|pelotudo|pelotudo pelotuda pelotudos pelotudas|дурак, идиот (груб., Аргентина)
+es|cachucha|cachucha cachuchas|кепка (регион.)
+es|cepillarse|cepillarse|чистить щёткой, причёсываться
+es|cachar|cachar|поймать · понять (разг., Латинская Америка)
+es|cipote|cipote cipotes|мальчишка (Центральная Америка) · пенис (вульг.)
+es|pija|pija pijas|снобка (Испания) · пенис (вульг., Аргентина)
+es|picha|picha pichas|пенис (вульг.)
+es|pichula|pichula pichulas|пенис (вульг., регион.)
+es|pinga|pinga pingas|пенис (вульг., регион.)
+es|choro|choro choros|вор (разг.) · мидия (регион.)
+es|chumino|chumino chuminos|вульва (вульг.)
+es|bemba|bemba bembas|толстая губа (разг.)
+es|cajeta|cajeta cajetas|молочная карамель (Мексика) · вульва (вульг., Аргентина)
+es|chorito|chorito choritos|мидия (Чили)
+es|hachazo|hachazo hachazos|удар топором · резкое сокращение
+es|michi|michi michis|котик (разг.)
+es|tontón|tontón tontona tontones tontonas|глупыш, простак
+es|huevón|huevón huevona huevones huevonas|лентяй · дурак (груб., регион.)
+es|follarse|follarse|переспать с кем-либо (вульг.)
+es|culear|culear|заниматься сексом (вульг., регион.)
+es|joder|joder|чёрт! · надоедать, портить (груб.)
+es|garchar|garchar|заниматься сексом (вульг., Аргентина)
+es|mamón|mamón mamona mamones mamonas|сосунок · придурок (груб.)
+es|gilipollez|gilipollez gilipolleces|глупость, чушь (груб., Испания)

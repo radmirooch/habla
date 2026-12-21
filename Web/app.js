@@ -165,7 +165,7 @@ async function library(){
        if(catalogPending)await startup
        if(dictState==='loading')await dictionaryLoaded
        const word=saved(key)
-       const pair=Object.hasOwn(dict,key)?dict[key]:null
+       const pair=packs.wordPair(dict,lang,key)
        return {meaning:word?.meaning||pair?.[1]||phrase(key)||'',lemma:word?.lemma||pair?.[0],
          scheduled:!!word?.meaning&&word.scheduled!==false}
      },
@@ -175,7 +175,7 @@ async function library(){
        if(storage.status.readOnly||changingPack||host.lang!==lang)throw Error('Словарь сейчас недоступен.')
        const old=saved(key)
        const value=old?{...old,meaning,scheduled:true}:
-         {key,lang,lemma:dict[key]?.[0]||key,level:0,meaning,due:0,favorite:false,scheduled:true,hits:1}
+         {key,lang,lemma:packs.wordPair(dict,lang,key)?.[0]||key,level:0,meaning,due:0,favorite:false,scheduled:true,hits:1}
        if(old)db.words[db.words.indexOf(old)]=value
        else db.words.unshift(value)
        index()
@@ -242,7 +242,7 @@ async function wordFallback(text){
  if(catalogPending)await startup
  if(dictState==='loading')await dictionaryLoaded
  if(code!==lang)return {}
- const known=saved(text)?.meaning||dict[text]?.[1]
+ const known=saved(text)?.meaning||packs.wordPair(dict,code,text)?.[1]
  if(known)return {definition:known}
  if(!mtReady&&dictState==='missing')return {hint:'Для этого языка нужен словарь.',packs:true}
  if(!mtReady){
@@ -312,7 +312,7 @@ function phrasePack(){
  const t=packs.translatorFor(lang,catalog)
  if(!t)return '<p class="help">Для языка «'+h(langInfo().name)+'» перевода фраз пока нет.</p>'
  if(mtFailed)return '<p class="error">Не хватило памяти для перевода фраз. Закрой другие вкладки и выбери этот вид снова.</p>'
- return mtReady?'':'<p class="help">Без загрузки переводятся только фразы из разговорника.</p>'+btn('packGet','Скачать перевод фраз · '+packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'primary','down','t:'+lang)+'<p role="status" class="help" id="packProgress"></p>'
+ return mtReady?'':'<p class="help">Установи пакет для перевода предложений и слов вне словаря без сети.</p>'+btn('packGet','Скачать перевод фраз · '+packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'primary','down','t:'+lang)+'<p role="status" class="help" id="packProgress"></p>'
 }
 function viewPanel(){
  modal('Вид субтитров','<div id="preview">'+sample()+'</div>'+
@@ -680,7 +680,7 @@ function chooseEnd(){
 function lookup(term,group=term,record=false,origin=null){
  selection=origin
  let word=saved(term)
- const pair=Object.hasOwn(dict,term)?dict[term]:null
+ const pair=packs.wordPair(dict,lang,term)
  const meaning=word?.meaning||pair?.[1]||phrase(term)||''
  if(!storage.status.readOnly&&!changingPack&&record&&term&&meaning&&meaning.length<=600&&term.length<=120){
    if(!word){
@@ -1051,8 +1051,10 @@ function packsPanel(){
    const sp=packs.dictionaryFor(d.from,catalog)
    const builtIn=packs.bundled(sp,build)
    const there=builtIn||packState.get('d:'+d.id)
-   out+=row(langInfo(d.from).name+' → русский',(d.entries?plural(d.entries,'слово','слова','слов').replace(/^\d+/,n=>Number(n).toLocaleString('ru'))+' · ':'')+packs.size(d.bytes)+(builtIn?' · уже в приложении':there?' · на устройстве':''),
-     builtIn?'':there?btn('packRemove','Удалить','link','','d:'+d.id):btn('packGet','Скачать · '+packs.size(d.bytes),'secondary','down','d:'+d.id))
+   const previous=!there&&packState.get('previous:'+d.id)
+   out+=row(langInfo(d.from).name+' → русский',(d.entries?plural(d.entries,'запись','записи','записей').replace(/^\d+/,n=>Number(n).toLocaleString('ru'))+' · ':'')+packs.size(d.bytes)+(builtIn?' · уже в приложении':there?' · на устройстве':previous?' · пока работает прежний словарь':''),
+     (builtIn||there?'':btn('packGet',(previous?'Обновить':'Скачать')+' · '+packs.size(d.bytes),'secondary','down','d:'+d.id))+
+     (!builtIn&&(there||previous)?btn('packRemove','Удалить','link','','d:'+d.id):''))
  }
  for(const d of db.packs.dictionaries)out+=row(d.name,'Свой словарь · '+d.from.toUpperCase()+' → '+d.to.toUpperCase()+' · '+d.entries.toLocaleString('ru')+' · '+packs.size(d.bytes)+(d.license?' · '+d.license:''),btn('userRemove','Удалить','link','','d:'+d.id))
  const t=packs.translatorFor(lang,catalog)
@@ -1549,7 +1551,7 @@ async function readWords(code,revision){
  try{
    const d=packs.dictionaryFor(code,catalog)
    if(d){
-     if(packs.bundled(d,build)||await packs.installed(d))base=await packs.readDictionary(d,build)
+     if(packs.bundled(d,build)||await packs.installed(d)||await packs.previousDictionary(d))base=await packs.readDictionary(d,build)
      if(!base)missing=true
      else names.push(d.name+' ('+(packs.bundled(d,build)?'встроенный':'из каталога')+')')
    }
@@ -1599,7 +1601,12 @@ async function resolveSpeech(){
  for(const m of models)if(await ok(m)){model=m;break}
  const vadOk=await ok(vad),engineOk=await ok(engine)
  for(const m of (catalog?.models||[]).filter(x=>x.engine==='tinyasr'))packState.set('m:'+m.id,await packs.installed(packs.catalogModel(catalog,m.id)))
- for(const d of catalog?.dictionaries||[])packState.set('d:'+d.id,await packs.installed(packs.dictionaryFor(d.from,catalog)))
+ for(const d of catalog?.dictionaries||[]){
+   const spec=packs.dictionaryFor(d.from,catalog)
+   const current=await packs.installed(spec)
+   packState.set('d:'+d.id,current)
+   packState.set('previous:'+d.id,!current&&!packs.bundled(spec,build)&&await packs.previousDictionary(spec))
+ }
  packState.set('base',vadOk&&engineOk)
  const t=packs.translatorFor(code,catalog),have=new Set()
  for(const s of t?.list||[])if(await packs.installed(s))have.add(s.url)
