@@ -23,8 +23,8 @@ body:
     id: version
     attributes:
       label: Версия Habla
-      description: Указана в настройках приложения, например 0.19.2 (37)
-      placeholder: 0.19.2 (37)
+      description: Указана в настройках приложения, например 0.20.0 (38)
+      placeholder: 0.20.0 (38)
     validations:
       required: true
   - type: input
