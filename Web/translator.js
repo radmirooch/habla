@@ -1,5 +1,5 @@
-// Phrase translation on this device (Bergamot, MPL-2.0). A classic worker:
-// the engine glue expects a global Module. Files come from Cache Storage only.
+// Phrase translation on this device (Bergamot, MPL-2.0). Shared by the browser worker and macOS JavaScriptCore.
+// The browser reads Cache Storage, Mac uses bundled files.
 var Module={}
 let service
 const models=new Map()
@@ -17,11 +17,22 @@ function memory(buffer,align){
 const gemm={int8_prepare_a:'int8PrepareAFallback',int8_prepare_b:'int8PrepareBFallback',int8_prepare_b_from_transposed:'int8PrepareBFromTransposedFallback',
  int8_prepare_b_from_quantized_transposed:'int8PrepareBFromQuantizedTransposedFallback',int8_prepare_bias:'int8PrepareBiasFallback',
  int8_multiply_and_add_bias:'int8MultiplyAndAddBiasFallback',int8_select_columns_of_b:'int8SelectColumnsOfBFallback'}
+function imports(info){
+ return { ...info,wasm_gemm:Object.fromEntries(Object.entries(gemm).map(([k,f])=>[k,(...a)=>Module.asm[f](...a)])) }
+}
+function prepareOffline(wasm){
+ Module.print=Module.printErr=()=>{}
+ Module.instantiateWasm=(info,accept)=>{
+  const instance=new WebAssembly.Instance(new WebAssembly.Module(wasm),imports(info))
+  accept(instance)
+  return instance.exports
+ }
+}
 async function load({engine,route}){
  const wasm=await read(engine.wasm),glue=await read(engine.glue)
  await new Promise((resolve,reject)=>{
   Module.instantiateWasm=(info,accept)=>{
-   WebAssembly.instantiate(wasm,{...info,wasm_gemm:Object.fromEntries(Object.entries(gemm).map(([k,f])=>[k,(...a)=>Module.asm[f](...a)]))}).then(x=>accept(x.instance)).catch(reject)
+   WebAssembly.instantiate(wasm,imports(info)).then(x=>accept(x.instance)).catch(reject)
    return {}
   }
   Module.onRuntimeInitialized=resolve
@@ -29,13 +40,14 @@ async function load({engine,route}){
   const url=URL.createObjectURL(new Blob([glue],{type:'text/javascript'}))
   try{importScripts(url)}catch(e){reject(e)}finally{URL.revokeObjectURL(url)}
  })
- service=new Module.BlockingService({cacheSize:0})
- for(const [name,f] of route){
+ for(const [name,f] of route)addModel(name,await read(f.vocab),await read(f.model),await read(f.lex))
+}
+function addModel(name,vocab,model,lex){
+  if(!service)service=new Module.BlockingService({cacheSize:0})
   const vocabs=new Module.AlignedMemoryList()
-  vocabs.push_back(memory(await read(f.vocab),64))
+  vocabs.push_back(memory(vocab,64))
   models.set(name,new Module.TranslationModel(['beam-size: 1','normalize: 1.0','word-penalty: 0','cpu-threads: 0','gemm-precision: int8shiftAlphaAll','skip-cost: true','alignment: soft','quiet: true','quiet-translation: true','max-length-break: 128','mini-batch-words: 1024','workspace: 128','max-length-factor: 2.0'].join('\n')+'\n',
-   memory(await read(f.model),256),memory(await read(f.lex),64),vocabs,null))
- }
+   memory(model,256),memory(lex,64),vocabs,null))
 }
 function translate(text){
  const input=new Module.VectorString(),options=new Module.VectorResponseOptions()

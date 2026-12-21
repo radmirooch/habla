@@ -398,3 +398,283 @@ es|joder|joder|чёрт! · надоедать, портить (груб.)
 es|garchar|garchar|заниматься сексом (вульг., Аргентина)
 es|mamón|mamón mamona mamones mamonas|сосунок · придурок (груб.)
 es|gilipollez|gilipollez gilipolleces|глупость, чушь (груб., Испания)
+# Additional news and everyday vocabulary. Reviewed from the development samples.
+pt|milhão|milhão milhões|миллион, миллионы
+pt|primeiro|primeira primeiras|первая, первые
+pt|primeiro|primeiros|первые
+pt|dois|duas|две
+pt|empresa|empresa empresas|компания, предприятие
+pt||além|за пределами · помимо
+pt|câmara|câmara câmaras|палата, совет · камера
+pt|ministro|ministro ministros ministra ministras|министр
+pt||após|после
+pt||enquanto|пока · в то время как
+pt||apesar|несмотря на (apesar de)
+pt|comissão|comissão comissões|комиссия · комиссионное вознаграждение
+pt||fora|снаружи, вне · был, была (давнопрошедшее время)
+pt||desta destas|этой, этих (de + esta, estas)
+pt||deste destes|этого, этих (de + este, estes)
+pt||embora|хотя · прочь
+pt||através|через, посредством
+pt||unidos unidas|объединённые
+pt||neste nesta nestes nestas|в этом, в этой, в этих
+pt||central|центральный · центр
+pt||social|общественный, социальный
+pt||imprensa|пресса, печать
+pt|serviço|serviço serviços|услуга, служба, обслуживание
+pt|português|portuguesa portuguesas portugueses|португальский · португалец, португалка
+pt|questão|questão questões|вопрос, проблема
+pt|decisão|decisão decisões|решение
+pt||entanto|однако (no entanto)
+pt|zona|zona zonas|район, зона
+pt|instituto|instituto institutos|институт, учреждение
+pt||geral|общий, всеобщий
+pt|tribunal|tribunal tribunais|суд
+pt||próprio própria próprios próprias|собственный · сам, сама
+pt|conselho|conselho conselhos|совет
+pt||vários várias|несколько, разные
+pt||frente|передняя сторона · фронт
+pt|prazo|prazo prazos|срок
+pt|condição|condição condições|условие, условия
+pt|proposta|proposta propostas|предложение
+pt|europeu|europeia europeu europeus europeias|европейский · европеец
+pt|jogador|jogador jogadores|игрок
+pt||gente|люди · мы (a gente)
+pt|líder|líder líderes|лидер, руководитель
+pt|clube|clube clubes|клуб
+pt|manter|manter mantém mantêm manteve mantiveram|сохранять, поддерживать
+pt||quais|какие, которые
+pt|público|pública públicas públicos|общественный, государственный
+pt|tipo|tipo tipos|тип, вид · парень
+pt||possível possíveis|возможный
+pt||média|среднее значение · средняя
+pt||talvez|может быть, возможно
+pt||anterior anteriores|предыдущий, прежний
+pt||disso|об этом, этого (de + isso)
+pt|haver|haver|иметься, существовать · вспомогательный глагол
+pt|conseguir|conseguiu conseguiu-se conseguiram consegue|удалось, смог · добиться
+pt|responsável|responsável responsáveis|ответственный
+pt|solução|solução soluções|решение · раствор
+pt|exposição|exposição exposições|выставка · изложение
+pt||alguma|какая-то, какая-нибудь
+pt|deputado|deputado deputados deputada deputadas|депутат
+pt||fundos|средства, фонды
+pt|pesquisa|pesquisa pesquisas|исследование, опрос, поиск
+pt||aliás|кстати, впрочем
+pt||civil|гражданский
+pt||esses essas|эти, те
+pt||construção|строительство, конструкция
+pt|EUA|eua|США
+pt|Paulo|paulo|Паулу
+pt|João|joão|Жуан
+pt|José|josé|Жозе
+pt|António|antónio antônio|Антониу
+pt|Lisboa|lisboa|Лиссабон
+pt|Brasil|brasil|Бразилия
+pt|Portugal|portugal|Португалия
+it||cui|которого, которому, с которым
+it|persona|persona persone|человек, люди
+it||qual|какой, какая (сокращение quale)
+it|articolo|art|статья (сокращение) · искусство
+it|membro|membri|члены, участники
+it||cioè|то есть, а именно
+it|vincere|vinto vinta vinti vinte|выигранный · победил, выиграл
+it||san|святой (перед именем)
+it||forse|возможно, может быть
+it|momento|momento momenti|момент, мгновение
+it||tuttavia|однако, тем не менее
+it|mille|mila|тысяч (в числительных)
+it||crescita|рост, развитие
+it|licenza|licenza licenze|разрешение, лицензия
+it|maggiore|maggior|больший, главный
+it||quest'anno|в этом году
+it||seconda|вторая · в зависимости от (a seconda di)
+it||po|немного (un po’) · По (река)
+it||almeno|по крайней мере, хотя бы
+it|unione|unione unioni|союз, объединение
+it|lira|lire|лиры
+it|ruolo|ruolo ruoli|роль, должность
+it||leader|лидер, руководитель
+it||ex|бывший
+it||ormai|уже, к этому времени
+it||oppure|или, либо
+it||suolo|почва, земля
+it|scorso|scorso scorsa scorsi scorse|прошлый, минувший
+it|programma|programma programmi|программа, план
+it|pubblico|pubblici pubbliche pubblica|общественный, государственный
+it||durata|продолжительность, срок
+it|questione|questione questioni|вопрос, проблема
+it|produttore|produttore produttori|производитель · продюсер
+it|nazione|nazione nazioni|страна, нация
+it||qualora|в случае если
+it||né nè|ни · и не
+it||costruzione|строительство, сооружение
+it|grande|gran|большой, великий
+it|personaggio|personaggio personaggi|персонаж · известная личность
+it|spesa|spesa spese|расходы, траты · покупки
+it|signore|signor|господин, синьор
+it||ovvero|или · то есть
+it||opera|произведение, труд · опера
+it||infine|наконец, в заключение
+it|consumatore|consumatore consumatori|потребитель
+it|merce|merci|товары
+it||difesa|защита, оборона
+it|individuo|individuo individui|человек, личность
+it||referendum|референдум
+it||l'ha|он или она его, её, это … (lo или la + ha)
+it||davvero|действительно, правда
+it|prestazione|prestazione prestazioni|услуга, исполнение, результат
+it||responsabile responsabili|ответственный, руководитель
+it|prevedere|previsto prevista previsti previste|предусмотренный, ожидаемый
+it|rischio|rischio rischi|риск, опасность
+it|percorso|percorso percorsi|путь, маршрут
+it|buono|buon|хороший, добрый
+it|potere|poter|мочь, иметь возможность
+it||regolamento|правила, регламент
+it||mediante|с помощью, посредством
+it|vittima|vittima vittime|жертва
+it||giunta|совет, администрация · прибывшая
+it||stile|стиль, манера
+it|risorsa|risorse|ресурсы, средства
+it|Italia|italia|Италия
+it|Paolo|paolo|Паоло
+it|Luigi|luigi|Луиджи
+it|Shakespeare|shakespeare|Шекспир
+it|Balzac|balzac|Бальзак
+it|Tirana|tirana|Тирана
+it|Valona|valona|Влёра
+it|Nobel|nobel|Нобель
+es|reconectar|reconectar|подключить заново, восстановить соединение
+es||ex|бывший
+es|español|española españolas|испанский · испанка
+es|EE. UU.|eeuu|США
+es|portavoz|portavoz portavoces|представитель, пресс-секретарь
+es|temporada|temporada temporadas|сезон, период
+es|vasco|vasco vasca vascos vascas|баскский · баск, баскский язык
+es||respecto|отношение · касательно, относительно (respecto a)
+es|UE|ue|Европейский союз, ЕС
+es|jornada|jornada jornadas|день, рабочий день · тур соревнования
+es|estadounidense|estadounidense estadounidenses|американский · житель США
+es|indicar|indicó indicaron indica|указывать, сообщать
+es|deportivo|deportivo deportiva deportivos deportivas|спортивный
+es|catalán|catalán catalana catalanes catalanas|каталонский · каталонец, каталонский язык
+es|pacto|pacto pactos|соглашение, пакт
+es|triunfo|triunfo triunfos|победа, успех
+es|prever|previsto prevista previstos previstas|предусмотренный, ожидаемый
+es|laboral|laboral laborales|трудовой, рабочий
+es|producir|produjo produjeron|произвёл · произошло (se produjo)
+es|entidad|entidad entidades|организация, учреждение · сущность
+es|conseguir|conseguido consigue consiguió consiguieron|получить, добиться, суметь
+es||obstante|несмотря на (no obstante) · тем не менее
+es|atlético|atlético atlética atléticos atléticas|атлетический, спортивный
+es||consumo|потребление, расход
+es|mil|miles|тысячи
+es|mantener|mantiene mantienen mantuvo|сохранять, поддерживать
+es|recurso|recurso recursos|средство, ресурс · обжалование
+es||mediante|с помощью, посредством
+es|ambos|ambas|обе
+es|calificar|calificó|охарактеризовал, оценил
+es||cooperación|сотрудничество
+es|telecomunicación|telecomunicaciones|телекоммуникации
+es||directiva|директива, руководство
+es||marco|рамка · условия · Марко (имя)
+es|ver|ve|видит · иди (от ir)
+es|consumidor|consumidor consumidores|потребитель
+es|contrato|contrato contratos|договор, контракт
+es|suponer|supuesto supuesta supuestos supuestas|предполагаемый · конечно (por supuesto)
+es|prever|prevé prevén|предвидеть, предусматривать
+es||inicio|начало
+es|OTAN|otan|НАТО
+es||pleno|полный · пленарное заседание
+es||torno|токарный станок · вокруг (en torno a)
+es|productor|productor productores|производитель · продюсер
+es|María|maría|Мария
+es|Carlos|carlos|Карлос
+es|Javier|javier|Хавьер
+es|Manuel|manuel|Мануэль
+es|García|garcía|Гарсия
+es|González|gonzález|Гонсалес
+es|López|lópez|Лопес
+es|Pérez|pérez|Перес
+es|Martínez|martínez|Мартинес
+es|Andalucía|andalucía|Андалусия
+es|Cataluña|catalunya cataluña|Каталония
+es|Toledo|toledo|Толедо
+es|hacer|hacerlo|сделать это
+es|ir|irme irte irse irnos iros|уйти, уехать
+es|haber|haberse|вспомогательный глагол с возвратным местоимением
+es|ver|verle verla verlo verlos verlas|видеть его, её, это или их
+es|decir|decirse|говорить себе · говориться
+es|ser|serlo|быть им, ею, таким
+es|venir|venida venidas|приход, прибытие
+es|arremeter|arremetió arremetieron|бросился в атаку, набросился
+es||desenvoltura|непринуждённость, раскованность
+es||estilo|стиль, манера
+es||liberalidad|щедрость
+es||atrevimiento|смелость, дерзость
+es||jaez|сбруя · род, сорт
+es|bellaco|bellaco bellaca bellacos bellacas|негодяй, плут
+es||vulgo|простой народ
+es||prudencia|благоразумие, осторожность
+es||brevedad|краткость
+es|feliz|felice|счастливый (устар.)
+es|encerrar|encierra encierran|заключать, запирать
+es|perseguir|persigue persiguen|преследовать
+es|trescientos|trecientos|триста (устар.)
+es|servir|sirva sirvan|служить, быть полезным
+es||adarga|кожаный щит
+es|preguntar|preguntóle|спросил его или её (устар.)
+es|fe|fee|вера (устар.)
+es|circunstante|circunstantes|присутствующие
+es|llegar|llegóse|подошёл (устар.)
+es|espanto|espanto espantos|испуг, ужас
+es||estrecheza|теснота, нужда
+es|desmayado|desmayada desmayado|потерявший сознание
+es|desdicha|desdicha desdichas|несчастье
+es||bálsamo|бальзам
+es|doscientos|docientos|двести (устар.)
+es||lanzón|длинное копьё
+es||posesión|владение, обладание
+es|pariente|parientes|родственники
+es|referir|referir|рассказывать, сообщать
+es|transcurrir|transcurrido|прошедший, истёкший
+es|expirar|expiraba|истекал · испускал последний вздох
+es|tachuela|tachuelas|маленькие гвозди, кнопки
+es||rebeldía|непокорность · неявка в суд
+es||resignada|смирившаяся, покорная
+en|p.m.|pm|после полудня · премьер-министр
+en||st|улица (street) · святой (saint)
+en||com|коммерческий интернет-домен .com
+en||doc|документ · доктор
+en||info|информация
+en||dont|не (разговорное написание don’t)
+en||im|я (разговорное написание I’m) · мгновенные сообщения
+en|interested|interested|заинтересованный
+en|executive|executive executives|руководитель · исполнительный
+en||versus vs|против, в сравнении с
+en||via|через, посредством
+en||hey|эй, привет
+en||thousands|тысячи
+en||hundreds|сотни
+en||scheduled|запланированный, назначенный
+en|promise|promised|обещал, пообещал
+en||counterparty|контрагент, другая сторона сделки
+en||inc|корпорация (в названии компании)
+en||sept|сентябрь (сокращение)
+en|Chinese|chinese|китайский · китайский язык · китайцы
+en||tv|телевидение, телевизор
+en|NASA|nasa|НАСА, космическое агентство США
+en|FBI|fbi|ФБР, Федеральное бюро расследований США
+en|PDF|pdf|формат электронных документов PDF
+en|Jeff|jeff|Джефф
+en|Sara|sara|Сара
+en|Chris|chris|Крис
+en|Jim|jim|Джим
+en|Steve|steve|Стив
+en|Joe|joe|Джо
+en|Michelle|michelle|Мишель
+en|Samuel|samuel|Сэмюэл
+en|Francisco|francisco|Франсиско
+en|York|york|Йорк
+en|Bush|bush's|Буша (принадлежность) · куста
+en||us|нас, нам · США (US)

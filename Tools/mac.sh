@@ -33,8 +33,9 @@ cp Tools/Mac.plist "$out/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$HABLA_VERSION" "$out/Info.plist"
 plutil -replace CFBundleVersion -string "$HABLA_BUILD" "$out/Info.plist"
 cp -R Data/. "$out/Resources/"
-# The Mac translates phrases with the system translator.
-rm -rf "$out/Resources/mt"
+# The local translator also works when Apple language packs are absent.
+cp Web/translator.js NOTICE.md "$out/Resources/"
+python3 Tools/packs.py --check
 if [[ $voice == 1 ]]; then
     cp "$voices/voice.onnx" "$voices"/*-LICENSE.txt "$out/Resources/"
 fi

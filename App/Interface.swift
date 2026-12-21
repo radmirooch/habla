@@ -46,7 +46,7 @@ struct Selection: Identifiable {
     var sentence: String? = nil
 }
 
-private struct MissingWord: View {
+struct MissingWord: View {
     @EnvironmentObject var session: Session
     let entry:Entry
     @State private var result=[String:String]()

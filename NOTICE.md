@@ -5,7 +5,7 @@ Habla распространяется по лицензии GNU GPL верси�
 ## Перевод фраз
 
 - Движок Bergamot Translator 0.4.9 (`@browsermt/bergamot-translator`), MPL-2.0, исходный код: <https://github.com/browsermt/bergamot-translator>.
-- Модели es→en 1.0 и en→ru 2.1 из Firefox Translations, Mozilla, MPL-2.0: <https://github.com/mozilla/firefox-translations-models>.
+- Модели es→en 1.0, it→en и pt→en 2.0, en→ru 2.1 из Firefox Translations, Mozilla, MPL-2.0: <https://github.com/mozilla/firefox-translations-models>.
 - Файлы не изменены. Адреса загрузки и контрольные суммы: `Tools/translators.json`.
 
 ## Распознавание речи

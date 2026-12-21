@@ -19,7 +19,14 @@ final class Subtitles: ObservableObject {
     private var monitor: Task<Void,Never>?
     private var serial = 0
 
-    var active: Bool { enabled && status == .installed }
+    var bundled:Bool {
+#if os(macOS)
+        OfflineTranslator.shared.supports(source.minimalIdentifier)
+#else
+        false
+#endif
+    }
+    var active: Bool { enabled && (status == .installed || bundled) }
     func use(_ language:String) {
         let next = Locale.Language(identifier:language)
         guard next != source else { return }
@@ -65,6 +72,11 @@ final class Subtitles: ObservableObject {
     func translate(_ text: String) async throws -> String {
         try Task.checkCancellation()
         guard active else { throw CancellationError() }
+#if os(macOS)
+        if status != .installed {
+            return try await OfflineTranslator.shared.translate(text,from:source.minimalIdentifier)
+        }
+#endif
         let session = translator ?? TranslationSession(installedSource:source,target:Self.russian)
         translator = session
         let result = try await session.translate(text)
@@ -73,24 +85,34 @@ final class Subtitles: ObservableObject {
     }
 }
 
-// Only use an already installed Apple language pair, regardless of caption mode.
+// Never request a download or contact a server during a lookup.
 @MainActor
 enum WordTranslation {
     static func lookup(_ text:String, from code:String) async -> [String:String] {
         let source=Locale.Language(identifier:code)
         let status=await LanguageAvailability().status(from:source,to:Subtitles.russian)
-        guard status == .installed else {
+        let unavailable=["hint":"Не удалось перевести. Введи свой вариант."]
+        guard !Task.isCancelled else { return unavailable }
+        func answer(_ value:String?) -> [String:String]? {
+            guard let text=value?.trimmingCharacters(in:.whitespacesAndNewlines),
+                  text.utf16.count<=600,text.range(of:"[а-яА-ЯёЁ]",options:.regularExpression) != nil else {return nil}
+            return ["translation":text]
+        }
+        if status == .installed {
+            let service=TranslationSession(installedSource:source,target:Subtitles.russian)
+            if let response=try? await service.translate(text),let result=answer(response.targetText) {return result}
+        }
+#if os(macOS)
+        if OfflineTranslator.shared.supports(code) {
+            return answer(try? await OfflineTranslator.shared.translate(text,from:code)) ?? unavailable
+        }
+#endif
+        if status != .installed {
             return ["hint":status == .supported
                 ? "Для слов вне словаря открой «Модели и словари» → «Переводит фразы» и скачай пакет Apple."
                 : "Для этого языка нет перевода на устройстве."]
         }
-        let unavailable=["hint":"Не удалось перевести. Введи свой вариант."]
-        guard !Task.isCancelled else { return unavailable }
-        let service=TranslationSession(installedSource:source,target:Subtitles.russian)
-        guard let response=try? await service.translate(text) else { return unavailable }
-        let value=response.targetText.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard value.utf16.count<=600,value.range(of:"[а-яА-ЯёЁ]",options:.regularExpression) != nil else { return unavailable }
-        return ["translation":value]
+        return unavailable
     }
 }
 
@@ -428,3 +450,106 @@ struct ReplyComposer:View {
         let attempt:Int
     }
 }
+
+#if os(macOS)
+import Foundation
+import JavaScriptCore
+
+// One JavaScriptCore VM for the active language. No browser, file or network
+// API is exposed to the engine. Only the signed application resources are loaded.
+actor OfflineTranslator {
+    static let shared=OfflineTranslator()
+    private var current:String?
+    private var vm:JSContext?
+    private var idle:Task<Void,Never>?
+    private var generation=0
+    private struct Manifest:Decodable {
+        struct Translator:Decodable {
+            struct File:Decodable { let file:String, role:String, bytes:Int }
+            let parts:[String:[File]]
+            let routes:[String:[String]]
+        }
+        let translator:Translator
+    }
+    private let root:URL
+    private let script:URL
+    private let models:Manifest.Translator?
+    private let available:Set<String>
+    enum Failure:Error { case unavailable, engine }
+    init(root:URL=Bundle.main.resourceURL ?? Bundle.main.bundleURL,script:URL?=nil){
+        self.root=root
+        let file=script ?? root.appendingPathComponent("translator.js")
+        self.script=file
+        let catalog=try? JSONDecoder().decode(Manifest.self,from:Data(contentsOf:root.appendingPathComponent("packs.json"))).translator
+        models=catalog
+        var ready=Set<String>()
+        if let catalog,FileManager.default.fileExists(atPath:file.path) {
+            for (code,path) in catalog.routes where !path.isEmpty {
+                let present=(["engine"]+path).allSatisfy { part in
+                    guard let files=catalog.parts[part],!files.isEmpty else {return false}
+                    return files.allSatisfy { FileManager.default.fileExists(atPath:root.appendingPathComponent($0.file).path) }
+                }
+                if present {ready.insert(code)}
+            }
+        }
+        available=ready
+    }
+    nonisolated func supports(_ code:String)->Bool {available.contains(code)}
+    private func load(_ code:String)throws->JSContext {
+        guard supports(code),let models,let path=models.routes[code],let context=JSContext() else {throw Failure.unavailable}
+        func data(_ group:String,_ role:String)throws->Data {
+            guard let info=models.parts[group]?.first(where:{$0.role==role}) else {throw Failure.unavailable}
+            let bytes=try Data(contentsOf:root.appendingPathComponent(info.file),options:.mappedIfSafe)
+            guard bytes.count==info.bytes else {throw Failure.unavailable}
+            return bytes
+        }
+        func buffer(_ group:String,_ role:String)throws->JSValue {
+            let bytes=try data(group,role)
+            guard let array=JSObjectMakeTypedArray(context.jsGlobalContextRef,kJSTypedArrayTypeUint8Array,bytes.count,nil),
+                  let target=JSObjectGetTypedArrayBytesPtr(context.jsGlobalContextRef,array,nil) else {throw Failure.engine}
+            bytes.copyBytes(to:target.assumingMemoryBound(to:UInt8.self),count:bytes.count)
+            return JSValue(jsValueRef:array,in:context)
+        }
+        func check() throws {
+            if context.exception != nil {throw Failure.engine}
+        }
+        context.evaluateScript("var performance={now:()=>Date.now()};")
+        context.evaluateScript(try String(contentsOf:script,encoding:.utf8))
+        try check()
+        context.objectForKeyedSubscript("prepareOffline")?.call(withArguments:[try buffer("engine","wasm")])
+        try check()
+        context.evaluateScript(String(decoding:try data("engine","glue"),as:UTF8.self))
+        try check()
+        for part in path {
+            try Task.checkCancellation()
+            context.objectForKeyedSubscript("addModel")?.call(withArguments:[part,try buffer(part,"vocab"),try buffer(part,"model"),try buffer(part,"lex")])
+            try check()
+        }
+        return context
+    }
+    func translate(_ text:String,from code:String)throws->String {
+        try Task.checkCancellation()
+        guard !text.isEmpty, text.utf16.count<=4000 else {throw Failure.unavailable}
+        if current != code || vm==nil {
+            vm=nil
+            vm=try load(code)
+            current=code
+        }
+        generation+=1
+        let id=generation
+        idle?.cancel()
+        idle=Task { [weak self] in
+            try? await Task.sleep(for:.seconds(180))
+            if !Task.isCancelled {await self?.release(id)}
+        }
+        try Task.checkCancellation()
+        guard let result=vm?.objectForKeyedSubscript("translate")?.call(withArguments:[text]),
+              vm?.exception==nil,result.isString,let value=result.toString(),!value.isEmpty else {
+            vm=nil
+            throw Failure.engine
+        }
+        return value
+    }
+    private func release(_ id:Int) { if id==generation {vm=nil;current=nil} }
+}
+#endif

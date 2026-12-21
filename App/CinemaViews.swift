@@ -81,8 +81,11 @@ struct MovieWordCard:View {
                 let current=saved ?? e
                 VStack(alignment:.leading,spacing:6){
                     Text(verbatim:e.word).font(.title3.bold()).lineLimit(2)
-                    Text(verbatim:current.definition.isEmpty ? (s.dictionary == nil ? "Словаря для этого языка нет" : "Перевод можно вписать в словаре") : current.definition)
-                        .foregroundStyle(Color(red:0.68,green:0.85,blue:1)).lineLimit(3).fixedSize(horizontal:false,vertical:true)
+                    if current.definition.isEmpty { MissingWord(entry:current).environmentObject(s) }
+                    else {
+                        Text(verbatim:current.definition)
+                            .foregroundStyle(Color(red:0.68,green:0.85,blue:1)).lineLimit(3).fixedSize(horizontal:false,vertical:true)
+                    }
                     HStack {
                         Button {
                             s.archive.record(e,star:false)
@@ -387,7 +390,9 @@ struct FloatingCaptions: View {
                     let source = Locale.Language(identifier:code)
                     let status = await LanguageAvailability().status(from:source,to:Subtitles.russian)
                     try Task.checkCancellation()
-                    guard status == .installed else { throw Problem("Нет пакета перевода") }
+                    guard status == .installed else {
+                        return try await OfflineTranslator.shared.translate(text,from:code)
+                    }
                     translator = TranslationSession(installedSource:source,target:Subtitles.russian)
                     translatorLanguage = code
                 }
@@ -517,8 +522,8 @@ struct MovieView: View {
                                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                             }
                         }
-                        if c.translatesSentence && subtitles.status != .installed {
-                            Button(subtitles.preparing ? "Подготовка…" : "Загрузить перевод ES → RU") { subtitles.download() }.disabled(subtitles.preparing)
+                        if c.translatesSentence && !subtitles.bundled && subtitles.status != .installed {
+                            Button(subtitles.preparing ? "Подготовка…" : "Загрузить перевод " + subtitles.code + " → RU") { subtitles.download() }.disabled(subtitles.preparing)
                         }
                         Stepper("Размер текста · \(c.font)",onIncrement:{ c.adjustFont(2) },onDecrement:{ c.adjustFont(-2) })
                         Stepper("Ширина окна · \(c.width)",value:$c.width,in:400...8192,step:40)

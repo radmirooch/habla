@@ -450,6 +450,18 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
             cinema.close()
             precondition(!cinema.visible && !cinema.runningDemo && !p.isVisible)
             try! await books()
+            // Use the bundled engine even on a Mac with Apple packs installed.
+            let local=OfflineTranslator(root:URL(fileURLWithPath:"Data"),script:URL(fileURLWithPath:"Web/translator.js"))
+            for (code,word,line) in [("en","water","I want to read this book."),
+                                     ("es","agua","Quiero leer este libro."),
+                                     ("it","acqua","Voglio leggere questo libro."),
+                                     ("pt","água","Quero ler este livro.")] {
+                precondition(local.supports(code))
+                let translation=try! await local.translate(line,from:code)
+                let single=try! await local.translate(word,from:code)
+                precondition(translation.lowercased().contains("книг"),"Unexpected translation for "+code)
+                precondition(single.lowercased().contains("вод"),"Unexpected word for "+code)
+            }
             print("PASS · floating panel, demo, pause, lock, resize, reset, close")
             app.terminate(nil)
         }

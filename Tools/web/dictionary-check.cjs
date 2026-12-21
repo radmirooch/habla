@@ -44,6 +44,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),env=
      await cache.put(req,new Response(bytes,{headers:{'X-Habla-Sha256':hash}}))
    })
    await p.reload()
+   await p.waitForSelector('.speech[lang=pt]')
    await settings()
    const update=p.locator('[data-a=packGet][data-v="d:pt-ru"]')
    assert.match(await update.innerText(),/Обновить/)

@@ -1058,7 +1058,7 @@ function packsPanel(){
  }
  for(const d of db.packs.dictionaries)out+=row(d.name,'Свой словарь · '+d.from.toUpperCase()+' → '+d.to.toUpperCase()+' · '+d.entries.toLocaleString('ru')+' · '+packs.size(d.bytes)+(d.license?' · '+d.license:''),btn('userRemove','Удалить','link','','d:'+d.id))
  const t=packs.translatorFor(lang,catalog)
- out+='<h3>Переводит фразы</h3>'+(t?row(langInfo().name+' → русский',mtReady?packs.size(bytesOf(t.list))+' · на устройстве':'Смысл всей фразы без сети. Нужно около 500 МБ свободной памяти.',
+ out+='<h3>Переводит фразы</h3>'+(t?row(langInfo().name+' → русский',mtReady?packs.size(bytesOf(t.list))+' · на устройстве':'Слова и предложения без сети.'+(t.files.route.length>1?' Перевод через английский.':'')+' Нужно около 500 МБ свободной памяти.',
    mtReady?btn('packRemove','Удалить','link','','t:'+lang):btn('packGet','Скачать · '+packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'secondary','down','t:'+lang)):'<p class="help">Для языка «'+h(langInfo().name)+'» пока нет.</p>')
  const local=packs.dialectsFor(lang,catalog)
  if(local.length)out+='<h3>Диалекты</h3>'+item('languages',local.find(s=>s.item.id===db.dialects[lang])?.item.name||'Не выбран',local.map(s=>s.item.name).join(', '),'words')
@@ -1685,8 +1685,20 @@ async function packRemove(v){
    if(!m||!confirm('Удалить модель речи? Языки: '+(m.item.languages||[]).join(', ')+'.'))return
    await packs.remove(m);await cleanupBase()
  }else if(kind==='t'){
-   if(!confirm('Удалить перевод фраз? Перевод слов останется.'))return
-   for(const code of Object.keys(catalog.translator.routes))for(const s of packs.translatorFor(code,catalog).list)await packs.remove(s)
+   // Other languages share the engine and English → Russian weights.
+   const neededElsewhere=new Set()
+   for(const code of Object.keys(catalog.translator.routes)){
+     if(code===pid||code==='en')continue
+     const files=packs.translatorFor(code,catalog).list
+     if((await Promise.all(files.map(packs.installed))).every(Boolean)){
+       for(const file of files)neededElsewhere.add(file.url)
+     }
+   }
+   const remove=packs.translatorFor(pid,catalog).list.filter(f=>!neededElsewhere.has(f.url))
+   if(!remove.length)return notify('Английский перевод нужен другим установленным языкам. Сначала удали их перевод фраз.')
+   const message=neededElsewhere.size?'Общие файлы других языков останутся.':'Будут удалены и общие файлы английского перевода.'
+   if(!confirm('Удалить перевод фраз? '+message+' Словари останутся.'))return
+   for(const file of remove)await packs.remove(file)
    mt?.close();mt=null
  }else{
    const d=(catalog?.dictionaries||[]).find(x=>x.id===pid)

@@ -203,11 +203,15 @@ struct Options: View {
             }.disabled(busy || s.phase != .idle)
             if !note.isEmpty { Text(note).font(.callout) }
             Text("Переводит фразы").font(.headline)
+            if subtitles.bundled {
+                Text(s.pack.name + " → русский · встроенный перевод без сети")
+                Text("Пакет Apple можно установить дополнительно. Если он установлен, Habla сначала использует его.").font(.callout).foregroundStyle(.secondary)
+            }
             Text(s.pack.name + " → русский · Apple")
             if subtitles.preparing || subtitles.status == nil { ProgressView() }
             else if subtitles.status == .installed { Text("Пакет установлен · работает без сети") }
             else if subtitles.status == .supported { Button("Скачать") { subtitles.download() } }
-            else { Text("Перевод недоступен на устройстве") }
+            else { Text("Перевод Apple недоступен на устройстве") }
             Text("Размером и удалением пакета управляет система.").foregroundStyle(.secondary)
             if !s.catalog.dialects(for:s.language).isEmpty {
                 Text("Диалекты").font(.headline)

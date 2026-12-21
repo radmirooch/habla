@@ -1,3 +1,8 @@
+Offline translation: Bergamot Translator 0.4.9 and Firefox Translations models, MPL-2.0.
+https://github.com/browsermt/bergamot-translator
+https://github.com/mozilla/firefox-translations-models
+https://www.mozilla.org/MPL/2.0/
+
 TinyASR — dkaraush, GPL-3.0-or-later, including model files.
 https://github.com/dkaraush/tinyasr/tree/525b2b7746dc7d08d89227741956cae111c31232
 Local source and build instructions in Vendor/ASR. Silero VAD (MIT).
