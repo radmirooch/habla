@@ -1,6 +1,5 @@
 // Offline shell. Tools/web/site.py replaces the version and the file list.
-// A new version installs in the background and waits. The page asks the
-// user and then sends 'skipWaiting'. Keep the old engine usable by old tabs.
+// The page requests activation only when safe. Don't auto-switch other tabs.
 const version='habla-shell-dev'
 const shell=['./','index.html']
 // sha256 of each file, also filled in by site.py. Hosts let browsers reuse a
@@ -25,7 +24,14 @@ async function install(){
  await engines.put(engine.file,new Response(bytes,{headers:{[header]:hex,'Content-Type':'application/wasm'}}))
 }
 self.addEventListener('install',e=>e.waitUntil(install()))
-self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()})
+self.addEventListener('message',e=>{
+ if(e.data==='skipWaiting')e.waitUntil(self.skipWaiting())
+ if(e.data==='autoUpdate')e.waitUntil((async()=>{
+   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+   const local=windows.filter(w=>w.url.startsWith(self.registration.scope))
+   if(local.length===1&&local[0].id===e.source?.id)await self.skipWaiting()
+ })())
+})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const cache=await caches.open(version)
   const {engine}=await (await cache.match('build.json')).json()

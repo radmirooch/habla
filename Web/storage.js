@@ -210,6 +210,7 @@ async function open(){
  }catch{return readonly(UNREADABLE)}
 }
 let last=Promise.resolve()
+export const settled=()=>last
 export function save(data){
  if(readOnly||!backend)return Promise.reject(Error(status.message||'Только чтение'))
  try{

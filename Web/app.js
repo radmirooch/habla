@@ -61,7 +61,7 @@ function modal(name,content){
 let db=await storage.load()
 let blocked=storage.status.readOnly
 let partialPack=[],catalogPending=true,changingPack=false
-const readActions=new Set('close settings packs applyUpdate lookup expression chooseEnd endAt favorites moreWords export transfer exportStudy openHistory latest historyBack scope prevRows nextRows nextMatch prevMatch tab'.split(' '))
+const readActions=new Set('close settings packs applyUpdate checkUpdate lookup expression chooseEnd endAt favorites moreWords export transfer exportStudy openHistory latest historyBack scope prevRows nextRows nextMatch prevMatch tab'.split(' '))
 let personal=new Map(), dict={}, dictNames=[], dictState='loading', pack=false, offline=false, downloading=null
 let catalog=null, build=null, lang=db.language||'es', recogniser=null, needed=[], noModel=false, engineStale=false
 // Words, chats and lessons carry lang. Views below show the current language.
@@ -135,6 +135,7 @@ const row=()=>current()?.rows.find(r=>r.id===selected)
 const saved=key=>personal.get(key)
 const label=()=>({idle:'',loading:'Подготовка',live:'Микрофон',paused:'Пауза',demo:'Демо',ending:'Завершение'})[state]
 function status(){
+ showUpdate()
  const here=page==='dialog'
  $('body').classList.toggle('reading',here)
  document.documentElement.classList.toggle('cinema',here&&movie)
@@ -151,6 +152,7 @@ function navigate(to){
  if(to==='ai'&&!ai().ready)to='dialog'
  if(page==='dialog'&&active)follow=true
  sheet.close();page=to;detail=null;wordFilter='';query='';task=null;render();window.scrollTo(0,0)
+ if(to==='dialog')resumeUpdates()
 }
 async function library(){
  const old=$('#library')
@@ -1013,6 +1015,7 @@ function settings(){
  item('experiments','Эксперименты',db.experiments.voice?'Определение своего голоса · включено':'Всё выключено','study')+
  (!active&&db.experiments.voice?item('voicePanel','Мой голос',owner()?'Образец на этом устройстве':'Знакомство и определение собеседников','mic'):'')+
  '<details id="about"><summary>О приложении</summary><p class="muted">'+h(version)+'<br>'+(offline?'Открывается без сети.':h(offlineError||'Готовлю работу без сети…'))+'</p>'+
+ '<p id="updateStatus" class="help" role="status">'+h(updateText)+'</p><div id="updateActions">'+updateActions()+'</div>'+
  '<p class="help">Звук обрабатывается на устройстве и не сохраняется. Слова и разговоры хранит браузер'+(storage.status.backend==='indexeddb'?'':' (localStorage)')+', с Mac они не синхронизируются. Если на устройстве мало места, браузер может их стереть, поэтому важное сохраняй в файл.</p>'+stats+
  '<div class="row wrap"><a href="Credits.txt" target="_blank" rel="noopener">Источники и лицензии</a><a href="TinyASR-GPL.txt">GPL</a><a href="Silero-MIT.txt">MIT</a><a href="source/README.txt" target="_blank" rel="noopener">Исходный код</a></div></details>'+
  (!active?btn('wipe','Стереть все мои данные','danger'):''))
@@ -1198,7 +1201,8 @@ async function act(action,v,el){
  case 'packGet':await packGet(v);break
  case 'packRemove':await packRemove(v);break
  case 'userRemove':await userRemove(v);break
- case 'applyUpdate':applyUpdate();break
+ case 'applyUpdate':applyUpdate(true);break
+ case 'checkUpdate':checkUpdate();break
  case 'aiPreset':{
    aiPreset=v
    for(const b of $('#presets').children)b.classList.toggle('active',b.dataset.v===v)
@@ -1786,13 +1790,57 @@ async function setLanguage(code){
  render()
  await refreshPacks()
 }
-// Updates: a new version waits until the user taps «Обновить».
-let registration=null,offlineError=''
-function offerUpdate(reg){registration=reg;$('#update').hidden=false}
-function applyUpdate(){
- if(active||capture||dictation){notify('Заверши разговор, затем обнови.');return}
- if(registration?.waiting)registration.waiting.postMessage('skipWaiting')
- else location.reload()
+// Install in the background. Recheck safety after writes and activation.
+let registration=null,offlineError='',updateText='Автообновление при открытии Habla.'
+let pendingReload=false,reloading=false,manual=false,touched=false,updateTimer,checking=false
+const updateReady=()=>pendingReload||!!registration?.waiting
+const idle=()=>state==='idle'&&!active&&!capture&&!dictation&&!voiceSetup&&!changingPack&&!downloading&&!request&&!blocked
+const safeScreen=()=>page==='dialog'&&!sheet.open&&!touched&&!chat.length&&!aiDraft&&!key&&!(db.retention==='session'&&db.chats.length)
+function updateActions(){
+ return updateReady()?btn('applyUpdate','Обновить'):btn('checkUpdate','Проверить обновления')
+}
+function showUpdate(message){
+ $('#update').hidden=!updateReady()||page!=='dialog'||!idle()||movie
+ if(!message)return
+ updateText=message
+ if($('#updateStatus')){
+   $('#updateStatus').textContent=message
+   $('#updateActions').innerHTML=updateActions()
+ }
+}
+function resumeUpdates(){
+ touched=false
+ clearTimeout(updateTimer)
+ if(updateReady())updateTimer=setTimeout(()=>applyUpdate(false),800)
+}
+for(const event of ['pointerdown','keydown','input','click'])document.addEventListener(event,()=>{touched=true;manual=false},true)
+async function applyUpdate(explicit){
+ await startup
+ await storage.settled()
+ if(reloading||document.hidden||!updateReady())return
+ if(!idle()){if(explicit)notify('Заверши текущую операцию перед обновлением.');return}
+ if(!explicit&&!safeScreen())return
+ if(pendingReload){reloading=true;location.reload();return}
+ manual=explicit
+ registration.waiting.postMessage(explicit?'skipWaiting':'autoUpdate')
+}
+function readyToUpdate(){
+ showUpdate('Обновление готово. Можно установить сейчас.')
+ if(!touched)resumeUpdates()
+}
+async function checkUpdate(){
+ if(updateReady()){readyToUpdate();return}
+ if(!navigator.onLine){showUpdate('Нет сети. Проверю обновления при подключении.');return}
+ if(!registration){showUpdate('Проверка обновлений пока недоступна.');return}
+ if(checking||registration.installing)return
+ checking=true
+ showUpdate('Проверяю обновления…')
+ try{
+   await registration.update()
+   if(updateReady())readyToUpdate()
+   else if(!registration.installing)showUpdate('Установлена последняя версия.')
+ }catch{showUpdate('Не удалось проверить обновления. Попробуй позже.')}
+ finally{checking=false}
 }
 if(!storage.status.readOnly&&storage.status.message)setTimeout(()=>notify(storage.status.message),300)
 else if(storage.status.migrated)setTimeout(()=>notify('Данные перенесены в новое хранилище.'),300)
@@ -1800,18 +1848,36 @@ expire()
 render()
 applyTheme()
 if('serviceWorker' in navigator){
- let controlled=!!navigator.serviceWorker.controller
+ const controlledAtStart=!!navigator.serviceWorker.controller
+ let controlled=controlledAtStart
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-   if(controlled)location.reload()
+   if(controlled){
+     pendingReload=true
+     readyToUpdate()
+     applyUpdate(manual)
+   }
    controlled=true
  })
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{
-   const watch=w=>w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offerUpdate(reg)})
-   if(reg.waiting&&navigator.serviceWorker.controller)offerUpdate(reg)
-   reg.addEventListener('updatefound',()=>watch(reg.installing))
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
+   registration=reg
+   const watch=()=>{
+     const w=reg.installing
+     if(!w)return
+     showUpdate(controlled?'Загружаю обновление…':'Готовлю работу без сети…')
+     w.addEventListener('statechange',()=>{
+       if(w.state==='installed'&&controlled)readyToUpdate()
+       if(w.state==='redundant'&&!updateReady())showUpdate('Не удалось загрузить обновление. Попробуй позже.')
+     })
+   }
+   reg.addEventListener('updatefound',watch)
+   watch()
+   if(reg.waiting&&controlled)readyToUpdate()
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden){resumeUpdates();checkUpdate()}})
+   window.addEventListener('online',checkUpdate)
+   if(controlled)checkUpdate()
    return navigator.serviceWorker.ready
- }).then(()=>{offline=true}).catch(e=>{
+ }).then(()=>{offline=true;if(!controlledAtStart&&!updateReady()&&!registration.installing&&!checking)showUpdate('Автообновление при открытии Habla.')}).catch(e=>{
+   showUpdate('Автообновление недоступно.')
    offlineError='Без сети Habla здесь не откроется. Открой её в обычной вкладке Safari или Chrome ('+(e?.name||'ошибка')+').'
    notify(offlineError)
  })
