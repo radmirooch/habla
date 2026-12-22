@@ -189,21 +189,21 @@ podés|poder|можешь
 podemos|poder|можем
 pueden|poder|могут · можете
 quiero|querer|хочу · люблю
-quiere|querer|хочет · хотите
+quiere|querer|хочет
 quieres|querer|хочешь
 querés|querer|хочешь
 queremos|querer|хотим
 quieren|querer|хотят · хотите
 sé|saber|знаю · умею · будь (повелительная форма ser)
-sabe|saber|знает · умеет · знаете
+sabe|saber|знает
 sabés|saber|знаешь · умеешь
-sabes|saber|знаешь · умеешь
-sabemos|saber|знаем · умеем
-saben|saber|знают · знают как · знаете
+sabes|saber|знаешь
+sabemos|saber|знаем
+saben|saber|знают
 voy|ir|иду · еду
 vas|ir|идёшь · едешь
 va|ir|идёт · едет
-vamos|ir|идём · давай
+vamos|ir|идём · пойдём
 van|ir|идут · едут
 hago|hacer|делаю
 hacés|hacer|делаешь
@@ -312,3 +312,150 @@ el café de la esquina||кафе на углу
 cruzar la plaza||перейти площадь
 tenés tiempo||у тебя есть время
 si querés||если хочешь
+claro||конечно · понятно · ясный, светлый
+bueno|bueno|хороший · ладно · ну
+buena|bueno|хорошая
+buenos|bueno|хорошие · добрый
+buenas|bueno|хорошие · привет
+vale||ладно, хорошо · стоит (о цене)
+oye|oír|слушай · слышит
+oiga|oír|послушайте · простите
+mira|mirar|смотри · смотрит
+mirá|mirar|смотри
+mire|mirar|посмотрите
+venga|venir|давай! · ну же
+anda|andar|идёт · да ну!
+tía||тётя · подруга (разг.)
+tío||дядя · приятель (разг.)
+chico||парень · мальчик
+chica||девушка · девочка
+cosas||вещи · дела
+luego||потом · позже
+ahí||там · тут
+cerca||рядом · близко
+cuál||какой · который
+mejor||лучше · лучший
+bastante||довольно · достаточно
+solo||только · один
+pronto||скоро · быстро
+rato||некоторое время · момент
+amigo||друг
+hermano||брат
+novio||парень · жених
+novia||девушка · невеста
+móvil|móvil|мобильный телефон
+celular||мобильный телефон
+película||фильм
+auto||машина
+colectivo||автобус · коллективный
+guapo||красивый (о человеке)
+guapa||красивая (о человеке)
+seguro||уверенный · точно · безопасный
+raro||странный · редкий
+listo||готов · умный
+frío||холодный · холод
+calor||жара · тепло
+sueño||сон · хочется спать
+favor||одолжение · услуга
+por favor||пожалуйста
+perdón||извините · прощение
+adiós||до свидания
+chau|chau|пока
+estoy|estar|я (нахожусь) · есть
+estás|estar|ты (находишься) · есть
+está|estar|находится · есть
+estamos|estar|мы (находимся) · есть
+están|estar|находятся · есть
+estaba|estar|был · находился
+estaban|estar|были · находились
+estuve|estar|я был
+estuviste|estar|ты был
+estuvo|estar|был
+fui|ir|я пошёл · я был
+fuiste|ir|ты пошёл · ты был
+fue|ir|был · пошёл
+fuimos|ir|мы пошли · мы были
+fueron|ir|пошли · были
+hace|hacer|делает · тому назад
+hacen|hacer|делают
+hice|hacer|я сделал
+hiciste|hacer|ты сделал
+hicimos|hacer|мы сделали
+hicieron|hacer|они сделали
+haría|hacer|сделал бы
+dices|decir|говоришь
+dice|decir|говорит
+dicen|decir|говорят
+dije|decir|я сказал
+dijiste|decir|ты сказал
+dijeron|decir|сказали
+veo|ver|вижу
+ves|ver|видишь
+vemos|ver|видим
+visto|ver|виденный · увидел
+creo|creer|думаю, полагаю · верю
+crees|creer|думаешь · веришь
+creés|creer|думаешь · веришь
+cree|creer|думает · верит
+pienso|pensar|думаю
+piensas|pensar|думаешь
+piensa|pensar|думает
+siento|sentir|чувствую
+sientes|sentir|чувствуешь
+siente|sentir|чувствует
+gusta|gustar|нравится
+gustan|gustar|нравятся
+gustó|gustar|понравилось
+parece|parecer|кажется · похоже
+falta|faltar|не хватает · отсутствие
+pasa|pasar|происходит · проходит
+pasó|pasar|случилось · прошло
+tuve|tener|у меня был · мне пришлось
+tuvo|tener|у него был · пришлось
+tenía|tener|имел · у него было
+vine|venir|я пришёл
+vino|venir|вино · пришёл
+viene|venir|приходит · следующий
+ido|ir|ушёл · сходил
+puesto|poner|место · поставленный
+podría|poder|мог бы
+debería|deber|следовало бы
+llegué|llegar|я пришёл · я приехал
+llegó|llegar|пришёл · приехал
+llegamos|llegar|мы пришли · мы приехали
+salí|salir|я вышел
+salió|salir|вышел
+tomé|tomar|я взял · я выпил
+quedamos|quedar|мы договорились · мы остались
+quedo|quedar|остаюсь
+quedé|quedar|я остался
+encontramos|encontrar|мы нашли · мы встретились
+queríamos|querer|мы хотели
+quería|querer|хотел
+caminamos|caminar|мы шли · гуляем
+llevar||нести · носить · везти
+quedar||остаться · договориться о встрече
+volver||возвращаться
+subir||подниматься
+probar||пробовать · доказывать
+llegar||приходить · приезжать
+comer||есть (кушать)
+último||последний
+derecho||прямо · право
+derecha||правая сторона
+izquierda||левая сторона
+cita||встреча · свидание
+pena||жалость · горе
+quizás||может быть
+además||кроме того
+igual||всё равно · одинаковый
+medio||половина · средний
+doble||двойной
+acaso||разве · может быть
+copa||бокал · кубок
+cola||очередь · хвост
+año||год
+problema||проблема
+cerrado|cerrar|закрытый
+cerrada|cerrar|закрытая
+mañana||завтра · утро

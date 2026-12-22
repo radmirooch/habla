@@ -37,7 +37,7 @@ function inspect(){
     d.theme=theme
     d.words=[['darse cuenta','осознать, понять',1,true,true],['despacio','медленно',0,true,false],['quedar','договориться о встрече; оставаться',2,true,false],['barrio','район, квартал',0,false,false],['estuviera','был бы (сослагательное)',1,false,false],['tener razón','быть правым',3,true,true]]
       .map(([key,meaning,level,scheduled,favorite],i)=>({key,meaning,level,scheduled,favorite,lang:'es',lemma:key,due:i%2?now+day:0,hits:i+1,queried:now-i*day}))
-    const talk={id:'a',date:now,lang:'es',movie:false,rows:[say('Entonces nos encontramos mañana a las ocho, ¿te parece bien?','other'),say('Yo no sabe dónde está.','me',{spoken:'Yo no sabe dónde está.'}),say('Sí, claro.'),say('Me di cuenta de que tenías razón.')]}
+    const talk={id:'a',date:now,lang:'es',movie:false,rows:[say('Entonces nos encontramos mañana a las ocho, ¿te parece bien?','other'),say('Yo no sabe dónde está.','me',{spoken:'Yo no sabe dónde está.'}),say('Sí, claro.'),say('Me di cuenta de que tenías razón.'),say('Yo no sabe nada de eso.','unknown',{voice:0}),say('Mañana te llamo.','unknown',{voice:0})]}
     d.chats=[talk,{id:'b',date:now-day,lang:'es',movie:true,rows:[say('¿Qué estás haciendo acá a esta hora?'),say('No me digas que te olvidaste.')]}]
     d.lessons=[{id:'l',row:talk.rows[1].id,chat:'a',lang:'es',topic:'Спряжение глаголов',source:'Yo no sabe dónde está.',correction:'Yo no sé dónde está.',note:'С «yo» глагол saber даёт форму sé.',questions:[['Yo no ___ dónde está.','sé'],['Yo no sabe nada.','Yo no sé nada.']],due:0,attempts:2,streak:0}]
     await s.save(d)
@@ -57,7 +57,7 @@ function inspect(){
   await shot('home')
   await sheet('languages',0,'languages');await sheet('phrases',0,'say');await sheet('manual',0,'manual')
   await sheet('captions',0,'font');await sheet('settings',0,'settings');await sheet('settings-all',1500,'settings');await sheet('models',2100,'settings','packs')
-  await sheet('assistant',1100,'settings','configure');await sheet('experiments',0,'settings','experiments')
+  await sheet('assistant',0,'settings','configure');await sheet('speakers',0,'settings','voicePanel')
   await sheet('transfer',0,'settings','transfer')
   await act('demo');await p.waitForTimeout(5200);await shot('dialog')
   const word=p.locator('#feed .speech button').nth(1);await word.click();await shot('word')
@@ -67,6 +67,10 @@ function inspect(){
   await p.locator('#feed .speech button').nth(1).click();await shot('cinema-word');await close();await act('stop');await act('talk')
   await act('history');await shot('history');await act('openHistory','a');await shot('conversation',1100)
   await p.locator('[data-a=editRow]').nth(1).click();await shot('author');await act('suggest');await shot('correction');await close()
+  // Replies recognised as mine: nothing is graded before the person confirms.
+  await act('myRows');await p.locator('#mine input').nth(1).uncheck();await shot('mine');await act('confirmMine');await shot('mine-found')
+  const roles=(await env.state(p)).chats[0].rows.slice(-2).map(x=>[x.role,x.voice]);if(JSON.stringify(roles)!=='[["me",0],["unknown",null]]')throw Error('roles '+JSON.stringify(roles))
+  await act('myFix');if(!(await p.locator('#panel').innerText()).includes('Yo no sé nada de eso.'))throw Error('No correction');await close()
   await act('words');await shot('words');await p.locator('#wordsList [data-a=lookup]').first().click();await shot('word-edit');await close();await sheet('word-new',0,'newWord')
   await act('study');await shot('practice');await act('tab','Правила');await shot('rules');await act('tab','Прогресс');await shot('progress')
   await act('tab','Сегодня');await sheet('cards',0,'cardOptions');await act('practice');await shot('exercise');await act('reveal');await shot('answer')

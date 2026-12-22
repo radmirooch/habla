@@ -1,4 +1,4 @@
-import {center,rounds,prompts,control,VoiceEngine,installVoice,readyVoice,owner,saveOwner,removeVoice,identify,collect} from './voices.js'
+import {center,rounds,prompts,control,VoiceEngine,installVoice,readyVoice,owner,saveOwner,rememberOwner,removeVoice,collect} from './voices.js'
 import {categories,replies,translation} from './phrases.js'
 import {studyFile,previewStudy,withStudy} from './transfer.js'
 import {Capture,preheat,discardWarm,WorkerTiming} from './audio.js'
@@ -376,7 +376,7 @@ function languagesPanel(){
   (!active&&list.length&&!storage.status.readOnly?btn('prepare',speechLabel(),'primary','down'):'')+
   item('packs','Модели и словари',modelSummary(),'gear'))
 }
-function modelSummary(){return pack?(recogniser.model.cache===packs.USER_MODELS?recogniser.model.name+' · своя модель':recogniser.model.name)+' · на этом устройстве':'Выбрать, скачать или добавить свои'}
+function modelSummary(){return pack?(recogniser.model.cache===packs.USER_MODELS?recogniser.model.name+' · своя модель':recogniser.model.name)+' · на этом устройстве':'Скачать или добавить свои'}
 async function chooseLanguage(code){
  if(code===lang){sheet.close();return}
  if(!allLanguages().some(l=>l.code===code))return
@@ -401,7 +401,7 @@ function speechLabel(){
 function dialogPage(){
  const wave=[15,28,50,22,38,65,43,25,48,32,15].map(x=>'<i style="height:'+x+'px"></i>').join('')
  const name=movie?'Кино':'Диалог'
- const sub={idle:voiceAI&&voiceMatch&&!movie?'Голоса · микрофон выключен':'Микрофон выключен',live:'Микрофон включён',demo:'Демо без микрофона',loading:'Подготовка…',paused:'На паузе',ending:'Завершаю…'}[state]
+ const sub={idle:'Микрофон выключен',live:'Микрофон включён',demo:'Демо без микрофона',loading:'Подготовка…',paused:'На паузе',ending:'Завершаю…'}[state]
  const top='<div class="dialogTop spread"><div class="grow">'+(active?'<h1 class="hidden">'+name+'</h1>':'<div class="segs switch"><h1 class="hidden">'+name+'</h1>'+btn('talk','Диалог',movie?'':'active','dialog')+btn('cinema','Кино',movie?'active':'','film')+'</div>')+'<div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div>'+(active?toolbar():'')+btn('settings','Настройки','icon','gear')+'</div>'+(active?'':toolbar())
  const controls=active?
    (actingDemo?btn('stop','Закрыть демо','primary wide'):state==='ending'?'<p class="muted">Завершаю…</p>':
@@ -475,28 +475,35 @@ function updateFeed(force=false){
      if(!node){node=document.createElement('div');node.lang=lang;f.append(node)}
      const partial=i>=lines.length
      node.classList.add('speech');node.classList.toggle('draft',partial)
-     if(voiceRun){
-       const value=partial||pendingRows.has(lines[i])?-2:lines[i].voice??-1
-       node.dataset.voice=value
-       node.dataset.author=partial?'Слушаю…':value===0&&lines[i].pinned?'Я':voiceName(value)
-       node.dataset.line=partial?'':lines[i].id
-     }
      const rows=partial?drafts:active.rows,index=partial?i-lines.length:start+i
      const {whole,last}=sentenceAt(rows,index)
      node.whole=whole
      patchLine(node,rows[index].text,force,last?whole:'')
-     if(voiceRun){
-       const label=node.querySelector('.author')||document.createElement('button')
-       label.className='author';label.disabled=partial;label.dataset.a='author';label.dataset.v=node.dataset.line
-       if(label.textContent!==node.dataset.author)label.textContent=node.dataset.author
-       if(!label.parentNode)node.append(label)
-     }
    }
    f.committed=lines.length
    // Sentences of one turn are drawn as one bubble.
-   const joins=i=>i>0&&!voiceRun&&(i<lines.length?joined.has(lines[i]):i>lines.length||draftJoins)
+   // An unclear reply stays where it was said and changes nobody's name.
+   const who=[]
+   if(voiceRun)for(let i=0;i<count;i++){
+     const near=i>0&&(i<lines.length?joined.has(lines[i]):i>lines.length||draftJoins)
+     const voice=lines[i]?.voice
+     who[i]=voice>=0?voice:near?who[i-1]:-1
+   }
+   const joins=i=>i>0&&who[i]===who[i-1]&&(i<lines.length?joined.has(lines[i]):i>lines.length||draftJoins)
+   const several=new Set(who.filter(x=>x>0)).size>1
    for(let i=count-1,now=true;i>=0;i--){
-     const c=f.children[i].classList
+     const node=f.children[i],c=node.classList
+     if(voiceRun){
+       if(node.dataset.voice!==String(who[i]))node.dataset.voice=who[i]
+       let label=node.querySelector('.author')
+       if(joins(i))label?.remove()
+       else{
+         if(!label){label=document.createElement('button');label.className='author';label.dataset.a='author';node.prepend(label)}
+         label.dataset.v=lines[i]?.id||'';label.disabled=!lines[i]
+         const name=who[i]===0?'Я':who[i]>0?(several?'Собеседник '+who[i]:'Собеседник'):lines[i]?'Кто это?':'Слушаю…'
+         if(label.textContent!==name)label.textContent=name
+       }
+     }
      c.toggle('current',now);c.toggle('joined',joins(i));c.toggle('open',i+1<count&&joins(i+1))
      if(!joins(i))now=false
    }
@@ -508,8 +515,8 @@ function updateFeed(force=false){
  $('[data-a=return]').hidden=follow
 }
 const pendingRows=new WeakSet()
-let voiceAI=false,voiceMatch=false,voiceReady=false,voiceRun=null,voiceSetup=null,enroller=null,vectors=[]
-let lengthChoice=6,replacing=false,passed=false
+let voiceReady=false,voiceRun=null,voiceSetup=null,enroller=null,vectors=[]
+let lengthChoice=6,replacing=false,training=false,passed=false
 function trainingForm(saved){
  const step=vectors.length/2,checking=step===lengthChoice-1
  return '<select aria-label="Длительность" id="voiceLength" '+(step?'disabled':'')+'>'+rounds.map(n=>'<option value="'+n+'" '+(lengthChoice===n?'selected':'')+'>'+n/6+' мин · '+n+' шагов</option>').join('')+'</select>'+
@@ -522,20 +529,24 @@ function trainingForm(saved){
 }
 const voiceName=v=>v===0?'Я · предположение':v>0?'Собеседник '+v:v===-2?'Определяю голос…':'Голос не определён'
 function closeSetup(){
- voiceSetup?.abort();voiceSetup=null;enroller?.close();enroller=null;vectors=[];replacing=passed=false;lengthChoice=6
+ voiceSetup?.abort();voiceSetup=null;enroller?.close();enroller=null;vectors=[];replacing=training=passed=false;lengthChoice=6
 }
 async function voicePanel(){
- if(active||dictation||!db.experiments.voice)return
+ if(active||dictation)return
  const saved=owner()
- modal('Мой голос','<p id="voiceProgress">Проверяю пакет…</p>')
+ modal('Кто говорит','<p id="voiceProgress">Проверяю пакет…</p>')
  voiceReady=await readyVoice().catch(()=>false)
  if(!sheet.open||!$('#voiceProgress'))return
- modal('Мой голос','<p>Распознавание на устройстве · эксперимент</p>'+
- (!voiceReady?btn('getVoice','Загрузить модель голоса · 38 МБ','primary','down'):
- (!saved||replacing)?trainingForm(saved):
+ if(training){modal('Образец голоса',trainingForm(saved)+'<p role="status" class="help" id="voiceProgress"></p>');return}
+ modal('Кто говорит',"<p>Habla подписывает реплики в диалоге: твои справа, собеседника слева. Звук не сохраняется и не покидает устройство.</p>"+
+ (!voiceReady?btn('getVoice','Скачать и включить · 38 МБ','primary','down')+'<p class="help">Пробная функция, может ошибаться. Настраивать голос не нужно.</p>':
  (passed?'<strong>Проверка пройдена · оба фрагмента совпали.</strong>':'')+
- '<label class="row"><input id="voiceAI" type="checkbox" '+(voiceAI?'checked':'')+'>Учёба с ИИ</label><label class="row"><input type="checkbox" id="voiceMatch" '+(voiceMatch?'checked':'')+'>Определение своего голоса</label><p>Включи обе опции. Говорите по очереди. Участники должны знать о распознавании. Твой голос справа, остальные слева. Разбор требует проверки автора в истории.</p><p class="help">Настройки действуют до перезагрузки. Сравнение до пяти собеседников только на время беседы. Внешний ИИ не вызывается.</p>'+btn('close','Готово','primary')+btn('retrain','Пройти знакомство заново'))+
- '<p role="status" class="help" id="voiceProgress"></p>'+btn('eraseVoice','Удалить профиль и пакет голоса','danger'))
+ '<label class="row"><input type="checkbox" id="expVoice" '+(db.experiments.voice?'checked':'')+'>Подписывать реплики</label>'+
+ '<ol class="steps"><li>Начни разговор. Говорите по очереди.</li><li>Коснись подписи над своей репликой и выбери «Это я».</li><li>Согласись запомнить голос, и в следующий раз Habla узнает тебя сама.</li></ol>'+
+ '<p class="help">Функция пробная: короткие реплики, шум и похожие голоса она может перепутать. Участники разговора должны знать о распознавании. Для разбора ошибок автора подтверждаешь ты.</p>'+
+ '<h3>Мой голос</h3><p class="muted">'+(saved?'Запомнен на этом устройстве.':'Пока не запомнен.')+'</p>'+
+ btn('retrain',saved?'Записать образец заново':'Записать образец · 1 минута','secondary','mic')+(saved?btn('forgetVoice','Забыть мой голос','link'):''))+
+ '<p role="status" class="help" id="voiceProgress"></p>'+(voiceReady||saved?btn('eraseVoice','Удалить пакет и мой голос','danger'):''))
 }
 async function voiceAction(train){
  if(voiceSetup||active)return
@@ -545,7 +556,7 @@ async function voiceAction(train){
  b.disabled=true
  if($('#voiceLength'))$('#voiceLength').disabled=true
  try{
-   if(!train){status('Загружаю модель и проверяю файлы…');await installVoice(ctl.signal)}
+   if(!train){status('Загружаю модель и проверяю файлы…');await installVoice(ctl.signal);db.experiments={...db.experiments,voice:true};save()}
    else{
      status('Включаю микрофон…')
      const samples=await collect(ctl.signal,status)
@@ -558,7 +569,7 @@ async function voiceAction(train){
        ctl.signal.throwIfAborted()
      }
      if(vectors.length/2===lengthChoice-1){
-       saveOwner(vectors,pair);voiceMatch=voiceAI=passed=true;replacing=false
+       saveOwner(vectors,pair);passed=true;replacing=training=false;db.experiments={...db.experiments,voice:true};save()
        if(page==="dialog")render()
        vectors=[];enroller.close();enroller=null
      }else{center([...vectors,...pair]);vectors.push(...pair)}
@@ -576,18 +587,18 @@ function assignVoice(c,row,words){
  pendingRows.add(row)
  worker.encode(samples).then(v=>{
    pendingRows.delete(row)
-   const profile=owner()
-   if(!profile||worker.closed||!db.chats.includes(c)||row.role!=='unknown'||row.pinned)return
-   row.voice=identify(profile,worker.others,v);save()
-   if(active===c&&follow){
-     const el=[...document.querySelectorAll('#feed [data-line]')].find(n=>n.dataset.line===row.id)
-     if(el){el.dataset.voice=row.voice;el.dataset.author=voiceName(row.voice);const label=el.querySelector('.author');if(label)label.textContent=el.dataset.author}
-   }
+   if(worker.closed||!db.chats.includes(c)||row.role!=='unknown'||row.pinned)return
+   row.voice=worker.label(v);save()
+   if(active===c)updateFeed()
  }).catch(()=>{pendingRows.delete(row);if(active===c&&follow)updateFeed();if(!worker.closed)notify('Модель голоса недоступна. Субтитры продолжаются.')})
 }
 function endVoices(cancel=false){
  const worker=voiceRun;voiceRun=null
  if(!worker)return
+ if(worker.remember&&worker.mine&&!cancel){
+   if(worker.said>=3)rememberOwner(worker.mine)
+   else notify('Твоих реплик пока мало, голос не запомнен. Отметь его в следующем разговоре.')
+ }
  worker.reset()
  if(cancel)worker.close()
  else worker.tail.then(()=>worker.close())
@@ -625,7 +636,7 @@ function start(){
  nextLanguage=null
  if(!active){
    active=newChat(movie);timing=new WorkerTiming()
-   if(!movie&&db.experiments.voice&&voiceAI&&voiceMatch&&voiceReady&&owner())voiceRun=new VoiceEngine()
+   if(!movie&&db.experiments.voice&&voiceReady){voiceRun=new VoiceEngine();voiceRun.mine=owner();voiceRun.fixed=!!voiceRun.mine}
  }
  voiceRun?.reset()
  follow=true;state='loading';newTurn();render()
@@ -825,12 +836,12 @@ function historyPage(){
    const back=btn('historyBack','История','link','back')
    return back+title(chatName(c))+'<p class="muted">'+date(c.date)+' · '+lines(c.rows.length)+'</p><div class="toolbar">'+viewButton()+'</div>'+
      (hits.length?'<div class="spread matchBar"><span>Найдено · '+(matchIndex+1)+' из '+hits.length+'</span><div class="row">'+btn('prevMatch','Предыдущее совпадение','icon','back')+btn('nextMatch','Следующее совпадение','icon','next')+'</div></div>':'')+
-     counts+'<div class="stack">'+rows.map((r,j)=>{
+     counts+'<div class="stack">'+(guessed(c).length?item('myRows','Проверить мои реплики · '+guessed(c).length,'Подтверди свои слова и посмотри ошибки','check'):'')+rows.map((r,j)=>{
        const mine=r.role==='me'
        const changed=mine&&r.spoken&&r.spoken!==r.text
        const own=changed?'<details><summary>Показать исходную расшифровку</summary><p class="muted">'+h(r.text)+'</p></details>':''
        return '<article id="row-'+(position+j)+'" class="card stack tight historyRow '+(position+j===activeHit?'highlight':'')+'">'+(r.voice!=null&&r.role==='unknown'?'<p class="help">'+voiceName(r.voice)+'</p>':'')+(r.provisional?'<p class=help>Черновик · распознавание прервано</p>':'')+speech(changed?r.spoken:r.text,sentenceAt(c.rows,position+j))+own+
-         (!c.movie&&c!==active?btn('editRow',mine?'Я · Разобрать':r.role==='other'?'Собеседник':'Кто сказал?','link','pen',r.id):'')+'</article>'
+         (!c.movie&&c!==active?btn('editRow',mine?has('grammar')&&!db.lessons.some(l=>l.row===r.id)&&suggestion(r.spoken||r.text)?'Я · Возможная ошибка':'Я · Разобрать':r.role==='other'?'Собеседник':'Кто сказал?','link','pen',r.id):'')+'</article>'
      }).join('')+counts+
      (c!==active?btn('shareAI','Разобрать с ИИ','primary','ai')+btn('removeChat','Удалить запись','danger'):'')+'</div>'
  }
@@ -846,6 +857,27 @@ function historyList(){
    const text=found?.role==='me'&&found.spoken?found.spoken:found?.text
    return text?item('openHistory',text,date(c.date)+' · '+chatName(c)+(hits.length?' · найдено '+hits.length:' · '+lines(c.rows.length)),c.movie?'film':'dialog',c.id):''
  }).join('')||'<div class="card muted">'+(query||historyScope!=='Все'?'Совпадений нет.':'Здесь появятся подтверждённые фразы. Аудио не сохраняется.')+'</div>'+(db.chats.length>myChats().length?'<p class="help">Показаны записи · '+h(langInfo().name)+'. Другие языки видны после смены языка.</p>':'')
+}
+// Replies the voice model took for the owner's. Nothing is graded before the
+// person confirms them.
+const guessed=c=>c===active||c.movie?[]:c.rows.filter(r=>r.voice===0&&r.role==='unknown')
+function myRows(){
+ modal('Мои реплики','<p class="muted">Сними отметку там, где говорил не ты. Подтверждённые реплики попадут в «Мои фразы».</p><div class="card stack" id="mine">'+
+ guessed(current()).map(r=>'<label class="row"><input type="checkbox" checked value="'+h(r.id)+'"><span lang="'+h(lang)+'">'+h(r.text)+'</span></label>').join('')+'</div>'+
+ btn('confirmMine',has('grammar')?'Подтвердить и проверить':'Подтвердить','primary','check'))
+}
+function confirmMine(){
+ const c=current(),mine=new Set([...panel.querySelectorAll('#mine input:checked')].map(x=>x.value)),found=[]
+ for(const r of guessed(c)){
+   const yes=mine.has(r.id)
+   mark(db,c,c.rows.indexOf(r),yes?'me':'unknown',yes?r.text:'')
+   const fix=yes&&has('grammar')&&suggestion(r.text)
+   if(fix)found.push(item('myFix',fix.correction,r.text+' · '+fix.topic,'study',r.id))
+ }
+ save();render()
+ modal(found.length?'Возможные ошибки · '+found.length:'Готово',(found.length?'<p class="muted">Открой правку, прочитай объяснение и добавь её в практику.</p><div>'+found.join('')+'</div>':
+  '<p>'+(mine.size?'Реплики подтверждены · '+mine.size+'.':'Подписи сняты.')+(mine.size&&has('grammar')?' Встроенные правила явных ошибок не нашли. Они знают только частые ошибки, подробнее разберёт ИИ.':'')+'</p>')+
+  (mine.size?btn('shareAI','Разобрать с ИИ',found.length?'secondary':'primary','ai'):btn('close','Закрыть','primary')))
 }
 function editRow(){
  const r=row();role=r.role
@@ -870,7 +902,7 @@ const ordering=['Недавние','Частые','По алфавиту']
 function wordsPage(){
  return title('Словарь',btn('newWord','Новое слово','icon','plus'))+
  '<div class="row"><input type="search" id="wordFilter" value="'+h(wordFilter)+'" placeholder="'+h(langInfo().name)+' или русский" aria-label="Поиск"><button class="icon star" data-a="favorites" aria-pressed="'+favorites+'" aria-label="Избранное">'+(favorites?'★':'☆')+'</button></div>'+
- '<div class="row gap"><select aria-label="Какие слова" id="subset">'+options(subsets,subset)+'</select><select aria-label="Сортировка" id="order">'+options(ordering,order)+'</select></div>'+
+ '<div class="row gap pills"><select aria-label="Какие слова" id="subset">'+options(subsets,subset)+'</select><select aria-label="Сортировка" id="order">'+options(ordering,order)+'</select></div>'+
  '<div id="wordsList" class="stack tight gap">'+wordsList()+'</div><div class="spread wrap gap">'+btn('import','Добавить из файла','link')+btn('export','Сохранить список в файл','link')+'</div>'
 }
 function matchingWords(){return wordResults(myWords(),wordFilter,favorites,subset,order,lang)}
@@ -926,7 +958,7 @@ function studyPage(){
    s+='<div class="stats">'+[[myWords().length,'Слов'],[myLessons().length,'Заданий'],[items.reduce((a,v)=>a+(v.attempts||0),0),'Повторов']].map(([n,t])=>'<div><b>'+n+'</b><small>'+t+'</small></div>').join('')+'</div>'
    const tricky=myLessons().filter(l=>l.attempts&&l.streak===0)
    if(tricky.length)s+=item('tricky','Повторить сложные · '+tricky.length,'Ошибки последнего подхода. Расписание сохранится.','study')
-   s+='<h2>Уровни слов</h2><div class="card levels">'+levels.map((v,i)=>'<div class="spread">'+h(v)+'<b>'+myWords().filter(w=>w.level===i).length+'</b></div>').join('')+'</div>'
+   s+='<h2>Уровни слов</h2><div class="card levels">'+levels.map((v,i)=>{const n=myWords().filter(w=>w.level===i).length;return '<div class="spread"><span>'+h(v)+'</span><i class="bar2"><i style="width:'+Math.round(100*n/Math.max(1,myWords().length))+'%"></i></i><b>'+n+'</b></div>'}).join('')+'</div>'
  }
  return s+'</div>'
 }
@@ -1038,15 +1070,15 @@ function configure(){
  const c=db.ai||{}
  aiPreset=c.preset||aiPreset
  const preset=presets[aiPreset]
- modal('ИИ-помощник','<p class="muted">Объясняет ошибки и беседует на изучаемом языке. Текст уходит только на адрес ниже и только по кнопке «Отправить».</p>'+
- (myChats().some(c=>!c.studyPhrase)?item('navHistory','Без настройки','Открой разговор и нажми «Разобрать с ИИ». Подойдёт ChatGPT, Claude или другое приложение','history'):'')+
- '<h3>Своя модель или сервер</h3>'+
+ modal('ИИ-помощник','<p class="muted">Объясняет ошибки и беседует на изучаемом языке. Без твоего нажатия ничего не отправляется.</p>'+
+ item('navHistory','Без настройки','Открой разговор в истории и нажми «Разобрать с ИИ». Подойдёт ChatGPT, Claude или другое приложение','history')+
+ '<details id="ownServer" '+(db.ai?'open':'')+'><summary>Своя модель или сервер</summary><div class="stack">'+
  '<div class="segs" id="presets">'+Object.entries(presets).map(([k,v])=>btn('aiPreset',v.title,k===aiPreset?'active':'','',k)).join('')+'</div>'+
  '<p class="help" id="presetHint">'+h(preset.hint)+'</p>'+
  input('url','Адрес сервера',c.preset===aiPreset&&c.url?c.url:preset.url,'url')+input('model','Название модели',c.model||'')+
  input('secret','Ключ доступа, если нужен','','password')+
  '<p class="help">Ключ не сохраняется и стирается при перезагрузке. Перед первой отправкой покажем, кто и что получит. Адрес без HTTPS подходит только для localhost.</p>'+
- btn('connect',ai().ready?'Сохранить':'Включить ИИ-помощник','primary')+(db.ai?btn('disconnect','Выключить ИИ-помощник','danger'):''))
+ btn('connect',ai().ready?'Сохранить':'Включить ИИ-помощник','primary')+(db.ai?btn('disconnect','Выключить ИИ-помощник','danger'):'')+'</div></details>')
  $('#url').placeholder='https://example.org/v1/chat/completions'
 }
 function settings(){
@@ -1062,32 +1094,27 @@ function settings(){
  (missing?speechButton('secondary'):'')+
  (!active&&partialPack.length&&!pack?btn('cancelPartial','Удалить файлы незавершённой загрузки','link'):'')+
  item('packs','Модели и словари',modelSummary(),'down')+
+ (active?'':'<h3>Диалог</h3>'+item('voicePanel','Кто говорит',db.experiments.voice&&voiceReady?'Включено · пробная функция':'Отличать меня от собеседника','mic'))+
  '<h3>Мои данные</h3>'+
- '<label>Хранить разговоры<select id="retention">'+retentionOptions.map(([k,v])=>'<option value="'+k+'" '+(db.retention===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
- '<p class="help">Только текст. Слова и задания не удаляются по сроку.</p>'+
- item('transfer','Перенос на другое устройство','Слова, задания и сроки повторений','send')+
+ '<label class="item pick">'+icon('history')+'<span class="grow"><strong>История</strong></span><select id="retention" aria-label="Хранить разговоры">'+retentionOptions.map(([k,v])=>'<option value="'+k+'" '+(db.retention===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ item('transfer','Перенос данных','Слова и задания на другое устройство','send')+
+ '<p class="help">Хранится только текст. Слова и задания не удаляются по сроку.</p>'+
  '<h3>Дополнительно</h3>'+
- item('configure','ИИ-помощник',ai().ready?ai().label:'Выключен · объясняет ошибки и беседует','ai')+
- item('experiments','Эксперименты',db.experiments.voice?'Определение своего голоса · включено':'Всё выключено','study')+
- (!active&&db.experiments.voice?item('voicePanel','Мой голос',owner()?'Образец на этом устройстве':'Знакомство и определение собеседников','mic'):'')+
+ item('configure','ИИ-помощник',ai().ready?ai().label:'Разбор ошибок и беседа','ai')+
  '<details id="about"><summary>О приложении</summary><p class="muted">'+h(version)+'<br>'+(offline?'Открывается без сети.':h(offlineError||'Готовлю работу без сети…'))+'</p>'+
  '<p id="updateStatus" class="help" role="status">'+h(updateText)+'</p><div id="updateActions">'+updateActions()+'</div>'+
  '<p class="help">Звук обрабатывается на устройстве и не сохраняется. Слова и разговоры хранит браузер'+(storage.status.backend==='indexeddb'?'':' (localStorage)')+', с Mac они не синхронизируются. Если на устройстве мало места, браузер может их стереть, поэтому важное сохраняй в файл.</p>'+stats+
  '<div class="row wrap"><a href="Credits.txt" target="_blank" rel="noopener">Источники и лицензии</a><a href="TinyASR-GPL.txt">GPL</a><a href="Silero-MIT.txt">MIT</a><a href="source/README.txt" target="_blank" rel="noopener">Исходный код</a></div></details>'+
  (!active?btn('wipe','Стереть все мои данные','danger'):''))
 }
-function experiments(){
- modal('Эксперименты','<p class="muted">Эти функции ещё не готовы и могут ошибаться.</p>'+
- '<label class="row"><input type="checkbox" id="expVoice" '+(db.experiments.voice?'checked':'')+'>Определение своего голоса</label>'+
- '<p class="help">Подсказывает, где говоришь ты, а где собеседник. Нужно скачать 38 МБ и прочитать вслух несколько фраз. Образец голоса хранится числами и только здесь. После перезагрузки включи снова в «Мой голос».</p>'+
- btn('close','Готово','primary'))
-}
 function packsPanel(){
  const models=(catalog?.models||[]).filter(m=>m.engine==='tinyasr')
  const names=codes=>codes.map(c=>langInfo(c).name).join(', ')
  const vad=packs.vadSpec(catalog),engine=packs.engineSpec(build)
  const base=[engine,vad].filter(Boolean).reduce((a,x)=>a+(x.bytes||0),0)
- const row=(title,desc,actions)=>'<article class="card stack tight pack"><strong>'+h(title)+'</strong><small>'+h(desc)+'</small>'+(actions?'<div class="row wrap">'+actions+'</div>':'')+'</article>'
+ const row=(title,desc,actions)=>'<div class="item pack"><span class="grow"><strong>'+h(title)+'</strong><small>'+h(desc)+'</small></span>'+(actions?'<div class="packActions">'+actions+'</div>':'')+'</div>'
+ // The size is enough on the button, the full name is for the screen reader.
+ const load=(verb,bytes,value)=>'<button class="pill" data-a="packGet" data-v="'+h(value)+'" aria-label="'+verb+' · '+bytes+'">'+icon('down')+(verb==='Обновить'?verb+' · ':'')+bytes+'</button>'
  // A choice appears only when the language has more than one model.
  const own=packs.modelsFor(lang,catalog,db.packs)
  const usedKey=recogniser?modelKey(recogniser.model):''
@@ -1101,7 +1128,7 @@ function packsPanel(){
  for(const m of models){
    const there=packState.get('m:'+m.id)
    out+=row('TinyASR','Понимает '+names(m.languages).toLowerCase()+(there?' · '+packs.size(m.bytes)+' на устройстве':''),
-     there?btn('packRemove','Удалить','link','', 'm:'+m.id):btn('packGet','Скачать · '+total(m),'secondary','down','m:'+m.id))
+     there?btn('packRemove','Удалить','link','', 'm:'+m.id):load('Скачать',total(m),'m:'+m.id))
  }
  if(!models.length)out+='<p class="help">Список моделей недоступен. Открой Habla с подключением к сети.</p>'
  for(const m of db.packs.models)out+=row(m.name,'Своя модель · '+names(m.languages).toLowerCase()+' · '+packs.size(m.bytes),btn('userRemove','Удалить','link','','m:'+m.id))
@@ -1111,14 +1138,14 @@ function packsPanel(){
    const builtIn=packs.bundled(sp,build)
    const there=builtIn||packState.get('d:'+d.id)
    const previous=!there&&packState.get('previous:'+d.id)
-   out+=row(langInfo(d.from).name+' → русский',(d.entries?plural(d.entries,'запись','записи','записей').replace(/^\d+/,n=>Number(n).toLocaleString('ru'))+' · ':'')+packs.size(d.bytes)+(builtIn?' · уже в приложении':there?' · на устройстве':previous?' · пока работает прежний словарь':''),
-     (builtIn||there?'':btn('packGet',(previous?'Обновить':'Скачать')+' · '+packs.size(d.bytes),'secondary','down','d:'+d.id))+
+   out+=row(langInfo(d.from).name+' → русский',(d.entries?plural(d.entries,'запись','записи','записей').replace(/^\d+/,n=>Number(n).toLocaleString('ru')):'')+(builtIn?' · уже в приложении':there?' · '+packs.size(d.bytes)+' на устройстве':previous?' · пока работает прежний словарь':''),
+     (builtIn||there?'':load(previous?'Обновить':'Скачать',packs.size(d.bytes),'d:'+d.id))+
      (!builtIn&&(there||previous)?btn('packRemove','Удалить','link','','d:'+d.id):''))
  }
  for(const d of db.packs.dictionaries)out+=row(d.name,'Свой словарь · '+d.from.toUpperCase()+' → '+d.to.toUpperCase()+' · '+d.entries.toLocaleString('ru')+' · '+packs.size(d.bytes)+(d.license?' · '+d.license:''),btn('userRemove','Удалить','link','','d:'+d.id))
  const t=packs.translatorFor(lang,catalog)
  out+='<h3>Переводит фразы</h3>'+(t?row(langInfo().name+' → русский',mtReady?packs.size(bytesOf(t.list))+' · на устройстве':'Слова и предложения без сети.'+(t.files.route.length>1?' Перевод через английский.':'')+' Нужно около 500 МБ свободной памяти.',
-   mtReady?btn('packRemove','Удалить','link','','t:'+lang):btn('packGet','Скачать · '+packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'secondary','down','t:'+lang)):'<p class="help">Для языка «'+h(langInfo().name)+'» пока нет.</p>')
+   mtReady?btn('packRemove','Удалить','link','','t:'+lang):load('Скачать',packs.size(bytesOf(t.list.filter(s=>!mtHave.has(s.url)))),'t:'+lang)):'<p class="help">Для языка «'+h(langInfo().name)+'» пока нет.</p>')
  const local=packs.dialectsFor(lang,catalog)
  if(local.length)out+='<h3>Диалекты</h3>'+item('languages',local.find(s=>s.item.id===db.dialects[lang])?.item.name||'Не выбран',local.map(s=>s.item.name).join(', '),'words')
  out+='<h3>Объясняет ошибки</h3>'+item('configure','ИИ-помощник',ai().ready?ai().label:'Выключен · Ollama, LM Studio или свой сервер','ai')+
@@ -1152,7 +1179,7 @@ function askToAnalyse(){
 const apps=[['ChatGPT','https://chatgpt.com/'],['Claude','https://claude.ai/new'],['Gemini','https://gemini.google.com/app']]
 let shareMine=false
 function lessonText(c,mine){
- const said=c.rows.filter(r=>!mine||r.role==='me').map(r=>(c.movie||mine?'':r.role==='me'?'Я: ':r.role==='other'?'Собеседник: ':'')+(r.role==='me'&&r.spoken||r.text))
+ const said=c.rows.filter(r=>!mine||r.role==='me').map(r=>(c.movie||mine?'':r.role==='me'?'Я: ':r.role==='other'?'Собеседник: ':r.voice===0?'Я (предположительно): ':r.voice>0?'Собеседник (предположительно): ':'')+(r.role==='me'&&r.spoken||r.text))
  let from=said.length,size=0
  while(from>0&&size+said[from-1].length<12000)size+=said[--from].length+1
  const task=c.movie?'Это субтитры видео. Выбери 7 полезных выражений, объясни их по-русски и придумай по примеру.':
@@ -1251,26 +1278,46 @@ async function act(action,v,el){
  switch(action){
  case 'author':
    freeze()
-   modal('Кто это сказал?',[-1,0,1,2,3,4,5].map(x=>btn('pinVoice',x===0?'Я':voiceName(x),'secondary','',v+'|'+x)).join('')+'<p class="help">Для задания отдельно подтверди свою фразу в истории.</p>');break
+   {
+     const line=active?.rows.find(x=>x.id===v),tag=line?.voice
+     if(!line)break
+     const same=tag>0?active.rows.filter(x=>x.voice===tag&&!x.pinned).length:1
+     modal('Кто это сказал?','<p class="big" lang="'+h(lang)+'">'+h(line.text)+'</p>'+
+     btn('pinVoice','Это я','primary','mic',v+'|0')+btn('pinVoice','Это собеседник','secondary','dialog',v+'|'+(tag>0?tag:1))+
+     (same>1?'<p class="help">Этим голосом сказано несколько реплик. «Это я» подпишет их все.</p>':''))
+   }
+   break
  case 'pinVoice':{
    const [id,tag]=v.split('|'),line=active?.rows.find(x=>x.id===id)
-   if(line){pendingRows.delete(line);line.voice=Number(tag);line.pinned=true;save()}
-   sheet.close();follow=true;updateFeed(true);break
+   let ask=false
+   if(line){
+     const old=line.voice
+     pendingRows.delete(line);line.voice=Number(tag);line.pinned=true
+     if(tag==='0'&&old>0&&voiceRun?.claim(old)){
+       for(const x of active.rows)if(x.voice===old&&!x.pinned)x.voice=0
+       ask=!voiceRun.remember
+     }
+     save()
+   }
+   sheet.close();follow=true;updateFeed(true)
+   if(ask)modal('Запомнить твой голос?','<p>В следующем разговоре Habla подпишет тебя сама. На этом устройстве сохранятся только числа, не запись.</p>'+btn('keepVoice','Запомнить','primary','check')+btn('close','Только сейчас','link'))
+   break
  }
+ case 'keepVoice':if(voiceRun)voiceRun.remember=true;sheet.close();break
+ case 'forgetVoice':localStorage.removeItem('habla-owner-1');await voicePanel();break
  case 'voicePanel':await voicePanel();break
  case 'getVoice':await voiceAction(false);break
- case 'retrain':case 'cancelTraining':closeSetup();replacing=action==='retrain';await voicePanel();break
+ case 'retrain':case 'cancelTraining':closeSetup();replacing=training=action==='retrain';await voicePanel();break
  case 'trainVoice':await voiceAction(true);break
  case 'eraseVoice':
    if(confirm('Удалить голосовой профиль и модель? История останется.')){
-     closeSetup();voiceAI=voiceMatch=voiceReady=false;await removeVoice();if(page==='dialog')render();sheet.close();notify('Профиль и пакет удалены.')
+     closeSetup();voiceReady=false;db.experiments={...db.experiments,voice:false};save();await removeVoice();if(page==='dialog')render();sheet.close();notify('Профиль и пакет удалены.')
    }break
  case 'close':closeSetup();downloading?.abort();discardVoice();sheet.close();break
  case 'packs':packsPanel();break
  case 'languages':languagesPanel();break
  case 'dialect':await chooseDialect(v);break
  case 'chooseLanguage':await chooseLanguage(v);break
- case 'experiments':experiments();break
  case 'getDictionary':
    if(await packGet(v)){
      if(sheet.open)sheet.close()
@@ -1427,6 +1474,13 @@ async function act(action,v,el){
  case 'mark':
    if(db.lessons.some(l=>l.row===row()?.id)&&(role!=='me'||field('spoken')!==row()?.spoken)&&!confirm('Изменение удалит связанное задание и его прогресс. Продолжить?'))break
    mark(db,current(),current().rows.indexOf(row()),role,field('spoken'));save();sheet.close();matchIndex=0;render();break
+ case 'myRows':myRows();break
+ case 'confirmMine':confirmMine();break
+ case 'myFix':{
+   selected=v;const r=row(),fix=r&&suggestion(r.spoken||r.text)
+   if(fix){role='me';propose(fix)}
+   break
+ }
  case 'suggest':{
    if(role!=='me'||!field('spoken'))throw Error('Проверь фразу')
    const l=suggestion(field('spoken'))
@@ -1533,7 +1587,7 @@ async function act(action,v,el){
  case 'cancel':cancel();sheet.close();refresh();break
  case 'wipe':
    if(!active&&confirm('Удалить все записи, книги, слова, задания и настройки Habla?')){
-     closeSetup();endVoices(true);voiceAI=voiceMatch=voiceReady=false;await removeVoice();cancel()
+     closeSetup();endVoices(true);voiceReady=false;await removeVoice();cancel()
      const previous=db.packs;mt?.close();mt=null;mtReady=false
      await storage.wipe();db=empty();applyTheme();lang=db.language;timing=null;movie=false;blocked=false;banner();chat=[];key='';aiDraft='';favorites=false;subset='Все слова';order='Недавние';historyScope='Все';aiSource=lessonSelected=null;save()
      for(const m of previous.models)await packs.removeUser('model',m)
@@ -1568,9 +1622,6 @@ document.addEventListener('change',async e=>{
    render();notify(changingPack?'Дождись завершения операции с пакетом.':'Только чтение. Изменения недоступны.');return
  }
  if(x.id==='voiceLength'&&!voiceSetup&&!vectors.length&&rounds.includes(+x.value)){lengthChoice=+x.value;await voicePanel()}
- if(x.id==='voiceAI')voiceAI=x.checked
- if(x.id==='voiceMatch')voiceMatch=x.checked
- if(['voiceMatch','voiceAI'].includes(x.id)&&!active&&page==='dialog')render()
  if(x.id==='subset'||x.id==='order'){subset=$('#subset').value;order=$('#order').value;wordLimit=50;$('#wordsList').innerHTML=wordsList()}
  if(x.name==='mode'){db.mode=x.value;save();refresh();mtFailed=false;phrasing();if($('#preview')){$('#preview').innerHTML=sample();placeAll(panel);phraseAll(panel);$('#phrasePack').innerHTML=phrasePack()}}
  if(x.id==='timing'){db.timing=x.checked;save();refresh()}
@@ -1580,7 +1631,7 @@ document.addEventListener('change',async e=>{
  if(x.name==='speechModel')await chooseModel(x.value)
  if(x.id==='expVoice'){
    db.experiments={...db.experiments,voice:x.checked};save()
-   if(!x.checked){voiceAI=voiceMatch=false;closeSetup()}
+   if(!x.checked)closeSetup()
    if(!active&&page==='dialog')render()
  }
  if(x.id==='retention'){
@@ -1978,6 +2029,7 @@ const startup=Promise.all([packs.loadCatalog().catch(e=>{notify(e.message);retur
  catalog=c;build=b;catalogPending=false
  if(!storage.status.readOnly&&!allLanguages().some(l=>l.code===lang)&&catalog){lang='es';db.language='es'}
  index()
+ if(db.experiments.voice)voiceReady=await readyVoice().catch(()=>false)
  await refreshPacks()
  if(sheet.open&&$('#settingsLanguage'))settings()
  else if(sheet.open&&$('[data-a=chooseLanguage]'))languagesPanel()

@@ -5,7 +5,6 @@ import SwiftUI
     @MainActor static func main() async throws {
         NSApplication.shared.setActivationPolicy(.accessory)
         let s=Session(history:nil,resources:URL(fileURLWithPath:"Data"))
-        s.voiceExperiment=true
         let sub=Subtitles()
         func show<V:View>(_ content:V,_ name:String,_ w:CGFloat,_ h:CGFloat) async throws {
             let root=NSHostingView(rootView:content.environmentObject(s).environmentObject(sub).frame(width:w,height:h).background(paper))
@@ -23,6 +22,9 @@ import SwiftUI
         s.archive.chats=[chat]
         try await show(VoiceSetup(),"setup",520,420)
         try await show(Feed(chat:chat),"dialog",660,575)
+        s.voiceMatching=true;s.current=chat.id;s.startVoices()
+        try await show(Feed(chat:chat,live:true),"dialog-live",660,575)
+        s.voiceQueue?.cancel();s.voiceQueue=nil
         let measure=PageMeasure(width:490,font:30,bilingual:true)
         let blocks=s.glossary.blocks(chat.lines.joined(separator:" "),adaptive:false,single:false)
         let lines=measure.wrap(blocks,caption:0)

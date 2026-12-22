@@ -4,6 +4,19 @@ struct SpeechReviewList: View {
     @EnvironmentObject var session:Session
     @Environment(\.dismiss) var dismiss
     let chatID:UUID
+    // Nothing is graded before the person confirms the author.
+    private func guessed(_ chat:Conversation) -> [Int] {
+        (chat.attribution ?? [:]).filter{ $0.value == 0 && chat.review($0.key) == nil && chat.captions.indices.contains($0.key) }.keys.sorted()
+    }
+    private func confirm(_ rows:[Int]) {
+        guard !session.readOnly,let i = session.archive.chats.firstIndex(where:{ $0.id == chatID }) else { return }
+        for j in rows { session.archive.chats[i].mark(j,speaker:.me,spoken:session.archive.chats[i].captions[j],lesson:nil) }
+        session.save()
+    }
+    private func hasFix(_ item:SpeechReview?,_ chat:Conversation) -> Bool {
+        guard let item, item.speaker == .me, let spoken = item.spoken, session.supports(.grammar,chat.language) else { return false }
+        return GrammarLesson.suggest(spoken,regional:session.supports(.regions,chat.language)) != nil
+    }
     var body:some View {
         NavigationStack {
             Group {
@@ -11,6 +24,13 @@ struct SpeechReviewList: View {
                     List {
                         Text("Выбери свою реплику и проверь, что именно ты сказал. Остальные можно пропустить.")
                             .foregroundStyle(.secondary)
+                        let mine = guessed(chat)
+                        if !mine.isEmpty {
+                            Button("Подтвердить мои реплики · \(mine.count)",systemImage:"checkmark.circle.fill") { confirm(mine) }
+                                .disabled(session.readOnly)
+                            Text("Их подписал как твои «Кто говорит». Если реплика чужая, открой её и измени автора.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         ForEach(chat.captions.indices,id:\.self) { index in
                             let item = chat.review(index)
                             NavigationLink {
@@ -18,7 +38,7 @@ struct SpeechReviewList: View {
                             } label: {
                                 VStack(alignment:.leading,spacing:5) {
                                     Text(item?.spoken ?? chat.captions[index]).font(.body)
-                                    Text(item?.lesson?.topic ?? item?.speaker.rawValue ?? chat.voiceHint(index))
+                                    Text(item?.lesson?.topic ?? (hasFix(item,chat) ? "Я · возможная ошибка" : item?.speaker.rawValue ?? chat.voiceHint(index)))
                                         .font(.caption).foregroundStyle(item?.lesson == nil ? Color.secondary : accentInk)
                                 }.padding(.vertical,5)
                             }

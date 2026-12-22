@@ -318,7 +318,7 @@ struct Bubble: View {
             }
         }
         .padding(.horizontal,14).padding(.top,joined ? 5 : 10).padding(.bottom,open ? 3 : 10)
-        .frame(maxWidth:voice == nil ? .infinity : nil,alignment:.leading)
+        .frame(maxWidth:.infinity,alignment:.leading)
         .background(fill,in:shape)
         .animation(motion,value:line)
         .animation(motion,value:current)

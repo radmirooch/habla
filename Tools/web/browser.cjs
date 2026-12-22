@@ -91,7 +91,7 @@ async function check(){
  // The assistant is off by default: no tab until it is configured.
  assert.equal(await p.locator('nav [data-a=ai]').count(),0)
  await action('settings');await action('configure')
- await p.locator('[data-a=aiPreset][data-v=custom]').click()
+ await p.click('#ownServer summary');await p.locator('[data-a=aiPreset][data-v=custom]').click()
  await p.fill('#url','https://teacher.test/v1/chat/completions')
  await p.fill('#model','test-model');await p.fill('#secret','sample-token')
  await action('connect')

@@ -7,34 +7,35 @@ struct VoiceRow:View {
     let role:Int
     let draft:Bool
     let verified:Bool
+    var several = true
+    var joined = false
     let bubble:Bubble
     var readOnly = false
-    let change:(Int)->Void
+    let change:(Bool)->Void
     @Environment(\.accessibilityReduceMotion) var reduced
     var name:String {
         switch role {
-        case -2:return draft ? "Слушаю…" : "Определяю голос…"
-        case 0:return verified ? "Я" : "Я · предположение"
-        case 1...5:return "Собеседник \(role)"
+        case -2:return draft ? "Слушаю…" : "Кто это?"
+        case 0:return "Я"
+        case 1...5:return several ? "Собеседник \(role)" : "Собеседник"
         case 6:return "Собеседник"
-        default:return "Голос не определён"
+        default:return "Кто это?"
         }
     }
     var body:some View {
-        VStack(alignment:role==0 ? .trailing : role<0 ? .center : .leading,spacing:3) {
-            if draft || verified || readOnly {Text(name).font(.caption.bold())}
+        VStack(alignment:.leading,spacing:3) {
+            if joined {EmptyView()}
+            else if draft || verified || readOnly {Text(name).font(.caption.bold())}
             else {
                 Menu(name) {
-                    Text("Изменить подпись. Для обучения подтверди фразу в истории.")
-                    Button("Я"){change(0)}
-                    ForEach(1...5,id:\.self){i in Button("Собеседник \(i)"){change(i)}}
-                    Button("Не уверен"){change(-1)}
+                    Button("Это я",systemImage:"person.fill"){change(true)}
+                    Button("Это собеседник",systemImage:"person.wave.2"){change(false)}
                 }.menuStyle(.borderlessButton).fixedSize()
             }
             bubble
         }
-        .containerRelativeFrame(.horizontal){length,_ in min(560,length*0.78)}
-        .frame(maxWidth:.infinity,alignment:role==0 ? .trailing : role<0 ? .center : .leading)
+        .containerRelativeFrame(.horizontal){length,_ in min(640,length*0.88)}
+        .frame(maxWidth:.infinity,alignment:role==0 ? .trailing : .leading)
         .animation(reduced ? nil : .easeInOut(duration:0.42),value:role)
     }
 }
@@ -58,11 +59,11 @@ struct VoiceSetup:View {
         VStack(alignment:.leading,spacing:16){
             HStack {
                 Image(systemName:"waveform.circle.fill").font(.largeTitle).foregroundStyle(accentInk)
-                Text("Мой голос").font(.title.bold())
+                Text("Кто говорит").font(.title.bold())
                 Spacer()
                 Button("Готово"){dismiss()}.disabled(job != nil)
             }
-            if s.owner == nil || replacing {
+            if replacing {
                 Picker("Практика",selection:$rounds){
                     ForEach(Enrollment.rounds,id:\.self){n in Text("\(n/6) мин · \(n) шагов").tag(n)}
                 }.pickerStyle(.segmented).disabled(job != nil || step>0)
@@ -77,28 +78,35 @@ struct VoiceSetup:View {
                 if job == nil {
                     HStack{
                         Button(checking ? "Проверить голос" : "Произнести · 10 с",systemImage:"mic.fill"){start()}.buttonStyle(.borderedProminent).disabled(!consent)
-                        if step>0 || replacing {Button(replacing ? "Оставить прежний профиль" : "Начать заново"){vectors=[];replacing=false;progress=0;message="";consent=false}}
+                        if step>0 || replacing {Button("Отмена"){vectors=[];replacing=false;progress=0;message="";consent=false}}
                     }
                 }else{
                     HStack{Text(recording ? "Слушаю · \(Int(ceil(10*(1-progress)))) с" : "Подготовка или проверка…");Spacer();Button("Отмена"){cancel()}}
                 }
             }else{
-                Label("Голосовой профиль на этом Mac",systemImage:"checkmark.circle.fill").foregroundStyle(.green)
-                Toggle("Учёба с ИИ",isOn:$s.voiceStudy)
-                Toggle("Определение своего голоса",isOn:$s.voiceMatching)
-                Text("При двух включённых переключателях TinyASR показывает твою речь справа, до пяти собеседников слева. Короткие и спорные фразы остаются в центре. Разговаривайте по очереди.").fixedSize(horizontal:false,vertical:true)
-                Text("Оба переключателя выключаются после выхода. Голоса собеседников сравниваются лишь в текущем разговоре. В истории остаются текст и подписи. Участники должны знать о распознавании.").foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-                Text("Проверяй автора в истории перед разбором. Облачная модель не вызывается.")
+                Text("Habla подписывает реплики в диалоге: твои справа, собеседника слева. Звук не сохраняется и не покидает Mac.").fixedSize(horizontal:false,vertical:true)
+                Toggle("Подписывать реплики",isOn:$s.voiceMatching).toggleStyle(.switch)
+                VStack(alignment:.leading,spacing:6){
+                    Text("1. Начни разговор. Говорите по очереди.")
+                    Text("2. Нажми на подпись над своей репликой и выбери «Это я».")
+                    Text("3. Согласись запомнить голос, и в следующий раз Habla узнает тебя сама.")
+                }.fixedSize(horizontal:false,vertical:true)
+                Text("Функция пробная: короткие реплики, шум и похожие голоса она может перепутать. Участники разговора должны знать о распознавании. Для разбора ошибок автора подтверждаешь ты.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 if s.backend != .tiny {Button("Выбрать TinyASR"){s.backend = .tiny}}
-                Button("Пройти знакомство заново"){replacing=true;consent=false;message=""}
-                Button("Удалить профиль",role:.destructive){remove=true}
+                Divider()
+                Text("Мой голос").font(.headline)
+                Text(s.owner == nil ? "Пока не запомнен." : "Запомнен на этом Mac.").foregroundStyle(.secondary)
+                HStack {
+                    Button(s.owner == nil ? "Записать образец · 1 минута" : "Записать образец заново",systemImage:"mic"){replacing=true;consent=false;message=""}
+                    if s.owner != nil {Button("Забыть мой голос",role:.destructive){remove=true}}
+                }
             }
             if !message.isEmpty {Text(message).foregroundStyle(coral)}
         }.padding(24).frame(width:500).fixedSize(horizontal:false,vertical:true)
         .interactiveDismissDisabled(job != nil)
         .onDisappear{cancel();vectors=[]}
-        .alert("Удалить голосовой профиль?",isPresented:$remove){
-            Button("Удалить",role:.destructive){do{try s.eraseOwner();vectors=[];consent=false;progress=0}catch{message=error.localizedDescription}}
+        .alert("Забыть твой голос?",isPresented:$remove){
+            Button("Забыть",role:.destructive){do{try s.forgetOwner();vectors=[];consent=false;progress=0}catch{message=error.localizedDescription}}
             Button("Отмена",role:.cancel){}
         }message:{Text("История и подтверждённые задания останутся.")}
     }

@@ -50,7 +50,7 @@ export function place(text){
  if(!box.width)return
  // A short bubble may grow to the right for its hint, up to the feed width.
  const bubble=text.parentNode,feed=bubble.closest('#feed')
- const room=feed?Math.max(box.width,feed.clientWidth*(bubble.dataset.voice!=null?.84:1)-28):box.width
+ const room=feed?Math.max(box.width,feed.clientWidth*(bubble.dataset.voice!=null?.92:1)-28):box.width
  let edge=0
  const rows=new Map()
  for(const el of hints){

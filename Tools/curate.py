@@ -76,10 +76,115 @@ of course|of course|конечно
 i mean|i mean|то есть · я имею в виду
 you know|you know|знаешь · понимаешь
 kind of|kind of|вроде · как бы · отчасти
+well||хорошо · ну
+right||правильно · правый · право
+like||как · нравиться
+really||действительно · правда
+okay||хорошо, ладно
+sure||конечно · уверенный
+even||даже
+still||всё ещё
+anyway||в любом случае
+stuff||вещи · всякое
+guy||парень
+guys||ребята
+kind||вид · добрый
+lot||много
+bit||немного · кусочек
+bunch||куча
+fine||хорошо · нормально
+nice||приятный · славный
+great||отличный · большой
+bad||плохой
+awesome||классный, потрясающий
+cool||классный · прохладный
+will||(будущее время) · воля
+may||может · май
+might||может быть
+must||должен
+march||март
+mean|mean|значить · иметь в виду
+means|mean|значит
+meant|mean|имел в виду · значил
+get|get|получать · становиться
+got|get|получил · есть
+getting|get|становится · получает
+gone|go|ушёл · пропал
+went|go|пошёл · поехал
+going|go|идёт · собирается
+came|come|пришёл
+make||делать
+made|make|сделал
+took|take|взял
+knew|know|знал
+thought|think|думал · мысль
+said|say|сказал
+told|tell|сказал · рассказал
+saw|see|видел
+looking|look|смотрит · выглядит
+look||смотреть · выглядеть
+need||нуждаться · нужно
+felt|feel|чувствовал
+left|leave|ушёл · левый · остался
+leave||уходить · оставлять
+let||позволять · давайте
+put||класть · ставить
+set||ставить · набор
+ran|run|бежал
+turn||поворачивать · очередь
+fall||падать · осень
+date||дата · свидание
+match||матч · совпадать
+work||работать · работа
+back||назад · спина
+bank||банк
+light||свет · лёгкий
+second||второй · секунда
+mine|mine|мой · моё
+rest||отдыхать · остальное
+point||смысл · точка
+home||дом · домой
+car||машина
+day||день
+month||месяц
+kids|kid|дети
+kid||ребёнок
+dog||собака
+water||вода
+time||время · раз
+name||имя
+number||число · номер
+fun||веселье · весело
+busy||занятый
+easy||лёгкий · простой
+hard||трудный · твёрдый
+different||другой · разный
+some||несколько · какой-то
+little||маленький · немного
+pretty||довольно · симпатичный
+true||правда · верный
+wrong||неправильный · не так
+fast||быстрый · быстро
+early||рано · ранний
+late||поздно · поздний
+new||новый
+where||где · куда
+who||кто
+what||что · какой
+when||когда
+enough||достаточно
+too||слишком · тоже
+quite||довольно
+rather||скорее · довольно
+sorry||извините · жаль
+please||пожалуйста
+hello||здравствуйте · привет
+hi||привет
+wow||ого!
 """,
 'it':"""
 grazie mille||большое спасибо
-prego||пожалуйста · не за что
+prego||пожалуйста · прошу
 per favore||пожалуйста
 per piacere||пожалуйста
 scusa||извини · прости
@@ -103,16 +208,115 @@ un po'|un po'|немного · чуть-чуть
 po'|poco|немного
 allora||тогда · итак · ну
 magari||может быть · хорошо бы
+bene||хорошо
+male||плохо · боль
+poco||мало · немного
+tanto||много · так
+tutto||всё · весь
+niente||ничего
+nulla||ничего
+ancora||ещё · всё ещё
+ora||сейчас · час
+prima||раньше · сначала
+solo||только · один
+proprio||именно · собственный
+stasera|stasera|сегодня вечером
+neanche|neanche|даже не · тоже не
+certo||конечно · уверенный
+sicuro||уверенный · безопасный
+vero||правда · настоящий
+dai||давай! · из
+beh|beh|ну
+boh|boh|не знаю (разг.)
+ciao||привет · пока
+buongiorno||добрый день · доброе утро
+ragazzo||парень · мальчик
+ragazza||девушка · девочка
+fortuna||удача · судьба
+freddo||холодный · холод
+caldo||жаркий · жара
+gente||люди
+paese||страна · посёлок
+acqua||вода
+cibo||еда
+caffè||кофе · кафе
+tavolo||стол
+bagno||ванная · туалет
+nome||имя
+numero||число · номер
+ragione||причина · правота
+tipo||тип · парень (разг.) · вроде
+sono|essere|есть · я есть
+sei|essere|ты есть · шесть
+siamo|essere|мы есть
+siete|essere|вы есть
+era|essere|был
+erano|essere|были
+stato|essere|был · государство
+ho|avere|у меня есть
+hai|avere|у тебя есть
+ha|avere|у него есть
+abbiamo|avere|у нас есть
+avete|avere|у вас есть
+hanno|avere|у них есть
+voglio|volere|хочу
+vuoi|volere|хочешь
+vuole|volere|хочет
+vogliamo|volere|хотим
+vogliono|volere|хотят
+vorrei|volere|я хотел бы
+posso|potere|могу
+puoi|potere|можешь
+può|potere|может
+possiamo|potere|можем
+devo|dovere|должен
+devi|dovere|ты должен
+deve|dovere|он должен
+dobbiamo|dovere|мы должны
+vado|andare|иду · еду
+vai|andare|идёшь · едешь
+va|andare|идёт · едет
+andiamo|andare|идём · пойдём
+vanno|andare|идут · едут
+andato|andare|ушёл · поехал
+faccio|fare|делаю
+fai|fare|делаешь
+fa|fare|делает · тому назад
+facciamo|fare|делаем
+fanno|fare|делают
+dico|dire|говорю
+dici|dire|говоришь
+dice|dire|говорит
+detto|dire|сказал · сказанный
+so|sapere|знаю
+sai|sapere|знаешь
+sa|sapere|знает
+sappiamo|sapere|знаем
+vedo|vedere|вижу
+vedi|vedere|видишь
+visto|vedere|видел · увиденный
+credo|credere|думаю, полагаю · верю
+penso|pensare|думаю
+pensare||думать
+sento|sentire|чувствую · слышу
+piace|piacere|нравится
+piacciono|piacere|нравятся
+sembra|sembrare|кажется
+manca|mancare|не хватает
+venuto|venire|пришёл
+messo|mettere|положил · поставленный
+preso|prendere|взял
+sentire||слышать · чувствовать
 """,
 'pt':"""
-obrigado|obrigado|спасибо (говорит мужчина) · обязанный, благодарный
-obrigada|obrigado|спасибо (говорит женщина)
+obrigado|obrigado|спасибо
+obrigada|obrigado|спасибо
 muito obrigado|obrigado|большое спасибо
 muito obrigada|obrigado|большое спасибо
 de nada||не за что · пожалуйста
 por favor||пожалуйста
 olá||привет · здравствуйте
-oi||привет (Бразилия)
+oi||привет
 tchau||пока
 bom dia||доброе утро · добрый день
 boa tarde||добрый день · добрый вечер
@@ -125,11 +329,103 @@ desculpe||извините · простите
 você|você|ты · вы (вежливое обращение к одному человеку)
 vocês|você|вы (обращение к нескольким людям)
 a gente|a gente|мы (разговорное) · люди
-né||не так ли? · да? (разговорное)
-tá|estar|хорошо · ладно · (он/она) есть, находится
+né||не так ли?
+tá|estar|ладно · есть
 tô|estar|я есть · я нахожусь (разговорное estou)
 pra|para|для · в · к (разговорное para)
 cadê||где? (разговорное)
+mal||плохо · едва
+tanto||столько · так
+cedo||рано
+tarde||поздно · день (после полудня)
+antes||раньше · до
+mesmo||действительно · тот же
+claro||конечно · светлый
+certo||правильно · уверенный
+pouco||мало · немного
+favor|favor|одолжение · услуга
+bonito||красивый
+bonita|bonito|красивая
+cansado|cansado|усталый
+sorte||удача · судьба
+rapaz||парень
+moça||девушка
+cara||парень (разг.) · лицо
+amigo||друг
+dia||день
+comida||еда
+café||кофе · кафе
+carro||машина
+trem|trem|поезд
+celular||мобильный телефон
+filme||фильм
+banheiro||туалет · ванная
+nome||имя
+número||число · номер
+ideia||идея
+parte||часть
+sou|ser|я есть
+é|ser|есть · является
+somos|ser|мы есть
+são|ser|есть · являются
+era|ser|был
+foi|ser|был · пошёл
+fui|ir|я пошёл · я был
+estou|estar|я (нахожусь) · есть
+está|estar|находится · есть
+estamos|estar|мы (находимся) · есть
+estava|estar|был · находился
+tenho|ter|у меня есть
+tem|ter|есть · имеет
+temos|ter|у нас есть
+têm|ter|у них есть
+tinha|ter|было · имел
+quero|querer|хочу
+quer|querer|хочет
+queremos|querer|хотим
+posso|poder|могу
+pode|poder|может
+podemos|poder|можем
+poder||мочь · власть
+vou|ir|иду · еду
+vai|ir|идёт · едет
+vamos|ir|идём · пойдём
+vão|ir|идут · едут
+ido|ir|ушёл
+faço|fazer|делаю
+faz|fazer|делает
+fazemos|fazer|делаем
+fez|fazer|сделал
+fiz|fazer|я сделал
+digo|dizer|говорю
+diz|dizer|говорит
+disse|dizer|сказал
+dito|dizer|сказанный
+dizer||сказать · говорить
+sei|saber|знаю
+sabe|saber|знает
+sabemos|saber|знаем
+vejo|ver|вижу
+vê|ver|видит
+visto|ver|увиденный · виза
+acho|achar|думаю, полагаю · нахожу
+acha|achar|думает · находит
+achar||думать, полагать · находить
+penso|pensar|думаю
+sinto|sentir|чувствую
+gosto|gostar|мне нравится · вкус
+gosta|gostar|нравится
+parece|parecer|кажется · похоже
+falta|faltar|не хватает · отсутствие
+tomar||пить · брать
+levar||нести · везти
+chegar||приходить · приезжать
+saber||знать
+conhecer||знать · познакомиться
+procurar|procurar|искать
+comprar||купить · покупать
+ficar||оставаться · становиться
+mudar||менять · переезжать
 """,
 }
 
@@ -224,6 +520,8 @@ def enrich(items,lang='es'):
         assert gloss and len(gloss.split(' · ')[0])<=38
         seen.add(surface)
         old=items.get(surface,[surface,''])
+        # A surname or a place must not follow an everyday word (bueno, not Bueno).
+        if old[0][:1].isupper() and lemma[:1].islower():old=[lemma,'']
         senses=list(dict.fromkeys(gloss.split(' · ')+old[1].split(' · ')))
         if lang!='es':senses=distinct(senses)[:3]
         items[surface]=[lemma or old[0],' · '.join(x for x in senses if x)]

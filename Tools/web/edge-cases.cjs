@@ -153,7 +153,7 @@ async function suite(){
  // «С ИИ» appears only when the assistant is enabled. No request is sent here.
  assert.equal(await p.locator('[data-a=coach]').count(),0)
  await act('settings');await act('configure')
- await p.locator('[data-a=aiPreset][data-v=custom]').click()
+ await p.click('#ownServer summary');await p.locator('[data-a=aiPreset][data-v=custom]').click()
  await p.fill('#url','https://teacher.test/v1/chat/completions');await p.fill('#model','m')
  await act('connect')
  await act('study')

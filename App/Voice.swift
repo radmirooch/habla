@@ -45,46 +45,86 @@ struct VoiceWindow {
         let n=Int(pcm.frameLength)
         chunks.append((total,Array(UnsafeBufferPointer(start:pcm.floatChannelData![0],count:n))))
         total+=n
-        while let c=chunks.first,c.0+c.1.count<=total-16000*10 {chunks.removeFirst()}
+        while let c=chunks.first,c.0+c.1.count<=total-16000*20 {chunks.removeFirst()}
     }
     func slice(_ start:Double,_ end:Double)->[Float] {
         guard start.isFinite,end.isFinite,start>=0,end>start,end<=Double(total)/16000+0.35 else{return []}
-        let a=max(0,Int(start*16000)-480),b=min(total,Int(end*16000)+640)
-        guard a >= (chunks.first?.0 ?? total), b-a>=12800,b-a<=96000 else{return []}
+        // The last six seconds are enough for a long sentence.
+        let b=min(total,Int(end*16000)+640),a=max(chunks.first?.0 ?? total,Int(start*16000)-480,b-96000)
+        guard b-a>=12800 else{return []}
         var out=[Float]()
         for (i,c) in chunks where i<b && i+c.count>a {out.append(contentsOf:c[max(0,a-i)..<min(b-i,c.count)])}
         return out
     }
 }
+// Voices are told apart without a sample: owner may be nil, and a guest place
+// is empty when that voice turned out to be the owner's.
 struct VoiceClusters {
-    var owner:[Float]
-    var guests=[[Float]]()
+    var owner:[Float]?
+    // A saved profile moves slowly, a voice met today is refined by every reply.
+    var fixed = true
+    private(set) var said = 0
+    private(set) var guests=[[Float]?]()
+    private var counts=[Int]()
+    init(owner:[Float]?) { self.owner = owner; fixed = owner != nil }
     mutating func identify(_ v:[Float])->Int {
-        let mine=dot(owner,v)
-        let scores=guests.map{dot($0,v)}
+        let mine=owner.map{dot($0,v)} ?? -1
+        let scores=guests.map{ $0.map{dot($0,v)} ?? -1 }
         let top=scores.max() ?? -1
         if mine>=0.54 && mine>top+0.09{return 0}
         if top>=0.49,top>mine+0.09,let i=scores.firstIndex(of:top),
            scores.filter({$0>top-0.08}).count==1{return i+1}
         guard mine<0.36,top<0.35,guests.count<5 else{return -1}
-        guests.append(v)
+        guests.append(v);counts.append(0)
         return guests.count
     }
+    private static func blend(_ old:[Float],_ n:Int,_ v:[Float])->[Float] {
+        unit(zip(old,v).map{$0*Float(max(1,n))+$1}) ?? old
+    }
+    // Every confident match makes the picture of that voice more accurate.
+    mutating func label(_ v:[Float])->Int {
+        let tag=identify(v)
+        if tag==0,let mine=owner { owner=Self.blend(mine,fixed ? 30 : said,v);said+=1 }
+        else if tag>0,let old=guests[tag-1] {
+            if counts[tag-1]>0 { guests[tag-1]=Self.blend(old,counts[tag-1],v) }
+            counts[tag-1]+=1
+        }
+        return tag
+    }
+    // The person pointed at a voice: this is me. Later replies follow it.
+    mutating func claim(_ tag:Int)->Bool {
+        guard guests.indices.contains(tag-1),let v=guests[tag-1] else{return false}
+        owner=v;said=counts[tag-1];fixed=false;guests[tag-1]=nil
+        return true
+    }
+}
+// The worker labels replies while the window may claim a voice.
+final class VoiceBook:@unchecked Sendable {
+    private let lock=NSLock()
+    private var clusters:VoiceClusters
+    init(owner:[Float]?) { clusters=VoiceClusters(owner:owner) }
+    func label(_ v:[Float])->Int { lock.withLock{clusters.label(v)} }
+    func claim(_ tag:Int)->Bool { lock.withLock{clusters.claim(tag)} }
+    var mine:([Float],Int)? { lock.withLock{clusters.owner.map{($0,clusters.said)}} }
 }
 struct VoiceWork:Sendable {
     let chat:UUID
     let index:Int
     let samples:[Float]
+    // Captions of one sentence share its label.
+    var count = 1
 }
 final class VoiceQueue {
     let pipe=AsyncStream<VoiceWork>.makeStream(bufferingPolicy:.bufferingOldest(3))
+    let book:VoiceBook
+    var remember=false
     private var worker:Task<Void,Never>?
     func drain()async{finish();await worker?.value}
-    init(owner:[Float],url:URL,report:@escaping @MainActor @Sendable(VoiceWork,Int)->Void) {
-        let stream=pipe.stream
+    init(owner:[Float]?,url:URL,report:@escaping @MainActor @Sendable(VoiceWork,Int)->Void) {
+        let stream=pipe.stream,book=VoiceBook(owner:owner)
+        self.book=book
         worker=Task.detached(priority:.utility) {
             let encoder=try? VoiceEncoder(url)
-            var clusters=VoiceClusters(owner:owner)
             for await job in stream {
                 guard !Task.isCancelled else {break}
                 var role = -1
@@ -94,8 +134,8 @@ final class VoiceQueue {
                     if n>=40000 {
                         let part=min(30000,n/2)
                         if let a=encoder.encode(Array(job.samples.prefix(part))),
-                           let b=encoder.encode(Array(job.samples.suffix(part))), dot(a,b)>0.35 { role=clusters.identify(v) }
-                    }else{role=clusters.identify(v)}
+                           let b=encoder.encode(Array(job.samples.suffix(part))), dot(a,b)>0.35 { role=book.label(v) }
+                    }else{role=book.label(v)}
                 }
                 if !Task.isCancelled {await report(job,role)}
             }
@@ -188,25 +228,62 @@ extension Session {
         owner=u
     }
     func installOwner(_ vs:[[Float]],check:[[Float]])throws {
-        let v=try Enrollment.combine(vs,check:check)
+        try keepOwner(try Enrollment.combine(vs,check:check))
+        voiceMatching=true
+    }
+    // Numbers only, and only after the person agreed to keep them.
+    func keepOwner(_ v:[Float])throws {
         let data=try JSONEncoder().encode(v)
         try data.write(to:voiceFile,options:.atomic)
         try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:voiceFile.path)
-        owner=v;voiceStudy=true;voiceMatching=true
+        owner=v
     }
     func eraseOwner() throws {
         voiceQueue?.cancel();voiceQueue=nil
+        try forgetOwner()
+        voiceMatching=false
+    }
+    func forgetOwner() throws {
         if FileManager.default.fileExists(atPath:voiceFile.path){try FileManager.default.removeItem(at:voiceFile)}
-        owner=nil;voiceMatching=false;voiceStudy=false
+        owner=nil
+    }
+    func endVoices() {
+        guard let queue=voiceQueue else{return}
+        voiceQueue=nil
+        guard queue.remember else{queue.finish();return}
+        // Wait for the replies that are still being compared.
+        Task { @MainActor [weak self] in
+            await queue.drain()
+            guard let self,let (mine,said)=queue.book.mine else{return}
+            guard said>=3 else {
+                self.message="Твоих реплик пока мало, голос не запомнен. Отметь его в следующем разговоре."
+                return
+            }
+            do { try self.keepOwner(mine) } catch { self.message=error.localizedDescription }
+        }
+    }
+    // One tap names a voice in the whole conversation. True: offer to remember it.
+    func nameVoice(_ chat:UUID?,_ rows:Range<Int>,mine:Bool)->Bool {
+        guard let i=archive.chats.firstIndex(where:{$0.id==chat}) else{return false}
+        let old=archive.chats[i].attribution?[rows.lowerBound] ?? -1
+        if archive.chats[i].attribution==nil {archive.chats[i].attribution=[:]}
+        for j in rows where archive.chats[i].review(j)==nil {archive.chats[i].attribution?[j]=mine ? 0 : max(1,old)}
+        var ask=false
+        if mine,old>0,let queue=voiceQueue,queue.book.claim(old) {
+            for (j,tag) in archive.chats[i].attribution ?? [:] where tag==old {archive.chats[i].attribution?[j]=0}
+            ask = !queue.remember
+        }
+        save()
+        return ask
     }
     func startVoices() {
-        voiceQueue?.finish();voiceQueue=nil
-        guard voiceStudy,voiceMatching,backend == .tiny,!fromPlayer,let owner else{return}
+        endVoices()
+        guard voiceMatching,FileManager.default.fileExists(atPath:modelURL.path),backend == .tiny,!fromPlayer else{return}
         voiceQueue=VoiceQueue(owner:owner,url:modelURL){[weak self] work,role in
-            guard let self, self.owner != nil,let i=self.archive.chats.firstIndex(where:{$0.id==work.chat}),
+            guard let self,let i=self.archive.chats.firstIndex(where:{$0.id==work.chat}),
                   self.archive.chats[i].review(work.index)==nil,
                   self.archive.chats[i].attribution?[work.index] == -2 else{return}
-            self.archive.chats[i].attribution?[work.index]=role
+            for j in work.index..<work.index+work.count where self.archive.chats[i].attribution?[j] == -2 {self.archive.chats[i].attribution?[j]=role}
             self.save()
         }
     }
@@ -215,20 +292,24 @@ extension Session {
         let id=archive.chats[i].id
         var cursor=words.count
         var jobs=[VoiceWork]()
-        for j in (start..<archive.chats[i].captions.count).reversed(){
-            let n=archive.chats[i].captions[j].split(whereSeparator:{$0.isWhitespace}).count
+        let chat=archive.chats[i]
+        for j in (start..<chat.captions.count).reversed(){
+            // A long sentence is several captions but one voice.
+            guard chat.sentences.count != chat.captions.count || chat.sentences[j].first else{continue}
+            let count=chat.sentences.count == chat.captions.count ? min(chat.sentences[j].count,chat.captions.count-j) : 1
+            let n=chat.captions[j..<j+count].reduce(0){$0+$1.split(whereSeparator:{$0.isWhitespace}).count}
             let hi=cursor;cursor-=n
             var result = -1
             if cursor>=0,hi>cursor {
                 let audio=window.slice(words[cursor].start,words[hi-1].end)
-                if !audio.isEmpty {jobs.append(VoiceWork(chat:id,index:j,samples:audio));result = -2}
+                if !audio.isEmpty {jobs.append(VoiceWork(chat:id,index:j,samples:audio,count:count));result = -2}
             }
             if archive.chats[i].attribution==nil {archive.chats[i].attribution=[:]}
-            archive.chats[i].attribution?[j]=result
+            for k in j..<j+count {archive.chats[i].attribution?[k]=result}
         }
         for job in jobs.reversed(){
             if case .enqueued = voiceQueue.pipe.continuation.yield(job) {continue}
-            archive.chats[i].attribution?[job.index] = -1
+            for k in job.index..<job.index+job.count {archive.chats[i].attribution?[k] = -1}
         }
     }
 }

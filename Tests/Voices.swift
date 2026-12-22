@@ -53,10 +53,21 @@ import Foundation
         precondition(missed.allSatisfy{tags[$0] == -1 && [6,9].contains(probes[$0])})
         precondition(model.encode([0])==nil)
 
+        // No sample: voices are split first, one tap names the owner.
+        var fresh=VoiceClusters(owner:nil)
+        let first=probes.map{fresh.label(vectors[$0])}
+        precondition(!first.contains(0) && Set(first.filter{$0>0}).count>=2 && !fresh.claim(5))
+        let guest=first[0]
+        precondition(fresh.claim(guest) && !fresh.claim(guest))
+        let again=probes.map{fresh.label(vectors[$0])}
+        for (a,b) in zip(first,again) where a>0 && b>=0 {precondition(b==(a==guest ? 0 : a))}
+        precondition(again.contains(0) && again.contains{$0>0})
+        print("PASS voices without a sample",first,"after one tap",again)
+
         // Hold the main actor until the two queued results race a manual correction.
         var pending=Conversation(backend:.tiny,locale:"es",lines:["Hola.","Buenas.","Gracias."])
         pending.attribution=[0:0,1:-2,2:-2]
-        s.current=pending.id;s.backend = .tiny;s.archive.chats=[pending];s.startVoices()
+        s.current=pending.id;s.backend = .tiny;s.archive.chats=[pending];s.voiceMatching=true;s.startVoices()
         let queue=s.voiceQueue!
         let delayed=try sample(12)
         for i in [1,2] {

@@ -255,18 +255,6 @@ struct Options: View {
             }
         }
     }
-    @ViewBuilder private var experimentsSection: some View {
-        #if VOICE_ENGINE
-        Section("Эксперименты") {
-            Toggle("Определение своего голоса",isOn:Binding(get:{ s.voiceExperiment },set:{ on in
-                s.voiceExperiment = on
-                if !on { s.voiceMatching = false; s.voiceStudy = false }
-            })).disabled(s.phase != .idle)
-            Text("Показывает кнопку «Мой голос» в «Диалоге». Выключается после перезапуска. Профиль голоса хранится как числовой отпечаток, запись не сохраняется.")
-                .font(.callout).foregroundStyle(.secondary)
-        }
-        #endif
-    }
     @ViewBuilder private var aboutSection: some View {
         Section("О Habla") {
             if !version.isEmpty { Text("Версия " + version) }
@@ -291,7 +279,6 @@ struct Options: View {
                 timingSection
                 packsSection
                 historySection
-                experimentsSection
                 aboutSection
             }.formStyle(.grouped).disabled(s.readOnly)
         }.interactiveDismissDisabled(s.loading || busy)

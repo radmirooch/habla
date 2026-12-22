@@ -420,8 +420,6 @@ final class Capture: SoundInput {
     @Published var retentionExamples = UserDefaults.standard.object(forKey:"retentionExamples") as? Bool ?? true {
         didSet { UserDefaults.standard.set(retentionExamples,forKey:"retentionExamples") }
     }
-    // Experiments start disabled after every launch.
-    @Published var voiceExperiment = false
     @Published private(set) var readOnly = false
     var chat: Conversation? { archive.chats.first { $0.id == current } }
     var ready: Bool { backend == .tiny ? pack.model != nil : installed.contains(locale) }
@@ -448,8 +446,9 @@ final class Capture: SoundInput {
     #if VOICE_ENGINE
     var historyURL:URL {file}
     @Published var owner:[Float]?
-    @Published var voiceMatching=false
-    @Published var voiceStudy=false
+    @Published var voiceMatching=UserDefaults.standard.bool(forKey:"voiceMatching") {
+        didSet { if persist { UserDefaults.standard.set(voiceMatching,forKey:"voiceMatching") } }
+    }
     var voiceQueue:VoiceQueue?
     #endif
 
@@ -866,7 +865,7 @@ final class Capture: SoundInput {
     }
     func cleanEmpty() {
         #if VOICE_ENGINE
-        voiceQueue?.finish();voiceQueue=nil
+        endVoices()
         #endif
         if let id = current, chat?.lines.isEmpty == true {
             archive.remove(id,examples:true)

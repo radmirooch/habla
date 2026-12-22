@@ -19,9 +19,11 @@ export async function readyVoice(){
  return (await Promise.all(Object.keys(weights).map(k=>c.match(k)))).every(Boolean)
 }
 const dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0)
+// Voices are told apart without a sample: owner may be null, and others may
+// have an empty place where a voice turned out to be the owner's.
 export function identify(owner,others,v){
  if(!v)return -1
- const mine=dot(owner,v),scores=others.map(g=>dot(g,v)),top=Math.max(-1,...scores)
+ const mine=owner?dot(owner,v):-1,scores=others.map(g=>g?dot(g,v):-1),top=Math.max(-1,...scores)
  if(mine>=.54&&mine>top+.09)return 0
  if(top>=.49&&top>mine+.09&&scores.filter(x=>x>top-.08).length===1)return scores.indexOf(top)+1
  if(mine<.36&&top<.35&&others.length<5)return others.push(v)
@@ -86,17 +88,35 @@ export function saveOwner(vectors,check){
  localStorage.setItem(key,JSON.stringify(profile))
 }
 export async function removeVoice(){localStorage.removeItem(key);if(globalThis.caches)await caches.delete(cacheName)}
+const blend=(old,n,v)=>{const sum=old.map((x,i)=>x*Math.max(1,n)+v[i]),size=Math.hypot(...sum);return sum.map(x=>x/size)}
+// Numbers only, and only after the person agreed to keep them.
+export function rememberOwner(v){localStorage.setItem(key,JSON.stringify(v))}
 export class VoiceEngine{
- constructor(){this.worker=new Worker('./voice-worker.js');this.tail=Promise.resolve();this.others=[];this.busy=0;this.reset()}
+ constructor(){this.worker=new Worker('./voice-worker.js');this.tail=Promise.resolve();this.others=[];this.counts=[];this.mine=null;this.said=0;this.busy=0;this.reset()}
+ // Every confident match makes the picture of that voice more accurate.
+ label(v){
+   const tag=identify(this.mine,this.others,v)
+   if(tag===0){this.mine=blend(this.mine,this.fixed?30:this.said,v);this.said++}
+   else if(tag>0){const n=this.counts[tag-1]||0;if(n)this.others[tag-1]=blend(this.others[tag-1],n,v);this.counts[tag-1]=n+1}
+   return tag
+ }
+ // The person pointed at a voice: this is me. Later replies follow it.
+ claim(tag){
+   const v=this.others[tag-1]
+   if(!v)return false
+   this.mine=v;this.said=this.counts[tag-1];this.fixed=false;this.others[tag-1]=null
+   return true
+ }
  reset(){this.total=0;this.blocks=[]}
  append(a){
    this.blocks.push({start:this.total,pcm:a.slice()})
    this.total+=a.length
-   while(this.blocks.length>255)this.blocks.shift()
+   while(this.blocks.length>500)this.blocks.shift()
  }
  slice(start,end){
-   const a=Math.max(0,Math.floor(start*16000)-480),z=Math.min(this.total,Math.ceil(end*16000)+640)
-   if(!(a>=this.blocks[0]?.start&&z-a>=12800&&z-a<=96000))return null
+   // The last six seconds are enough for a long sentence.
+   const z=Math.min(this.total,Math.ceil(end*16000)+640),a=Math.max(this.blocks[0]?.start??z,Math.floor(start*16000)-480,z-96000)
+   if(z-a<12800)return null
    const out=new Float32Array(z-a)
    for(const {start:i,pcm} of this.blocks)if(i<z&&i+pcm.length>a)out.set(pcm.subarray(Math.max(0,a-i),z-i),Math.max(0,i-a))
    return out
@@ -116,7 +136,7 @@ export class VoiceEngine{
    this.tail=run.catch(()=>{}).finally(()=>this.busy--)
    return run
  }
- close(){this.closed=true;this.stopPending?.();this.worker.terminate();this.others=[];this.reset()}
+ close(){this.closed=true;this.stopPending?.();this.worker.terminate();this.others=[];this.mine=null;this.reset()}
 }
 export async function collect(signal,status){
  const context=new AudioContext({latencyHint:'interactive'})

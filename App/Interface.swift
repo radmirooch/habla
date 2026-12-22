@@ -155,11 +155,12 @@ struct Feed: View {
     @State private var follow = true
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var scrollTicket = 0
+    @State private var askVoice = false
     var preview: String { session.finalOnly ? "" : sampleDraft ?? (live ? session.steady.shown : "") }
     // Rows with a chosen or guessed speaker keep their own bubbles.
     private var plain:Bool {
         #if VOICE_ENGINE
-        if session.voiceQueue != nil { return false }
+        if session.voiceQueue != nil { return chat?.reviews?.isEmpty != false }
         #endif
         return chat?.attribution?.isEmpty != false && chat?.reviews?.isEmpty != false
     }
@@ -168,6 +169,16 @@ struct Feed: View {
         let confirmed = rows.confirmed.count
         if index < confirmed { return !chat.turns.contains(index) }
         return index > confirmed || sampleDraft == nil && session.turn.draftJoins
+    }
+    // An unclear reply stays where it was said and changes nobody's name.
+    private func speakers(_ rows:ReadingLine.Rows) -> [Int] {
+        var result=[Int]()
+        guard live,sampleDraft==nil,plain,let known=chat?.attribution else{return result}
+        for i in 0..<rows.count {
+            let tag=i<rows.confirmed.count ? known[i] ?? -1 : -1
+            result.append(tag>=0 ? tag : i>0 && joins(i,rows) ? result[i-1] : tag)
+        }
+        return result
     }
     private func lastTurn(_ rows:ReadingLine.Rows) -> Int {
         guard plain else { return rows.count-1 }
@@ -193,25 +204,25 @@ struct Feed: View {
                         let rows = ReadingLine.rows(lines,preview,sentences:chat?.sentences ?? [])
                         let merged = live && plain
                         let turn = lastTurn(rows)
+                        let who = speakers(rows)
+                        let same = { (i:Int) in i < 1 || i >= who.count || who[i] == who[i-1] }
                         ForEach(rows) { row in
                             // A live sentence is one piece, however long it is.
                             if !merged || row.sentence?.first != false {
                             let text = merged ? row.sentence?.text ?? row.text : row.text
                             let scope = merged ? nil : row.sentence
-                            let joined = merged && joins(row.id,rows)
+                            let joined = merged && joins(row.id,rows) && same(row.id)
                             let next = row.id + (row.sentence?.count ?? 1)
-                            let open = merged && next < rows.count && joins(next,rows)
+                            let open = merged && next < rows.count && joins(next,rows) && same(next)
                             Group {
                             #if VOICE_ENGINE
                             let active = sampleDraft == nil && live && session.voiceQueue != nil
                             let role = chat?.review(row.id)?.speaker
-                            let tag:Int? = role == .me ? 0 : role == .other ? 6 : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
+                            let tag:Int? = role == .me ? 0 : role == .other ? 6 : active && row.id < who.count && !(row.draft && who[row.id] < 0) ? who[row.id] : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
                             let bubble=Bubble(line:text,sentence:scope,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id >= turn,voice:tag,joined:joined,open:open) { self.open(text,$0,$1,row.sentence?.text) }
                             if let tag {
-                                VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble,readOnly:session.readOnly){ choice in
-                                    guard let index=session.archive.chats.firstIndex(where:{$0.id==chat?.id}),chat?.review(row.id)==nil else{return}
-                                    if session.archive.chats[index].attribution==nil {session.archive.chats[index].attribution=[:]}
-                                    session.archive.chats[index].attribution?[row.id]=choice;session.save()
+                                VoiceRow(role:tag,draft:row.draft,verified:role != nil,several:Set(who.filter{$0>0}).count != 1,joined:joined,bubble:bubble,readOnly:session.readOnly){ mine in
+                                    askVoice = session.nameVoice(chat?.id,row.id..<min(next,lines.count),mine:mine)
                                 }
                             }else{bubble}
                             #else
@@ -265,6 +276,12 @@ struct Feed: View {
                     proxy.scrollTo(index,anchor:.center)
                 }
                 .onAppear { if live && follow { proxy.scrollTo("end",anchor:.bottom) } }
+                #if VOICE_ENGINE
+                .alert("Запомнить твой голос?",isPresented:$askVoice){
+                    Button("Запомнить"){session.voiceQueue?.remember=true}
+                    Button("Только сейчас",role:.cancel){}
+                }message:{Text("В следующем разговоре Habla подпишет тебя сама. На этом Mac сохранятся только числа, не запись.")}
+                #endif
                 if let selection {
                     ScrollView {
                         TranslationCard(selection:selection) {
@@ -361,11 +378,9 @@ struct Live: View {
                 }
                 Spacer()
                 #if VOICE_ENGINE
-                if s.voiceExperiment {
-                    Button {voiceSheet=true} label:{Label("Мой голос",systemImage:"person.wave.2")}
-                        .disabled(s.readOnly || s.phase != .idle || sample != nil)
-                        .sheet(isPresented:$voiceSheet){VoiceSetup().environmentObject(s)}
-                }
+                Button {voiceSheet=true} label:{Label("Кто говорит",systemImage:"person.wave.2")}
+                    .disabled(s.readOnly || s.phase != .idle || sample != nil)
+                    .sheet(isPresented:$voiceSheet){VoiceSetup().environmentObject(s)}
                 #endif
                 ModeMenu()
                 LanguageMenu().disabled(s.readOnly || s.phase != .idle || sample != nil)

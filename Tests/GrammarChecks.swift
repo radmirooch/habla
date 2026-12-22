@@ -11,6 +11,10 @@ enum GrammarChecks {
         let localA = try TeacherAPI(address:"http://localhost:11434/v1",model:"a",token:"")
         let localB = try TeacherAPI(address:"http://localhost:1234/v1",model:"a",token:"")
         precondition(AssistantProvider.openAICompatible(localA).recipient != AssistantProvider.openAICompatible(localB).recipient)
+        // The same examples as in Tools/web/model-test.mjs.
+        let shared = try! JSONDecoder().decode([[String?]].self,from:Data(contentsOf:URL(fileURLWithPath:"Tests/grammar.json")))
+        for pair in shared { precondition(GrammarLesson.suggest(pair[0]!)?.correction == pair[1],pair[0]!) }
+        print("PASS · common learner mistakes, no alarm on correct phrases · \(shared.count)")
         precondition(GrammarLesson.suggest("Yo sos.",regional:false)?.explanation.contains("vos") == false)
         let query = try teacher.request("Yo no sabe.",history:history,grammar:true)
         let body = String(decoding:query.httpBody!,as:UTF8.self)

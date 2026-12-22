@@ -57,7 +57,9 @@ jobs:
         run: bash Tools/bootstrap.sh --web
       # The models are not in Git, so the manifest can be checked only after they are fetched.
       - name: Манифест пакетов
-        run: python3 Tools/packs.py --check
+        run: |
+          python3 Tools/packs.py --check
+          python3 Tools/grammar.py --check
       - name: Сборка PWA
         run: bash Tools/web/build.sh
       - name: Состав сайта

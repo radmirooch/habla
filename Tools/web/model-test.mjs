@@ -184,6 +184,14 @@ console.log('PASS · Spanish legacy defaults, locale fallback and study limits')
 }
 
 {
+ const {commonMistake,suggestion}=await import('../../Web/model.js')
+ const rows=JSON.parse(readFileSync('Tests/grammar.json'))
+ for(const [said,right] of rows)assert.equal(suggestion(said)?.correction??null,right,said)
+ assert(commonMistake('Voy comer.').questions[1][1])
+ console.log('PASS · common learner mistakes, no alarm on correct phrases · '+rows.length)
+}
+
+{
  const {wordPair}=await import('../../Web/packs.js')
  for(const [lang,checks] of Object.entries({
    es:{escribirle:'ему, ей',leyéndolo:'читать',alcanzarla:'догнать её'},
