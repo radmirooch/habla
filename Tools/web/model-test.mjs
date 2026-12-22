@@ -30,8 +30,8 @@ assert.equal(card.due,87000000)
 const dict=JSON.parse(readFileSync('Data/dict/es-ru.json'))
 assert.equal(blocks('Me di cuenta de que tenías razón.',dict,new Map()).length,2)
 const tr=new Transcript(), word={text:'Hola',start:0,end:1}, next={...word,start:1,end:2}
-assert.deepEqual(tr.take([{type:'partial',open:[word],tail:[next]},{type:'commit',words:[word]}]),{lines:['Hola'],draft:'Hola'})
-assert.deepEqual(tr.take([{type:'commit',words:[word,next]}]),{lines:['Hola'],draft:''})
+assert.deepEqual(tr.take([{type:'partial',open:[word],tail:[next]},{type:'commit',words:[word]}]),{lines:['Hola'],start:1,draft:'Hola'})
+assert.deepEqual(tr.take([{type:'commit',words:[word,next]}]),{lines:['Hola'],start:null,draft:''})
 for(const sampleRate of [44100,48000]){
  let n=0, processor
  class AudioWorkletProcessor{port={postMessage:data=>{if(data!=='end')n+=data.length}}}
@@ -41,12 +41,24 @@ for(const sampleRate of [44100,48000]){
  assert.equal(n,16000)
 }
 console.log('PASS',Object.keys(dict).length,'entries, grammar, roles, reviews, import, AI format, overlap, audio rates')
-const {splitLine,captionRows,sentenceAt,answerFeedback,daily,gradeWord}=await import('../../Web/model.js')
+const {sentencesOf,Steady,sameTurn,splitLine,captionRows,sentenceAt,answerFeedback,daily,gradeWord}=await import('../../Web/model.js')
 const {translation,replies}=await import('../../Web/phrases.js')
 assert.deepEqual(splitLine('La Dra. Peña llegó. ¿Podés venir? ¡'),['La Dra. Peña llegó.','¿Podés venir?'])
 assert.deepEqual(splitLine('El precio es 3.50 euros.'),['El precio es 3.50 euros.'])
 assert.deepEqual(splitLine('Hola, buenos días. Me di cuenta de que tenías razón. ¿Cómo estás?'),['Hola, buenos días.','Me di cuenta de que tenías razón.','¿Cómo estás?'])
 const long='Si querés podemos ir a la plaza y después podemos tomar algo en el café que está al lado del parque.'
+assert.deepEqual(sentencesOf('Hola. La Dra. Peña llegó, ¿podés venir? Sí'),['Hola.','La Dra. Peña llegó, ¿podés venir?','Sí'])
+assert.deepEqual(sentencesOf(long),[long])
+{
+ // A growing sentence without a full stop never regroups its beginning.
+ const words=(long.slice(0,-1)+' ').repeat(6).trim().split(' ');let old=[]
+ for(let n=1;n<=words.length;n++){const now=sentencesOf(words.slice(0,n).join(' '));assert.deepEqual(now.slice(0,old.length-1),old.slice(0,-1));assert(now.every(x=>x.length<270));old=now}
+ assert.equal(old.join(' '),words.join(' '))
+ const s=new Steady(),seen=['Me','Me di','Me di cuenta','Me di cuanta de','Me di cuenta de que','Me di cuenta de que tenías…'].map(x=>s.take(x))
+ assert.deepEqual(seen,['Me','Me','Me di','Me di','Me di','Me di cuenta de que'])
+ assert.equal(s.settle(),'Me di cuenta de que tenías');assert.equal(s.take(''),'')
+ assert(sameTurn(4,5.2,100));assert(!sameTurn(4,7,100));assert(!sameTurn(4,5,900));assert(!sameTurn(NaN,5,0))
+}
 const grouped=captionRows(long,24)
 assert.equal(sentenceAt(grouped,0).last,false)
 assert.equal(sentenceAt(grouped,grouped.length-1).whole,long)

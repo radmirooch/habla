@@ -203,11 +203,13 @@ struct ModeMenu: View {
 // Only the original determines the number of reserved lines.
 private struct PhraseLayout: Layout {
     let reserved: Bool
-    let multiline: Bool
+    let characters: Int
+    // Room comes from the length of the original, before a translation exists.
+    private func rows(_ width:CGFloat) -> CGFloat { max(1,(CGFloat(characters)*8/max(1,width)).rounded(.up)) }
     func sizeThatFits(proposal:ProposedViewSize,subviews:Subviews,cache:inout ()) -> CGSize {
         let source = subviews[0].sizeThatFits(.init(width:proposal.width,height:nil))
-        let track:CGFloat = reserved ? (multiline || source.height > 44 ? 38 : 20) : 0
-        return CGSize(width:source.width,height:source.height + track)
+        let track:CGFloat = reserved ? rows(proposal.width ?? source.width)*18+2 : 0
+        return CGSize(width:reserved ? proposal.width ?? source.width : source.width,height:source.height + track)
     }
     func placeSubviews(in bounds:CGRect,proposal:ProposedViewSize,subviews:Subviews,cache:inout ()) {
         let width = bounds.width
@@ -238,6 +240,9 @@ struct Bubble: View {
     var partial = false
     var current = false
     var voice:Int? = nil
+    // Sentences of one turn share a bubble: flat edges between them.
+    var joined = false
+    var open = false
     var tap: (Int,String?) -> Void
     @State var output = TranslationBuffer()
     @State private var pump = TranslationPump()
@@ -255,7 +260,7 @@ struct Bubble: View {
             default:break
             }
         }
-        if current && voice==nil { return accentInk.opacity(partial ? 0.08 : 0.13) }
+        if current && voice==nil { return accentInk.opacity(0.13) }
         return scheme == .dark ? Color.white.opacity(0.055) : .white
     }
     private var motion: Animation? { reduceMotion ? nil : .easeInOut(duration:0.19) }
@@ -284,15 +289,15 @@ struct Bubble: View {
                 return glossary.saved[word.trimmingCharacters(in:.punctuationCharacters).lowercased()] != nil
                     || !QuietWords.contains(word,language:language ?? session.language)
             }
-        let shape = RoundedRectangle(cornerRadius:15,style:.continuous)
-        PhraseLayout(reserved:mode == .sentences && last && (subtitles.active || known != nil),multiline:whole != line) {
+        let shape = UnevenRoundedRectangle(topLeadingRadius:joined ? 0 : 16,bottomLeadingRadius:open ? 0 : 16,bottomTrailingRadius:open ? 0 : 16,topTrailingRadius:joined ? 0 : 16,style:.continuous)
+        PhraseLayout(reserved:mode == .sentences && last && (subtitles.active || known != nil),characters:whole.count) {
             CaptionLayout(count:words.count,glosses:hints,inline:inline,
                           hintHeight:hintHeight) {
                 ForEach(words.indices,id:\.self) { i in
                     Button { select(i) } label: {
                         Text(words[i]).font(.system(size:24,weight:.medium))
                             .lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(readingInk)
+                            .foregroundStyle(readingInk.opacity(partial ? 0.72 : 1))
                             .padding(.vertical,1).contentShape(Rectangle())
                             .contentTransition(.opacity)
                     }.buttonStyle(.plain).accessibilityHint("Перевести слово")
@@ -307,18 +312,14 @@ struct Bubble: View {
                 }
             }
             if mode == .sentences, last, let text = known ?? presentation.full {
-                Text(text).font(.system(size:14)).lineLimit(2).minimumScaleFactor(0.8)
+                Text(text).font(.system(size:14)).minimumScaleFactor(0.8)
                     .foregroundStyle(hintInk.opacity(pending ? 0.8 : 1))
                     .contentTransition(.opacity)
             }
         }
-        .padding(.horizontal,13).padding(.vertical,8)
+        .padding(.horizontal,14).padding(.top,joined ? 5 : 10).padding(.bottom,open ? 3 : 10)
+        .frame(maxWidth:voice == nil ? .infinity : nil,alignment:.leading)
         .background(fill,in:shape)
-        .overlay(shape.strokeBorder(accentInk.opacity(partial || pending ? 0.32 : current ? 0.55 : 0.08),
-            style:StrokeStyle(lineWidth:current ? 1.4 : 1,dash:partial || pending ? [5,4] : [])))
-        .overlay(alignment:.leading) {
-            Capsule().fill(accentInk).frame(width:3).padding(.vertical,10).opacity(current ? 1 : 0)
-        }
         .animation(motion,value:line)
         .animation(motion,value:current)
         .animation(motion,value:partial)
@@ -330,7 +331,7 @@ struct Bubble: View {
         .onChange(of:request,initial:true) { _, latest in
             guard latest.enabled,output.source != latest.text else { pump.stop(); return }
             output.failed = nil
-            pump.submit(latest,translate:{ try await subtitles.translate($0) }) { submitted, result in
+            pump.submit(latest,gap:1400,translate:{ try await subtitles.translate($0) }) { submitted, result in
                 if let result { output.accept(result,for:submitted) }
                 else {
                     output.failed = submitted

@@ -155,7 +155,26 @@ struct Feed: View {
     @State private var follow = true
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var scrollTicket = 0
-    var preview: String { session.finalOnly ? "" : sampleDraft ?? (live ? session.transcript.preview : "") }
+    var preview: String { session.finalOnly ? "" : sampleDraft ?? (live ? session.steady.shown : "") }
+    // Rows with a chosen or guessed speaker keep their own bubbles.
+    private var plain:Bool {
+        #if VOICE_ENGINE
+        if session.voiceQueue != nil { return false }
+        #endif
+        return chat?.attribution?.isEmpty != false && chat?.reviews?.isEmpty != false
+    }
+    private func joins(_ index:Int,_ rows:ReadingLine.Rows) -> Bool {
+        guard index > 0, let chat else { return false }
+        let confirmed = rows.confirmed.count
+        if index < confirmed { return !chat.turns.contains(index) }
+        return index > confirmed || sampleDraft == nil && session.turn.draftJoins
+    }
+    private func lastTurn(_ rows:ReadingLine.Rows) -> Int {
+        guard plain else { return rows.count-1 }
+        let confirmed = rows.confirmed.count
+        if !rows.drafts.isEmpty && !joins(confirmed,rows) { return confirmed }
+        return chat?.turns.max() ?? 0
+    }
     func open(_ line: String, _ index: Int, _ full:String?, _ sentence:String? = nil) {
         let entries = session.lookup(line,at:index,source:sampleDraft == nil ? chat?.id : nil,code:chat?.language)
         guard !entries.isEmpty else { return }
@@ -169,15 +188,25 @@ struct Feed: View {
         ScrollViewReader { proxy in
             VStack(spacing:8) {
                 ScrollView {
-                    LazyVStack(alignment:.leading,spacing:7) {
+                    LazyVStack(alignment:.leading,spacing:0) {
                         let lines = chat?.captions ?? []
                         let rows = ReadingLine.rows(lines,preview,sentences:chat?.sentences ?? [])
+                        let merged = live && plain
+                        let turn = lastTurn(rows)
                         ForEach(rows) { row in
+                            // A live sentence is one piece, however long it is.
+                            if !merged || row.sentence?.first != false {
+                            let text = merged ? row.sentence?.text ?? row.text : row.text
+                            let scope = merged ? nil : row.sentence
+                            let joined = merged && joins(row.id,rows)
+                            let next = row.id + (row.sentence?.count ?? 1)
+                            let open = merged && next < rows.count && joins(next,rows)
+                            Group {
                             #if VOICE_ENGINE
                             let active = sampleDraft == nil && live && session.voiceQueue != nil
                             let role = chat?.review(row.id)?.speaker
                             let tag:Int? = role == .me ? 0 : role == .other ? 6 : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
-                            let bubble=Bubble(line:row.text,sentence:row.sentence,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id == rows.last?.id,voice:tag) { open(row.text,$0,$1,row.sentence?.text) }
+                            let bubble=Bubble(line:text,sentence:scope,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id >= turn,voice:tag,joined:joined,open:open) { self.open(text,$0,$1,row.sentence?.text) }
                             if let tag {
                                 VoiceRow(role:tag,draft:row.draft,verified:role != nil,bubble:bubble,readOnly:session.readOnly){ choice in
                                     guard let index=session.archive.chats.firstIndex(where:{$0.id==chat?.id}),chat?.review(row.id)==nil else{return}
@@ -186,8 +215,10 @@ struct Feed: View {
                                 }
                             }else{bubble}
                             #else
-                            Bubble(line:row.text,sentence:row.sentence,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id == rows.last?.id) { open(row.text,$0,$1,row.sentence?.text) }
+                            Bubble(line:text,sentence:scope,language:chat?.language,partial:row.draft,current:highlight == row.id || live && (session.phase == .live || sampleDraft != nil) && row.id >= turn,joined:joined,open:open) { self.open(text,$0,$1,row.sentence?.text) }
                             #endif
+                            }.padding(.top,joined ? 0 : 10)
+                            }
                         }
                         if lines.isEmpty && preview.isEmpty {
                             if session.finalOnly && (sampleDraft != nil || !session.transcript.preview.isEmpty) {

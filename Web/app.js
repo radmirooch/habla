@@ -3,7 +3,7 @@ import {categories,replies,translation} from './phrases.js'
 import {studyFile,previewStudy,withStudy} from './transfer.js'
 import {Capture,preheat,discardWarm,WorkerTiming} from './audio.js'
 import {isQuiet,plain,place,placeAll} from './hints.js'
-import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,captionRows,sentenceAt,parseLesson} from './model.js'
+import {wordResults,recallFeedback,daily,answerFeedback,empty,normalize,fold,id,blocks,levels,suggestion,review,gradeWord,mark,removeChat,sentencesOf,Steady,sameTurn,sentenceAt,parseLesson} from './model.js'
 import {Phrases} from './phrasing.js'
 import * as storage from './storage.js'
 import * as packs from './packs.js'
@@ -22,7 +22,8 @@ const paths={
  study:'M2 9l10-5 10 5-10 5L2 9 M6 11v6q6 5 12 0v-6 M22 9v8',
  ai:'M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9 M19 2v6 M16 5h6',
  mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M9 22h6',
- gear:'M4 6h4m4 0h8M8 4v4h4V4zM4 12h10m4 0h2m-6-2v4h4v-4zM4 18h2m4 0h10M6 16v4h4v-4z',
+ gear:'M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM10.3 2.8h3.4l.5 2.6 1.9 1.1 2.5-.9 1.7 3-2 1.7v2.2l2 1.7-1.7 3-2.5-.9-1.9 1.1-.5 2.6h-3.4l-.5-2.6-1.9-1.1-2.5.9-1.7-3 2-1.7v-2.2l-2-1.7 1.7-3 2.5.9 1.9-1.1z',
+ share:'M12 15V3M8 6.5L12 3l4 3.5M7 10H5v11h14V10h-2',
  close:'M6 6l12 12M6 18L18 6', next:'M9 6l6 6-6 6',back:'M15 6l-6 6 6 6',
  play:'M7 4l12 8-12 8z',pause:'M8 5v14M16 5v14',stop:'M5 5h14v14H5z',plus:'M5 12h14M12 5v14',
  save:'M6 4h12v17l-6-4-6 4z',down:'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
@@ -37,6 +38,8 @@ function btn(action,label,cls='secondary',symbol='',value=''){
 function item(action,title,desc,symbol,value=''){
  return '<button class="item" data-a="'+action+'" data-v="'+h(value)+'">'+icon(symbol)+'<span class="grow"><strong>'+h(title)+'</strong><small>'+h(desc)+'</small></span>'+icon('next')+'</button>'
 }
+// A round control with its name underneath, as in Phone and Voice Memos.
+const round=(action,label,symbol,cls='')=>'<button class="round '+cls+'" data-a="'+action+'"><span class="disc">'+icon(symbol)+'</span>'+h(label)+'</button>'
 const options=(values,active)=>values.map(v=>'<option '+(v===active?'selected':'')+'>'+h(v)+'</option>').join('')
 const input=(key,title,value='',type='text')=>'<label>'+h(title)+'<input id="'+key+'" type="'+type+'" autocomplete="off" value="'+h(value)+'"></label>'
 const title=(name,extra='')=>'<div class="title spread"><h1>'+h(name)+'</h1>'+extra+'</div>'
@@ -239,6 +242,7 @@ function phrasing(forWord=false){
  if(!on){mt?.close();mt=null;return null}
  return mt??=new Phrases(packs.translatorFor(lang,catalog).files,()=>{mt=null;mtFailed=true;refresh();notify('Не хватило памяти для перевода фраз. Субтитры продолжаются.')})
 }
+Phrases.prototype.hold=()=>capture?.pending>18
 async function wordFallback(text){
  const code=lang
  if(catalogPending)await startup
@@ -276,20 +280,23 @@ function phraseLine(node,text,draft=false){
  node.sentence=text
  let el=node.querySelector('.phraseHint')
  const known=db.mode==='По фразам'&&knownPhrase(text),engine=phrasing()
- if(!text||(!known&&!engine)){node.classList.remove('grouped');el?.remove();return}
+ if(!text||(!known&&!engine)){el?.remove();return}
  const body=node.querySelector('.text')
  if(!el){el=document.createElement('span');el.className='phraseHint';el.lang='ru';body.after(el)}
- const grouped=text!==node.line
- node.classList.toggle('grouped',grouped)
- const font=parseFloat(getComputedStyle(node).fontSize)
- // Estimate space from the complete source before starting the worker.
- const rows=grouped?Math.max(2,Math.ceil(text.length*Math.max(font*.5,11.5)*.64/Math.max(1,body.clientWidth))):body.offsetHeight>font*1.9?2:1
+ // Room for the translation comes from the length of the sentence, and while
+ // the sentence grows the room only grows.
+ const size=Math.max(parseFloat(getComputedStyle(node).fontSize)*.6,13)
+ let rows=Math.max(1,Math.ceil(text.length*size*.6/Math.max(1,body.clientWidth)))
+ const words=t=>t.split(' ').slice(0,2).map(fold).map(w=>w.replace(/[^\p{L}\p{N}]/gu,'')).join(' '),same=el.for&&words(el.for)===words(text)
+ if(same&&draft)rows=Math.max(rows,el.rows||1)
  if(el.rows!==rows){el.rows=rows;el.style.setProperty('--rows',rows)}
- const show=line=>{el.of=text;if(el.textContent!==line)el.textContent=line;el.classList.remove('tight');el.classList.toggle('tight',el.scrollHeight>el.clientHeight+1)}
- if(el.of!==text){el.of=null;el.textContent='';el.classList.remove('tight')}
+ const show=line=>{el.of=text;el.for=text;if(el.textContent!==line)el.textContent=line;el.classList.remove('tight');el.classList.toggle('tight',el.scrollHeight>el.clientHeight+1)}
+ // Keep the previous translation of the same sentence until the next is ready.
+ if(el.of!==text){el.of=null;if(!same){el.textContent='';el.for=text;el.classList.remove('tight')}}
+ // Two or three words of a draft are a guess that changes at once.
+ if(draft&&text.split(' ').length<4)return
  const ready=known||engine.get(text)
  if(ready!=null){show(ready);return}
- if(draft&&text.split(' ').length<3)return
  engine.want(text,line=>{if(el.isConnected&&node.sentence===text&&node.contains(el))show(line)},draft)
 }
 function phraseAll(root){
@@ -298,11 +305,6 @@ function phraseAll(root){
 const phrase=text=>has('phrasebook')?translation(text):undefined
 function speech(text,{whole=text,last=true}={}){
  return '<div class="speech" data-text="'+h(text)+'" data-whole="'+h(whole)+'" data-sentence="'+h(last?whole:'')+'" lang="'+h(lang)+'">'+'<div class="text">'+blocks(text,dict,personal,db.mode).map(token).join('')+'</div></div>'
-}
-// A bubble holds at most three lines of speech at the current text size.
-function lineLimit(){
- const width=Math.min(740,innerWidth)-64,size=(db.font+(movie?3:0))*.53
- return Math.max(22,Math.min(58,Math.floor(width*(voiceRun?.84:1)/size*3*.84)))
 }
 const viewButton=()=>'<button class="viewPill" data-a="font" aria-haspopup="dialog" aria-label="Вид субтитров · '+h(modeName())+'"><b aria-hidden="true">Аа</b><span>'+h(modeName(1))+'</span>'+icon('expand')+'</button>'
 function toolbar(){return '<div class="toolbar">'+languageButton()+viewButton()+'</div>'}
@@ -400,12 +402,14 @@ function dialogPage(){
  const wave=[15,28,50,22,38,65,43,25,48,32,15].map(x=>'<i style="height:'+x+'px"></i>').join('')
  const name=movie?'Кино':'Диалог'
  const sub={idle:voiceAI&&voiceMatch&&!movie?'Голоса · микрофон выключен':'Микрофон выключен',live:'Микрофон включён',demo:'Демо без микрофона',loading:'Подготовка…',paused:'На паузе',ending:'Завершаю…'}[state]
- const top='<div class="dialogTop spread"><div class="grow">'+(active?'<h1>'+name+'</h1>':'<div class="segs switch"><h1 class="hidden">'+name+'</h1>'+btn('talk','Диалог',movie?'':'active','dialog')+btn('cinema','Кино',movie?'active':'','film')+'</div>')+'<div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div>'+btn('settings','Настройки','icon','gear')+'</div>'+toolbar()
+ const top='<div class="dialogTop spread"><div class="grow">'+(active?'<h1 class="hidden">'+name+'</h1>':'<div class="segs switch"><h1 class="hidden">'+name+'</h1>'+btn('talk','Диалог',movie?'':'active','dialog')+btn('cinema','Кино',movie?'active':'','film')+'</div>')+'<div class="micState '+state+'">'+(state==='live'?'<span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>':icon(state==='demo'?'dialog':'micOff'))+'<span id="micLabel">'+sub+'</span></div></div>'+(active?toolbar():'')+btn('settings','Настройки','icon','gear')+'</div>'+(active?'':toolbar())
  const controls=active?
-   (state==='live'?btn('pause','Пауза','secondary','pause'):state==='paused'?btn('resume','Продолжить','primary','play'):'')+
-   (state==='ending'?'<p class="muted">Завершаю…</p>':btn('stop',actingDemo?'Закрыть демо':'Стоп',actingDemo?'primary':'danger','stop')):
+   (actingDemo?btn('stop','Закрыть демо','primary wide'):state==='ending'?'<p class="muted">Завершаю…</p>':
+     (has('phrasebook')?round('say','Как сказать?','reply'):'')+
+     (state==='live'?round('pause','Пауза','pause','main'):state==='paused'?round('resume','Продолжить','mic','main'):'')+
+     round('stop','Завершить','stop','end')):
    speechButton('primary wide')
- const dock='<div class="dock">'+(active?btn('return','К текущей реплике','link','down'):'')+'<div class="shortcuts">'+(has('phrasebook')?btn('say','Как сказать?','link','reply'):'')+(!active&&!movie?btn('manual','Проверить фразу','link','pen'):'')+'</div><div class="controls">'+controls+'</div></div>'
+ const dock='<div class="dock">'+(active?btn('return','К текущей реплике','link','down'):'')+'<div class="shortcuts">'+(has('phrasebook')&&(!active||actingDemo)?btn('say','Как сказать?','link','reply'):'')+(!active&&!movie?btn('manual','Проверить фразу','link','pen'):'')+'</div><div class="controls'+(active&&!actingDemo?' calls':'')+'">'+controls+'</div></div>'
  const latest=myChats().find(c=>!c.studyPhrase&&c.movie===movie)
  const recent=latest?item('latest',movie?'Последний просмотр':'Разобрать последний диалог',date(latest.date)+' · '+lines(latest.rows.length),movie?'film':'history',latest.id):''
  const welcome='<section class="welcome"><div class="wave" aria-hidden="true">'+wave+'</div><h2 lang="'+h(lang)+'">'+h((movie?ui().watch:ui().hello)||langInfo().name)+'</h2><p>'+(movie?'Положи телефон рядом с телевизором. Звук поступает через микрофон.':'Запусти субтитры и коснись слова, чтобы увидеть перевод.')+'</p><div class="privacy">'+icon('lock')+'Аудио не сохраняется</div>'+(ui().demo.length?btn('demo','Демо без микрофона','link','play'):'')+(recent||(ui().sample?'<div class="try">Попробуй перевод</div>'+speech(ui().sample):''))+dictNote()+'</section>'
@@ -415,7 +419,7 @@ function meter(level,pending){
  const el=$('.meter')
  if(!el)return
  el.style.setProperty('--volume',Math.min(1,level*12).toFixed(2))
- const msg=pending>18?'Обрабатываю речь…':'Микрофон включён'
+ const msg=pending>18?'Догоняю речь…':'Микрофон включён'
  if($('#micLabel').textContent!==msg)$('#micLabel').textContent=msg
 }
 // Keep the same node for a partial and its final form. Only a changed
@@ -441,11 +445,12 @@ function patchLine(node,text,force,sentence){
  place(body)
  phraseLine(node,sentence,node.classList.contains('draft'))
 }
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function updateFeed(force=false){
  const f=$('#feed');if(!f||!active)return
  if(!follow)return
  const lines=active.rows.slice(-60)
- const drafts=db.timing?[]:captionRows(draft,lineLimit())
+ const drafts=db.timing?[]:sentencesOf(draft).map(text=>({text}))
  const count=lines.length+drafts.length
  if(!count){
    const hint=state==='loading'?'Запускаю движок…':state==='paused'?'Микрофон выключен':db.timing&&draft?'Жду подтверждения…':'Жду речь · '+langInfo().name+'…'
@@ -469,8 +474,7 @@ function updateFeed(force=false){
      let node=f.children[i]
      if(!node){node=document.createElement('div');node.lang=lang;f.append(node)}
      const partial=i>=lines.length
-     const style='speech'+(partial?' draft':'')+(i===count-1?' current':'')
-     if(node.className!==style)node.className=style
+     node.classList.add('speech');node.classList.toggle('draft',partial)
      if(voiceRun){
        const value=partial||pendingRows.has(lines[i])?-2:lines[i].voice??-1
        node.dataset.voice=value
@@ -489,8 +493,18 @@ function updateFeed(force=false){
      }
    }
    f.committed=lines.length
+   // Sentences of one turn are drawn as one bubble.
+   const joins=i=>i>0&&!voiceRun&&(i<lines.length?joined.has(lines[i]):i>lines.length||draftJoins)
+   for(let i=count-1,now=true;i>=0;i--){
+     const c=f.children[i].classList
+     c.toggle('current',now);c.toggle('joined',joins(i));c.toggle('open',i+1<count&&joins(i+1))
+     if(!joins(i))now=false
+   }
  }
- if(follow&&!sheet.open&&f.scrollHeight>f.clientHeight)f.scrollTop=f.scrollHeight
+ if(follow&&!sheet.open&&f.scrollHeight>f.clientHeight){
+   const step=f.scrollHeight-f.clientHeight-f.scrollTop
+   if(step>1)f.scrollTo({top:f.scrollHeight,behavior:!force&&step<160&&!calm.matches?'smooth':'instant'})
+ }
  $('[data-a=return]').hidden=follow
 }
 const pendingRows=new WeakSet()
@@ -579,11 +593,24 @@ function endVoices(cancel=false){
  else worker.tail.then(()=>worker.close())
 }
 
+// Which rows continue the bubble above. Needed on the live screen only.
+const joined=new WeakSet(),steady=new Steady()
+let turnEnd=NaN,turnSize=0,draftJoins=false,draftOpen=false,settleTimer
+function newTurn(){turnEnd=NaN;turnSize=0;draftJoins=draftOpen=false;steady.reset();clearTimeout(settleTimer)}
+// Decide once, when the first words appear. The bubble never splits later.
+function openDraft(start){
+ if(!draft){draftOpen=false;return}
+ if(!draftOpen){draftOpen=true;draftJoins=sameTurn(turnEnd,start,turnSize)}
+}
 function commit(c,lines,spans=[]){
  for(const [i,line] of lines.entries()){
    let cursor=0
-   for(const caption of captionRows(line,lineLimit())){
-     const row={id:id(),...caption,role:'unknown'},n=row.text.split(/\s+/u).length
+   for(const text of sentencesOf(line)){
+     const row={id:id(),text,role:'unknown'},n=text.split(/\s+/u).length
+     const span=spans[i]?.slice(cursor,cursor+n),joins=draftOpen?draftJoins:sameTurn(turnEnd,span?.[0]?.start,turnSize)
+     if(joins)joined.add(row)
+     turnSize=(joins?turnSize:0)+text.length;draftOpen=false
+     turnEnd=span?.at(-1)?.end??NaN
      c.rows.push(row)
      if(!actingDemo&&!c.movie)assignVoice(c,row,spans[i]?.slice(cursor,cursor+n))
      cursor+=n
@@ -601,24 +628,51 @@ function start(){
    if(!movie&&db.experiments.voice&&voiceAI&&voiceMatch&&voiceReady&&owner())voiceRun=new VoiceEngine()
  }
  voiceRun?.reset()
- follow=true;state='loading';render()
+ follow=true;state='loading';newTurn();render()
+ // Time to the first word the person can read, including the wait for the
+ // second result that confirms it.
+ let firstWord=null
+ const wasShown=(line=false)=>{
+   if(firstWord==null||!draft&&!line)return
+   if(page==='dialog'&&follow&&!db.timing&&!sheet.open&&!document.hidden)timing.displayed(firstWord,performance.now())
+   firstWord=null
+ }
  const run=new Capture(recogniser,result=>{
    if(capture!==run)return
    if(result.lines.length)commit(active,result.lines,result.spans)
-   if(result.lines.length||draft!==result.draft){
-     draft=result.draft;updateFeed()
-     if(page==='dialog'&&follow&&!db.timing&&!sheet.open&&!document.hidden)
-       timing.displayed(result.first,performance.now())
+   const next=result.lines.length||result.done?steady.reset(result.draft):steady.take(result.draft)
+   clearTimeout(settleTimer)
+   if(result.draft)settleTimer=setTimeout(()=>{if(capture===run&&draft!==steady.last){draft=steady.settle();openDraft(result.start);updateFeed();wasShown()}},600)
+   if(result.first!=null)firstWord=result.first
+   if(result.lines.length||draft!==next){
+     draft=next;openDraft(result.start);updateFeed();wasShown(!!result.lines.length)
    }
- },()=>{state='live';if(page==='dialog')render();else status()},()=>finished(),message=>{finished();notify(message)},meter,timing)
+ },()=>{state='live';if(page==='dialog')render();else status()},()=>{
+   if(run.interrupted){pauseAfter=true;notify('Микрофон забрала система. Разговор на паузе.')}
+   finished()
+ },message=>{if(active?.rows.length)pauseAfter=true;finished();notify(message)},meter,timing)
+ run.skipped=()=>{if(!run.told){run.told=true;notify('Телефон не успевает. Часть речи пропущена, разговор продолжается.')}}
  if(voiceRun)run.onBlock=block=>voiceRun?.append(block)
  capture=run
- run.start()
+ run.start();stayAwake()
 }
+// The phone locks itself after 30 s without touches, and iOS then takes the
+// microphone away. Keep the screen on only while listening.
+let awake=null
+async function stayAwake(){
+ if(!capture||document.hidden||awake||!navigator.wakeLock)return
+ try{
+   const lock=await navigator.wakeLock.request('screen')
+   if(!capture||awake){lock.release();return}
+   awake=lock
+   lock.addEventListener('release',()=>{if(awake===lock)awake=null;if(capture&&!document.hidden)stayAwake()})
+ }catch{}
+}
+function letSleep(){const lock=awake;awake=null;lock?.release().catch(()=>{})}
 let pauseAfter=false
 function finished(){
  const c=active
- capture=null;draft='';follow=true
+ capture=null;letSleep();newTurn();draft='';follow=true
  if(pack&&page==='dialog'&&!actingDemo)preheat(recogniser)
  if(pauseAfter&&c){voiceRun?.reset();state='paused';pauseAfter=false}
  else{endVoices();active=null;state='idle'}
@@ -642,7 +696,7 @@ function demo(){
  function tick(){
    if(!actingDemo)return
    const tokens=samples[i].split(' ')
-   if(n<tokens.length){draft=tokens.slice(0,++n).join(' ');demoTimer=setTimeout(tick,350)}
+   if(n<tokens.length){draft=tokens.slice(0,++n).join(' ');openDraft(null);demoTimer=setTimeout(tick,350)}
    else{commit(active,[samples[i]]);draft='';n=0;if(++i<samples.length)demoTimer=setTimeout(tick,750);else state='demo'}
    updateFeed()
  }
@@ -778,7 +832,7 @@ function historyPage(){
        return '<article id="row-'+(position+j)+'" class="card stack tight historyRow '+(position+j===activeHit?'highlight':'')+'">'+(r.voice!=null&&r.role==='unknown'?'<p class="help">'+voiceName(r.voice)+'</p>':'')+(r.provisional?'<p class=help>Черновик · распознавание прервано</p>':'')+speech(changed?r.spoken:r.text,sentenceAt(c.rows,position+j))+own+
          (!c.movie&&c!==active?btn('editRow',mine?'Я · Разобрать':r.role==='other'?'Собеседник':'Кто сказал?','link','pen',r.id):'')+'</article>'
      }).join('')+counts+
-     (c!==active?btn('removeChat','Удалить запись','danger'):'')+'</div>'
+     (c!==active?btn('shareAI','Разобрать с ИИ','primary','ai')+btn('removeChat','Удалить запись','danger'):'')+'</div>'
  }
  return title('История')+
  '<div class="segs scope">'+['Все','Диалог','Кино','Мои фразы'].map(v=>btn('scope',v,v===historyScope?'active':'','',v)).join('')+'</div>'+
@@ -985,6 +1039,8 @@ function configure(){
  aiPreset=c.preset||aiPreset
  const preset=presets[aiPreset]
  modal('ИИ-помощник','<p class="muted">Объясняет ошибки и беседует на изучаемом языке. Текст уходит только на адрес ниже и только по кнопке «Отправить».</p>'+
+ (myChats().some(c=>!c.studyPhrase)?item('navHistory','Без настройки','Открой разговор и нажми «Разобрать с ИИ». Подойдёт ChatGPT, Claude или другое приложение','history'):'')+
+ '<h3>Своя модель или сервер</h3>'+
  '<div class="segs" id="presets">'+Object.entries(presets).map(([k,v])=>btn('aiPreset',v.title,k===aiPreset?'active':'','',k)).join('')+'</div>'+
  '<p class="help" id="presetHint">'+h(preset.hint)+'</p>'+
  input('url','Адрес сервера',c.preset===aiPreset&&c.url?c.url:preset.url,'url')+input('model','Название модели',c.model||'')+
@@ -1090,6 +1146,29 @@ function askToAnalyse(){
  aiSource={row:r.id,chat:current().id,text:field('spoken')}
  if(!ai().ready){configure();return}
  confirmAnalysis()
+}
+// Any assistant the person already uses, with any plan: the text goes through
+// the system share sheet or the clipboard, so there is no key and no server.
+const apps=[['ChatGPT','https://chatgpt.com/'],['Claude','https://claude.ai/new'],['Gemini','https://gemini.google.com/app']]
+let shareMine=false
+function lessonText(c,mine){
+ const said=c.rows.filter(r=>!mine||r.role==='me').map(r=>(c.movie||mine?'':r.role==='me'?'Я: ':r.role==='other'?'Собеседник: ':'')+(r.role==='me'&&r.spoken||r.text))
+ let from=said.length,size=0
+ while(from>0&&size+said[from-1].length<12000)size+=said[--from].length+1
+ const task=c.movie?'Это субтитры видео. Выбери 7 полезных выражений, объясни их по-русски и придумай по примеру.':
+  mine?'Это мои реплики. Исправь ошибки: моя фраза, правильный вариант, короткое объяснение по-русски. Отдели ошибки от стиля и региональной нормы.':
+  'Это расшифровка живого разговора. Подписи «Я» и «Собеседник» есть не везде. Не приписывай мне чужие реплики: если автор неясен, спроси. Исправь ошибки в моих репликах и объясни по-русски. Потом выбери 5 полезных выражений собеседника.'
+ return 'Я учу '+langLower()+' язык, родной русский. '+task+' В конце дай 5 коротких упражнений и проверяй мои ответы по одному. Текст распознан автоматически, возможны неточности.\n\n'+said.slice(from).join('\n')
+}
+function sharePanel(){
+ const c=current();if(!c)return
+ const own=!c.movie&&c.rows.some(r=>r.role==='me');if(!own)shareMine=false
+ const phone=!!navigator.share
+ modal('Разобрать с ИИ','<p class="muted">Подойдёт приложение, которым ты уже пользуешься. Ключи и настройка не нужны.</p>'+
+ (own?'<div class="segs">'+btn('shareScope','Весь разговор',shareMine?'':'active')+btn('shareScope','Только мои фразы',shareMine?'active':'','','mine')+'</div>':'')+
+ '<label>Что получит ИИ<textarea id="shareText" rows="8">'+h(lessonText(c,shareMine))+'</textarea></label><p class="help">Текст можно сократить. Пока ты не отправишь его сам, он остаётся здесь.</p>'+
+ (phone?btn('shareSend','Выбрать приложение','primary','share'):'')+
+ '<h3>'+(phone?'Или скопировать и открыть':'Скопировать и открыть')+'</h3><div class="segs">'+apps.map(([n],i)=>btn('shareOpen',n,'','',String(i))).join('')+'</div>')
 }
 function confirmAnalysis(){
  modal('Отправить на проверку?','<p class="muted">Получатель · '+h(ai().label)+'</p><p class="big" lang="'+h(lang)+'">'+h(aiSource.text)+'</p><p>Модель получит только эту реплику и инструкцию по проверке грамматики.</p>'+btn('confirmAI','Отправить эту реплику','primary','ai')+btn('close','Отмена','link'))
@@ -1312,6 +1391,18 @@ async function act(action,v,el){
    if(c)openHistory(c,action==='latest')
    break
  }
+ case 'navHistory':navigate('history');break
+ case 'shareAI':shareMine=false;sharePanel();break
+ case 'shareScope':shareMine=v==='mine';sharePanel();break
+ case 'shareSend':try{await navigator.share({text:field('shareText')})}catch(e){if(e.name!=='AbortError')throw Error('Не удалось открыть список приложений. Скопируй текст ниже.')}break
+ case 'shareOpen':{
+   const page=apps[+v];if(!page)break
+   // Open first: Safari allows a new tab only straight from the tap.
+   const copied=navigator.clipboard.writeText(field('shareText'))
+   window.open(page[1],'_blank','noopener')
+   await copied.then(()=>notify('Скопировано. Вставь текст в '+page[0]+'.'),()=>{throw Error('Не удалось скопировать. Выдели текст вручную.')})
+   break
+ }
  case 'historyBack':detail=null;render();window.scrollTo(0,0);break
  case 'scope':historyScope=v;render();break
  case 'prevRows':case 'nextRows':position=Math.max(0,position+(action==='prevRows'?-pageSize:pageSize));showPosition(null);break
@@ -1517,6 +1608,7 @@ window.addEventListener('pagehide',()=>{
  if(capture||state==='paused'){
    // pagehide may precede the worker's final reply. Preserve only the
    // outstanding text and mark it explicitly as unconfirmed.
+   if(capture&&steady.last)draft=steady.last
    if(capture&&active&&draft.trim()&&!actingDemo&&db.retention!=='session'){
      active.rows.push({id:id(),text:draft,role:'unknown',provisional:true})
      if(!db.chats.includes(active))db.chats.unshift(active)

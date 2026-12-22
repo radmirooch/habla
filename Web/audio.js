@@ -80,7 +80,7 @@ export class Capture {
         if(this.dead)stream.getTracks().forEach(t=>t.stop())
         else{
           this.stream=stream
-          stream.getAudioTracks()[0].onended=()=>this.stop()
+          stream.getAudioTracks()[0].onended=()=>this.interrupt()
         }
       })
       const setup=Promise.all([resume,access,ctx.audioWorklet.addModule('./mic.js')])
@@ -131,8 +131,12 @@ export class Capture {
       mic.port.onmessage=({data:block})=>{
         if(this.dead||this.flushing)return
         if(block==='end')return this.flush()
-        // Bound lag by audio duration (80 x 40 ms) independently of text updates.
-        if(++this.pending>80)return this.fail('Движок отстаёт. Сеанс остановлен, подтверждённый текст сохранён.')
+        // A slow stretch must not end a conversation. The queue holds up to 20 s
+        // (500 x 40 ms, about 1.3 MB). Beyond it skip sound until it drains.
+        if(this.skipping&&this.pending>50)return
+        this.skipping=this.pending>=500
+        if(this.skipping){this.skipped?.();return}
+        this.pending++
         if(++tick%2===0){
           let energy=0
           for(const x of block)energy+=x*x
@@ -145,13 +149,22 @@ export class Capture {
       this.source=ctx.createMediaStreamSource(this.stream)
       this.source.connect(mic)
       mic.connect(ctx.destination)
-      ctx.onstatechange=()=>{if(!this.ending&&ctx.state==='interrupted')this.stop()}
+      // A call or Siri borrows the audio for a moment. Wait for it to come back.
+      ctx.onstatechange=()=>{
+        clearTimeout(this.lost)
+        if(this.ending||this.dead||ctx.state==='running')return
+        ctx.resume().catch(()=>{})
+        this.lost=setTimeout(()=>{if(ctx.state!=='running')this.interrupt()},4000)
+      }
       this.ready()
     }catch{this.fail('Не удалось запустить аудиоввод. Попробуй снова.')}
   }
+  // Ended by the system, not by the person: the conversation stays open.
+  interrupt(){if(!this.dead&&!this.ending){this.interrupted=true;this.stop()}}
   stop(){
     if(this.dead||this.ending)return
     this.ending=true
+    clearTimeout(this.lost)
     this.stream?.getTracks().forEach(t=>t.stop())
     if(!this.mic){this.close();this.done();return}
     this.mic.port.postMessage('drain')
@@ -168,7 +181,7 @@ export class Capture {
   close(){
     this.dead=true
     if(this.timing)this.timing.pending=[]
-    clearTimeout(this.timer)
+    clearTimeout(this.timer);clearTimeout(this.lost)
     this.stream?.getTracks().forEach(t=>t.stop())
     this.source?.disconnect()
     this.worker?.terminate()

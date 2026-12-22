@@ -83,11 +83,16 @@ nav>div{height:var(--nav)}
 .token small.off{visibility:hidden}
 .token button:active{background:var(--sea)}
 #feed{overflow-anchor:none}
-html:not(.cinema) #feed .speech{width:fit-content;max-width:100%}
 #feed .speech,.welcome .speech,#preview .speech{padding:8px 13px 9px;border-radius:15px;background:var(--card);border:1px solid var(--line);position:relative;margin-bottom:6px}
-#feed .current{background:var(--current);border-color:var(--line-focus)}
-#feed .draft{border:1px dashed var(--line-focus);background:var(--draft)}
-#feed .current:not([data-voice]):before{content:'';position:absolute;left:-1px;top:10px;bottom:10px;border-radius:3px;background:var(--accent);width:3px}
+/* One turn is one bubble made of sentences. Its width and colour stay the same
+   while words arrive, so only the text itself changes. */
+#feed .speech:not([data-voice]){width:100%;border-color:transparent;padding-block:10px;margin-bottom:10px;border-radius:18px}
+#feed .speech:not([data-voice]).open{margin-bottom:0;padding-bottom:3px;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}
+#feed .speech:not([data-voice]).joined{padding-top:5px;border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+#feed .current{background:var(--current)}
+#feed .draft .text button{opacity:.72}
+.cinema #feed .draft .text button{opacity:1}
+.listening #feed,#feed{-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px);padding-top:20px}
 .waiting{text-align:center;margin-top:15dvh;color:var(--muted)}
 .dock{padding-bottom:10px}
 .shortcut,.shortcuts .link{font-size:15px;font-weight:500}
@@ -102,7 +107,6 @@ html:not(.cinema) #feed .speech{width:fit-content;max-width:100%}
 .cinema .speech{font-size:calc(var(--font) + 3px);--hint-size:clamp(13px,calc(var(--font,21px)*.64),18px)}
 .cinema .token button{font-weight:650;color:#fff;opacity:1}
 .cinema .token small{font-weight:550;color:#b8e2ff}
-.cinema #feed .current.draft{background:var(--current);border:1px solid var(--line-focus)}
 .cinema #panel [data-a=saveWord]{overflow-wrap:anywhere}
 .cinema #feed .speech:not(.current){background:transparent;border-color:transparent}
 @media(max-height:750px){
@@ -128,9 +132,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:550;padding-block
 details label{margin-top:10px}
 .grades{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #schedule{width:21px;min-height:22px;accent-color:var(--accent)}
-input[type=checkbox]{width:22px;min-height:24px;accent-color:var(--accent);flex-shrink:0}
 /* The height is fixed before the translation arrives. */
-html:not(.cinema) #feed .speech.grouped{width:100%}
 .phraseHint{--line:calc(max(var(--font,21px)*.6,13px)*1.28);font-size:max(.6em,13px);line-height:var(--line);height:calc(var(--line)*var(--rows,1));margin-top:3px;color:var(--hint);font-weight:450;overflow:hidden;overflow-wrap:anywhere}
 .phraseHint.tight{font-size:max(.5em,11.5px)}
 .whole{border-left:3px solid var(--line-focus);padding-left:11px;display:grid;gap:2px;font-size:16px}
@@ -176,7 +178,6 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
 .range button,.range span{font-size:18px;padding:9px;min-height:44px}
 .range span{color:var(--muted)}
 .range button.selected{background:var(--fill);color:var(--on-fill)}
-#feed .draft button,#feed .draft small{opacity:1}
 #feed .speech[data-voice]{width:fit-content;max-width:84%;min-width:150px;left:50%;transform:translateX(-50%);background:var(--card);border-color:transparent;transition:left .42s ease,transform .42s ease,background-color .3s}
 #feed .speech[data-voice] .author{order:-1;flex:0 0 100%;font-size:13px;color:var(--hint);font-weight:650;padding:0;text-align:left;min-height:22px}
 #feed .speech[data-voice="0"]{left:100%;transform:translateX(-100%);background:var(--v0);border-bottom-right-radius:4px}
@@ -219,3 +220,26 @@ details>*+*{margin-top:8px}details a{font-size:14px}
 .reading #update{bottom:calc(var(--safe) + var(--nav) + 113px)}
 body:has(#update:not([hidden])) #toast{bottom:calc(var(--safe) + 146px)}
 body.reading:has(#update:not([hidden])) #toast{bottom:calc(var(--safe) + var(--nav) + 172px)}
+
+/* Listening: everything on one line above, the text gets the space. */
+.listening .dialogTop{align-items:center;padding-top:8px;gap:8px}
+.listening .dialogTop .toolbar{margin:0;gap:8px;flex:0 0 auto;position:static;width:auto}
+.listening .dialogTop .micState{margin:0;font-size:14px}
+.listening .languagePill span,.listening .viewPill span,.listening .toolbar button>svg{display:none}
+.listening .toolbar button{flex:0 0 44px;width:44px;justify-content:center;padding:0;border-radius:50%}
+.calls{justify-content:space-around;align-items:flex-start;padding:6px 0 2px}
+.calls .round{flex:1 1 0;min-width:0;flex-direction:column;gap:6px;padding:0;font-size:12.5px;font-weight:500;color:var(--muted);border-radius:16px}
+.disc{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--sea);color:var(--accent)}
+.disc svg{width:26px;height:26px}
+.round.main .disc{background:var(--fill);color:var(--on-fill)}
+.round.end .disc{background:#cb452e;color:#fff}
+.round.end svg,.round [d^="M8 5v14"]{fill:currentColor}
+.round.main svg{stroke-width:2.2}
+/* Switches and grouped rows, as in the system settings. */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;min-height:0;padding:0;border:0;border-radius:16px;background:var(--track);position:relative;transition:background-color .2s;cursor:pointer}
+input[type=checkbox]:after{content:'';position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .2s}
+input[type=checkbox]:checked{background:#34a853}input[type=checkbox]:checked:after{transform:translateX(20px)}
+input[type=checkbox]:focus-visible{outline:3px solid #fa916b}
+@media(prefers-reduced-motion:reduce){input[type=checkbox],input[type=checkbox]:after{transition:none}}
+#panel .item:has(+.item){border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
+#panel .item+.item{border-top-left-radius:0;border-top-right-radius:0;margin-top:calc(var(--panel-gap,14px)*-1)}

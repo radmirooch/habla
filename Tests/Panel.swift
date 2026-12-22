@@ -152,6 +152,10 @@ let panelOut = ProcessInfo.processInfo.environment["HABLA_OUT"] ?? ".build/mac-r
                          "Entonces nos encontramos mañana a las ocho en la puerta","Sí, claro.","Me di cuenta de que tenías razón."],id:\.self) { text in
                     Bubble(line:text,language:"es",tap:{ _ in })
                 }
+                VStack(spacing:0) {
+                    Bubble(line:"Ayer fuimos al centro con mi hermana porque queríamos comprar un regalo.",current:true,open:true,tap:{ _,_ in })
+                    Bubble(line:"Pero cuando llegamos la tienda ya estaba",partial:true,current:true,joined:true,tap:{ _,_ in })
+                }
             }.frame(width:460).padding(14).background(paper)
                 .environmentObject(session).environmentObject(reading).environment(\.colorScheme,scheme)
             let sheet = ImageRenderer(content:bubbles)

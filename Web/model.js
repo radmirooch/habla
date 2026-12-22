@@ -55,6 +55,45 @@ export function splitLine(text,limit=58){
   flush()
   return rows
 }
+// Whole sentences for the live feed. The cut depends only on the words before
+// it, so a growing draft never regroups what is already on the screen.
+export function sentencesOf(text,limit=170){
+  const rows=[],words=[]
+  const flush=()=>{const s=words.splice(0).join(' ');if(/[\p{L}\p{N}]/u.test(s))rows.push(s)}
+  for(const token of text.trim().split(/\s+/u)){
+    const size=words.join(' ').length
+    if(size>limit*1.5||size>limit&&breaks.has(normalize(token))&&!openEnds.has(normalize(words.at(-1))))flush()
+    words.push(token)
+    const end=token.toLowerCase().replace(/[»”’"')\]]+$/u,'')
+    if(/[?!…]$/u.test(end)||end.endsWith('.')&&!shortForms.has(end)&&!/^\p{L}\.$/u.test(end)||size>limit&&/[,;:—]$/u.test(end))flush()
+  }
+  flush()
+  return rows
+}
+// A partial result rewrites its last words several times a second. Show a word
+// once two results in a row agree on it, and replace shown words at most once.
+export class Steady{
+  shown='';last='';held=0
+  reset(text=''){this.shown=this.last=text;this.held=0;return text}
+  take(text){
+    text=text.replace(/\s*(?:…|\.{3})$/u,'')
+    if(!text)return this.reset()
+    // The beginning of a sentence appears at once.
+    if(!this.shown)return this.reset(text)
+    const a=this.last.split(' '),b=text.split(' ')
+    let n=0
+    while(n<a.length&&n<b.length&&normalize(a[n])===normalize(b[n]))n++
+    this.last=text
+    const count=this.shown?this.shown.split(' ').length:0
+    if(n>=count||++this.held>3){this.held=0;this.shown=b.slice(0,Math.max(n,Math.min(count,b.length))).join(' ')}
+    return this.shown
+  }
+  settle(){return this.reset(this.last)}
+}
+// One bubble holds one turn. A breath stays inside it, a real pause or a long
+// monologue starts the next one. Times are seconds of the same recording.
+export const TURN_PAUSE=2.5,TURN_SIZE=420
+export const sameTurn=(end,start,size)=>Number.isFinite(end)&&Number.isFinite(start)&&start-end<TURN_PAUSE&&size<TURN_SIZE
 // Store boundaries only. No second copy of a conversation in history.
 export function captionRows(text,limit){
   const rows=splitLine(text,limit).map(text=>({text}))

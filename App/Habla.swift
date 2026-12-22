@@ -12,11 +12,59 @@ private struct HistorySearch:Equatable {
     let counts:[UUID:Int]
 }
 
+// The person's own assistant with any plan: the text goes through the
+// clipboard, so there is no key and no server. Same request as in Web/app.js.
+struct LessonShare:View {
+    @Environment(\.dismiss) private var dismiss
+    @State var text:String
+    @State private var copied = false
+    private let apps = [("ChatGPT","https://chatgpt.com/"),("Claude","https://claude.ai/new"),("Gemini","https://gemini.google.com/app")]
+
+    static func request(_ chat:Conversation,language:String) -> String {
+        let movie = chat.media == true
+        var said = chat.captions.enumerated().map { i,line -> String in
+            guard !movie, let review = chat.review(i) else { return line }
+            let name = review.speaker == .me ? "Я: " : review.speaker == .other ? "Собеседник: " : ""
+            return name + (review.speaker == .me ? review.spoken ?? line : line)
+        }
+        while said.count > 1, said.reduce(0,{ $0+$1.count+1 }) > 12000 { said.removeFirst(max(1,said.count/20)) }
+        let task = movie ? "Это субтитры видео. Выбери 7 полезных выражений, объясни их по-русски и придумай по примеру."
+            : "Это расшифровка живого разговора. Подписи «Я» и «Собеседник» есть не везде. Не приписывай мне чужие реплики: если автор неясен, спроси. Исправь ошибки в моих репликах и объясни по-русски. Потом выбери 5 полезных выражений собеседника."
+        return "Я учу \(language.lowercased()) язык, родной русский. \(task) В конце дай 5 коротких упражнений и проверяй мои ответы по одному. Текст распознан автоматически, возможны неточности.\n\n" + said.joined(separator:"\n")
+    }
+    var body:some View {
+        VStack(alignment:.leading,spacing:12) {
+            Text("Разобрать с ИИ").font(.title2.bold())
+            Text("Подойдёт приложение, которым ты уже пользуешься. Ключи и настройка не нужны.").foregroundStyle(.secondary)
+            TextEditor(text:$text).font(.body).frame(minHeight:220)
+            Text(copied ? "Скопировано. Вставь текст в открывшемся окне." : "Текст можно сократить. Пока ты не отправишь его сам, он остаётся здесь.").font(.callout).foregroundStyle(.secondary)
+            HStack {
+                ForEach(apps,id:\.0) { app in
+                    Button(app.0) {
+                        #if os(macOS)
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(text,forType:.string)
+                        #else
+                        UIPasteboard.general.string = text
+                        #endif
+                        copied = true
+                        if let url = URL(string:app.1) { openURL(url) }
+                    }.buttonStyle(.borderedProminent)
+                }
+                Spacer()
+                Button("Закрыть") { dismiss() }
+            }
+        }.padding(20).frame(minWidth:320,idealWidth:520)
+    }
+    @Environment(\.openURL) private var openURL
+}
+
 struct HistoryDetail:View {
     @EnvironmentObject var s:Session
     let match:HistoryMatches
     @State private var position = 0
     @State private var reviewing = false
+    @State private var sharing = false
     @StateObject private var historyTranslation = Subtitles()
     var body:some View {
         if let chat = s.archive.chats.first(where: { $0.id == match.id }) {
@@ -37,6 +85,13 @@ struct HistoryDetail:View {
                         Label("Разобрать",systemImage:"person.text.rectangle").frame(maxWidth:.infinity)
                     }.buttonStyle(.bordered).padding(.horizontal).disabled(s.readOnly)
                     .sheet(isPresented:$reviewing) { SpeechReviewList(chatID:chat.id).environmentObject(s) }
+                }
+                if chat.id != s.current || s.phase == .idle {
+                    Button { sharing = true } label: { Label("Разобрать с ИИ",systemImage:"sparkles").frame(maxWidth:.infinity) }
+                        .buttonStyle(.bordered).padding(.horizontal)
+                        .sheet(isPresented:$sharing) {
+                            LessonShare(text:LessonShare.request(chat,language:LanguagePack.displayName(chat.language)))
+                        }
                 }
                 TranslationBar()
                 Feed(chat:chat,highlight:match.positions.isEmpty ? nil : match.positions[position])

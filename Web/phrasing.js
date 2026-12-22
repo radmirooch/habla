@@ -3,7 +3,7 @@
 // Confirmed lines are translated in order. Of a growing line only the latest
 // text is translated, at most once in `gap` ms.
 export class Phrases{
- constructor(files,onfail,gap=700){
+ constructor(files,onfail,gap=1400){
   this.files=files;this.onfail=onfail;this.gap=gap;this.done=new Map();this.queue=[];this.draft=null;this.busy=null;this.ready=false;this.last=0
   this.worker=new Worker('./translator.js')
   this.worker.onerror=()=>this.fail()
@@ -33,6 +33,8 @@ export class Phrases{
  next(){
   if(!this.ready||this.busy||this.closed)return
   let job=this.queue.shift()
+  // Recognition comes first: a slow phone translates only finished sentences.
+  if(!job&&this.draft&&this.hold?.()){clearTimeout(this.timer);this.timer=setTimeout(()=>this.next(),500);return}
   if(!job&&this.draft){
    const wait=this.last+this.gap-performance.now()
    if(wait>0){clearTimeout(this.timer);this.timer=setTimeout(()=>this.next(),wait);return}

@@ -76,6 +76,6 @@ export class Transcript {
       }
     }
     if(emptyBefore&&this.first===null&&this.draft.length)this.first=this.draft[0].start
-    return {lines,draft:this.draft.map(w=>w.text).join(' ')}
+    return {lines,start:this.draft[0]?.start??null,draft:this.draft.map(w=>w.text).join(' ')}
   }
 }

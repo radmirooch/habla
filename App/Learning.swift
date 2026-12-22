@@ -147,6 +147,8 @@ enum CaptionSplitter {
     struct Sentence {
         let text:String
         let last:Bool
+        var first = true
+        var count = 1
     }
     // Scope each group to one recognition result. A width break or a comma
     // can wrap the original without splitting the translation request.
@@ -158,7 +160,7 @@ enum CaptionSplitter {
             guard next == parts.count || endsSentence(String(parts[i].split(separator:" ").last ?? ""))
                     || parts[next].hasPrefix("¿") || parts[next].hasPrefix("¡") else { continue }
             let text = parts[start...i].joined(separator:" ")
-            for j in start...i { result.append(Sentence(text:text,last:j == i)) }
+            for j in start...i { result.append(Sentence(text:text,last:j == i,first:j == start,count:next-start)) }
             start = next
         }
         return result
@@ -205,6 +207,57 @@ enum CaptionSplitter {
         }
         flush(words.count)
         return parts
+    }
+}
+
+// A partial result rewrites its last words several times a second. Show a word
+// once two results in a row agree on it. Same rule as Steady in Web/model.js.
+struct SteadyText {
+    private(set) var shown = ""
+    private(set) var last = ""
+    private var held = 0
+    mutating func reset(_ text:String = "") { shown = text; last = text; held = 0 }
+    mutating func settle() { reset(last) }
+    mutating func take(_ value:String) {
+        var text = value
+        for end in ["…","..."] where text.hasSuffix(end) { text = String(text.dropLast(end.count)) }
+        text = text.trimmingCharacters(in:.whitespaces)
+        guard !text.isEmpty else { reset(); return }
+        // The beginning of a sentence appears at once.
+        if shown.isEmpty { reset(text); return }
+        let key = { (w:Substring) in w.lowercased().trimmingCharacters(in:.punctuationCharacters) }
+        let a = last.split(separator:" "), b = text.split(separator:" ")
+        let same = zip(a,b).prefix { key($0) == key($1) }.count
+        let count = shown.split(separator:" ").count
+        last = text
+        held += 1
+        guard same >= count || held > 3 else { return }
+        held = 0
+        shown = b.prefix(max(same,min(count,b.count))).joined(separator:" ")
+    }
+}
+
+// One bubble holds one turn. A breath stays inside it, a real pause or a long
+// monologue starts the next one. Same numbers as in Web/model.js.
+struct TurnClock {
+    private var end:Double?
+    private var size = 0
+    private var open:Bool?
+    var draftJoins:Bool { open ?? false }
+    private func same(_ start:Double?) -> Bool {
+        guard let end, let start else { return false }
+        return start - end < 2.5 && size < 420
+    }
+    // Decided once, when the first words appear. The bubble never splits later.
+    mutating func draft(_ start:Double?,empty:Bool) {
+        if empty { open = nil } else if open == nil { open = same(start) }
+    }
+    mutating func commit(_ text:String,start:Double?,end finish:Double?) -> Bool {
+        let joins = open ?? same(start)
+        size = (joins ? size : 0) + text.count
+        end = finish
+        open = nil
+        return joins
     }
 }
 
@@ -433,6 +486,7 @@ final class TranslationPump {
     }
 
     func submit(_ request:SubtitleRequest, scope id:String = "",
+                gap:Int = 195,
                 translate:@escaping @MainActor (String) async throws -> String,
                 publish:@escaping @MainActor (SubtitleRequest,String?) -> Void) {
         guard request.enabled, !request.text.isEmpty else { stop(); return }
@@ -467,7 +521,7 @@ final class TranslationPump {
                 guard token == self.revision, !Task.isCancelled else { return }
                 // Leave a short gap for corrections when translation is slow.
                 // Confirmation bypasses both draft deadlines.
-                self.nextDraft = max(started.advanced(by:.milliseconds(195)),
+                self.nextDraft = max(started.advanced(by:.milliseconds(gap)),
                                      ContinuousClock.now.advanced(by:.milliseconds(60)))
                 if let changed = self.latest {
                     if changed.text == item.text {

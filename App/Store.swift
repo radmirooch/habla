@@ -24,6 +24,8 @@ struct Conversation: Identifiable, Codable {
     // Derived presentation only. Keep the unmodified transcript on disk.
     private(set) var captions: [String] = []
     private(set) var sentences: [CaptionSplitter.Sentence] = []
+    // Captions that start a new bubble on the live screen. Not saved.
+    var turns: Set<Int> = []
     enum CodingKeys: String, CodingKey { case id, date, backend, locale, lang, lines, media, reviews, studyPhrase, attribution }
     var language: String { lang ?? "es" }
 
@@ -60,7 +62,8 @@ struct Conversation: Identifiable, Codable {
         guard let n=attribution?[i],n>=0 else{return "Указать автора"}
         return n==0 ? "Возможно, я · проверить" : "Собеседник \(n) · проверить"
     }
-    mutating func append(_ line:String) {
+    mutating func append(_ line:String, joins:Bool = false) {
+        if !joins { turns.insert(captions.count) }
         lines.append(line)
         wrap(line)
     }
@@ -388,7 +391,11 @@ final class Capture: SoundInput {
     @Published var phase = Phase.idle
     @Published var message: String?
     @Published var current: UUID?
-    @Published var transcript = Transcript()
+    @Published var transcript = Transcript() { didSet { if transcript.preview.isEmpty { steady.reset() } } }
+    // What the live screen shows: settled words and where a bubble begins.
+    @Published private(set) var steady = SteadyText()
+    @Published private(set) var turn = TurnClock()
+    private var settle: Task<Void,Never>?
     @Published var finalOnly = UserDefaults.standard.bool(forKey:"finalOnly") {
         didSet { UserDefaults.standard.set(finalOnly,forKey:"finalOnly") }
     }
@@ -810,6 +817,7 @@ final class Capture: SoundInput {
         capture = nil
         clearDraft?.cancel()
         transcript = Transcript()
+        turn = TurnClock()
         resuming = false
         phase = pauseAfter ? .paused : .idle
         if !pauseAfter { cleanEmpty() }
@@ -832,14 +840,28 @@ final class Capture: SoundInput {
         }
         if let confirmed, let i = archive.chats.firstIndex(where: { $0.id == current }) {
             let first=archive.chats[i].captions.count
-            archive.chats[i].append(confirmed)
+            let start = event.tinyWords?.first?.start ?? event.range?.start.seconds
+            let end = event.tinyWords?.last?.end ?? event.range?.end.seconds
+            archive.chats[i].append(confirmed,joins:turn.commit(confirmed,start:start,end:end))
             #if VOICE_ENGINE
             tagRows(i,from:first,event:event)
             #endif
             transcript = next
+            steady.reset(next.preview)
             saveSoon()
         } else {
             transcript = next
+            steady.take(next.preview)
+        }
+        turn.draft(event.tinyWords?.first?.start ?? event.range?.start.seconds,empty:steady.shown.isEmpty)
+        settle?.cancel()
+        if steady.shown != steady.last {
+            settle = Task { [weak self] in
+                do { try await Task.sleep(for:.milliseconds(600)) } catch { return }
+                guard let self, self.token == token, !Task.isCancelled else { return }
+                self.steady.settle()
+                self.turn.draft(event.tinyWords?.first?.start ?? event.range?.start.seconds,empty:false)
+            }
         }
     }
     func cleanEmpty() {
