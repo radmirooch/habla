@@ -176,9 +176,23 @@ struct Feed: View {
         guard live,sampleDraft==nil,plain,let known=chat?.attribution else{return result}
         for i in 0..<rows.count {
             let tag=i<rows.confirmed.count ? known[i] ?? -1 : -1
-            result.append(tag>=0 ? tag : i>0 && joins(i,rows) ? result[i-1] : tag)
+            // A separate short «no» may be another person: ask instead of guessing.
+            let same = i>=rows.confirmed.count || known[i] == -2 || chat?.near.contains(i) == true
+            result.append(tag>=0 ? tag : i>0 && same && joins(i,rows) ? result[i-1] : tag)
         }
         return result
+    }
+    // Confirmed replies that stand under one name.
+    private func replies(_ first:Int,_ rows:ReadingLine.Rows,_ who:[Int],merged:Bool) -> Range<Int> {
+        let count = rows.confirmed.count
+        guard first < count else { return count..<count }
+        var end = first+1
+        while merged, end < count, joins(end,rows), end >= who.count || who[end] == who[end-1] { end += 1 }
+        return first..<end
+    }
+    private func named(_ members:Range<Int>) -> Bool {
+        guard let chat, !members.isEmpty else { return false }
+        return members.allSatisfy { chat.review($0) != nil || chat.named.contains($0) }
     }
     private func lastTurn(_ rows:ReadingLine.Rows) -> Int {
         guard plain else { return rows.count-1 }
@@ -218,11 +232,14 @@ struct Feed: View {
                             #if VOICE_ENGINE
                             let active = sampleDraft == nil && live && session.voiceQueue != nil
                             let role = chat?.review(row.id)?.speaker
+                            // One name covers the whole bubble: a guess inside it takes the tick away.
+                            let members:Range<Int> = replies(row.id,rows,who,merged:merged)
+                            let sure:Bool = named(members)
                             let tag:Int? = role == .me ? 0 : role == .other ? 6 : active && row.id < who.count && !(row.draft && who[row.id] < 0) ? who[row.id] : chat?.attribution?[row.id] ?? (active && row.draft ? -2 : nil)
                             let bubble=Bubble(line:text,sentence:scope,language:chat?.language,partial:row.draft,current:highlight == row.id || live && row.id >= turn,voice:tag,joined:joined,open:open) { self.open(text,$0,$1,row.sentence?.text) }
                             if let tag {
-                                VoiceRow(role:tag,draft:row.draft,verified:role != nil,several:Set(who.filter{$0>0}).count != 1,joined:joined,bubble:bubble,readOnly:session.readOnly){ mine in
-                                    askVoice = session.nameVoice(chat?.id,row.id..<min(next,lines.count),mine:mine)
+                                VoiceRow(role:tag,draft:row.draft,verified:role != nil,sure:sure,several:Set(who.filter{(1...5).contains($0)}).count != 1,joined:joined,bubble:bubble,readOnly:session.readOnly){ mine in
+                                    askVoice = session.nameVoice(chat?.id,members,mine:mine)
                                 }
                             }else{bubble}
                             #else

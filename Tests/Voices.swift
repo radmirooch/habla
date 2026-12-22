@@ -64,6 +64,35 @@ import Foundation
         precondition(again.contains(0) && again.contains{$0>0})
         print("PASS voices without a sample",first,"after one tap",again)
 
+        // Consent and corrections: a voice is numbers, no model needed.
+        func axis(_ i:Int)->[Float]{(0..<256).map{$0==i ? 1 : 0}}
+        var pair=VoiceClusters(owner:nil)
+        for i in 0..<3 {precondition(pair.label(axis(0),row:i)==1 && pair.label(axis(1),row:10+i)==2)}
+        precondition(pair.claim(1) && pair.said==3 && pair.claim(2) && pair.said==3 && dot(pair.owner!,axis(1))>0.99 && !pair.claim(6))
+        pair.deny(10);precondition(pair.said==2 && pair.owner != nil)
+        pair.deny(11);pair.deny(12);precondition(pair.owner==nil)
+        let mix=zip(axis(0),axis(1)).map{0.6*$0+0.8*$1}
+        var clean=VoiceClusters(owner:nil);_ = clean.label(axis(1),row:0);for i in 1...3 {_ = clean.label(mix,row:i)}
+        clean.deny(0);precondition(clean.claim(1) && abs(clean.owner![0]-0.6)<0.001)
+        func at(_ x:Float,_ i:Int)->[Float]{var v=axis(0).map{$0*x};v[i]=sqrt(1-x*x);return v}
+        precondition(!pair.oneVoice((axis(0),axis(1))) && pair.oneVoice(nil))
+        precondition(!clean.oneVoice((at(0.1,7),axis(3))) && VoiceClusters(owner:axis(0)).oneVoice((at(0.5,5),at(0.35,6))))
+        var kept=VoiceClusters(owner:axis(0));_ = kept.label(axis(0),row:1);kept.deny(1);precondition(kept.owner==axis(0))
+        var talk=Conversation(backend:.tiny,locale:"es",lines:["Hola.","Buenas.","Gracias."])
+        talk.attribution=[0:1,1:1,2:-1]
+        s.archive.chats=[talk];s.backend = .tiny;s.owner=nil;s.voiceMatching=true;s.startVoices()
+        let live=s.voiceQueue!
+        _ = live.book.label(VoiceSample(v:axis(0)),row:0)
+        live.chat=UUID()
+        precondition(!s.nameVoice(talk.id,0..<1,mine:true) && live.book.mine==nil,"another conversation keeps its own numbers")
+        live.chat=talk.id;s.archive.chats[0].attribution=[0:1,1:1,2:-1];s.archive.chats[0].named=[]
+        _ = s.nameVoice(talk.id,2..<3,mine:false)
+        _ = s.nameVoice(talk.id,0..<1,mine:false)
+        precondition(s.nameVoice(talk.id,1..<2,mine:true) && s.archive.chats[0].attribution==[0:1,1:0,2:6])
+        live.remember=true;live.book.deny(0)
+        s.voiceQueue?.cancel();s.voiceQueue=nil;s.owner=saved
+        print("PASS consent for one voice, corrections, numbers of another conversation")
+
         // Hold the main actor until the two queued results race a manual correction.
         var pending=Conversation(backend:.tiny,locale:"es",lines:["Hola.","Buenas.","Gracias."])
         pending.attribution=[0:0,1:-2,2:-2]

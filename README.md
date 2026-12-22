@@ -2,13 +2,13 @@
 
 **[Открыть Habla](https://radmirooch.github.io/habla/)** · [Установка на телефон](#установка-на-телефон-pwa)
 
-**English.** Habla shows live subtitles of foreign speech — a conversation or a film — and lets you tap any word to see its Russian translation, save it and review it later. Speech recognition runs on your device and works offline once the language packs are downloaded. Languages: Spanish, English, Italian and Portuguese → Russian. Interface in Russian. Free and open source (GPL-3.0-or-later). This is an early experimental release (0.22.0): expect rough edges, testing on real devices is ongoing.
+**English.** Habla shows live subtitles of foreign speech — a conversation or a film — and lets you tap any word to see its Russian translation, save it and review it later. Speech recognition runs on your device and works offline once the language packs are downloaded. Languages: Spanish, English, Italian and Portuguese → Russian. Interface in Russian. Free and open source (GPL-3.0-or-later). This is an early experimental release (0.22.1): expect rough edges, testing on real devices is ongoing.
 
 ---
 
 Habla — живые субтитры для тех, кто учит язык на слух. Ты слышишь речь собеседника или фильма, сразу видишь текст на изучаемом языке, касаешься непонятного слова и узнаёшь перевод, пока разговор продолжается. Сохранённые слова потом можно повторить и разобрать.
 
-> **Экспериментальная версия 0.22.0.** Короткий сценарий без сети проверен на iPhone в версии 0.15.0. Проверки на Android, в долгих сеансах и в шуме ещё впереди. При переходе со схемы 1 на схему 2 сохраняется старая копия данных. Обычное обновление такой копии не создаёт. Сохраняй важные записи отдельно.
+> **Экспериментальная версия 0.22.1.** Короткий сценарий без сети проверен на iPhone в версии 0.15.0. Проверки на Android, в долгих сеансах и в шуме ещё впереди. При переходе со схемы 1 на схему 2 сохраняется старая копия данных. Обычное обновление такой копии не создаёт. Сохраняй важные записи отдельно.
 
 ## Для кого
 

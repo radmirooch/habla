@@ -160,7 +160,8 @@ easy||лёгкий · простой
 hard||трудный · твёрдый
 different||другой · разный
 some||несколько · какой-то
-little||маленький · немного
+little||маленький · мало
+a little||немного
 pretty||довольно · симпатичный
 true||правда · верный
 wrong||неправильный · не так
@@ -181,6 +182,205 @@ please||пожалуйста
 hello||здравствуйте · привет
 hi||привет
 wow||ого!
+gonna have to|be going to have to|придётся (разг.)
+do you wanna|do you want to|хочешь (разг.)
+wanna bet|want to bet|спорим (разг.)
+kinda|kind of|как бы (разг.) · вроде
+sorta|sort of|вроде (разг.) · как бы
+dunno|do not know|не знаю (разг.)
+lemme|let me|давай я (разг.) · дай мне
+gimme|give me|дай мне (разг.)
+gotcha|got you|понял тебя (разг.) · попался
+not gonna lie|not going to lie|честно говоря (разг.)
+have to||надо · приходится
+has to|have to|надо · должен
+had to|have to|пришлось · надо было
+having to|have to|приходится
+have got to||надо · обязательно нужно
+used to||раньше · бывало
+used to be||раньше был · раньше было
+get used to||привыкнуть к
+got used to|get used to|привык к
+ought to||стоит · следует
+had better||лучше бы
+would rather||предпочёл бы · лучше бы
+would like||хотел бы · хотелось бы
+would you like|would like|хочешь · хотите
+would you mind||ты не против · вы не против
+supposed to|be supposed to|должен · полагается
+be able to||мочь · быть в состоянии
+sort of||вроде · как бы
+what kind of||что за · какой
+some kind of||какой-то · что-то вроде
+you know what||знаешь что
+know what i mean||понимаешь, о чём я
+i mean it|mean it|я серьёзно
+what do you mean||что ты имеешь в виду · в смысле
+how do you know||откуда ты знаешь
+you never know||кто знает · мало ли
+come on||давай · да ладно
+come up with||придумать · предложить
+go on||продолжать · происходить
+go ahead||давай · начинай
+go for it||дерзай · попробуй
+go wrong||пойти не так
+go to bed||ложиться спать
+get along with||ладить с
+get rid of||избавиться от
+get together||собраться · встретиться
+get by||справляться · перебиваться
+get dressed||одеться
+i get it|get it|я понимаю · до меня дошло
+woke up|wake up|проснулся · разбудил
+shut up||заткнись (грубо)
+grew up|grow up|вырос · повзрослел
+show up||появиться · прийти
+showed up|show up|появился · пришёл
+gave up|give up|сдался · бросил
+keep up with||не отставать от · успевать за
+hang on||погоди · держись
+hang out||проводить время вместе · тусоваться
+hold on||подожди · держись
+put away||убрать на место
+take care of||позаботиться о · заняться
+take a break||сделать перерыв
+take your time||не торопись
+turns out|turn out|оказывается
+turned out|turn out|оказалось · получилось
+try on||примерить
+find out||узнать · выяснить
+found out|find out|узнал · выяснил
+figure out||разобраться · понять
+figured out|figure out|разобрался · понял
+look forward to||с нетерпением ждать
+looks like|look like|похоже на · похоже, что
+sounds like|sound like|похоже на · звучит как
+call back||перезвонить
+call off||отменить
+run out of||остаться без · исчерпать
+end up||в итоге оказаться
+ended up|end up|в итоге оказался
+makes sense|make sense|логично · имеет смысл
+let me know|let someone know|дай знать · сообщи мне
+let go of||отпустить
+cut it out||перестань · хватит
+stay up||не ложиться спать
+fell asleep|fall asleep|заснул
+fell in love|fall in love|влюбился
+hang in there||держись
+was|be|был · была
+were|be|были · был
+been|be|был · бывал
+did|do|сделал · делал
+does|do|делает
+could|can|мог · мог бы
+would|would|бы
+should|should|стоит · следует
+found|find|нашёл · обнаружил
+gave|give|дал · отдал
+kept|keep|продолжал · держал
+heard|hear|слышал · услышал
+became|become|стал
+brought|bring|принёс · привёл
+bought|buy|купил
+chose|choose|выбрал
+drank|drink|выпил · пил
+ate|eat|ел · съел
+fell|fall|упал
+forgot|forget|забыл
+met|meet|встретил · познакомился
+sat|sit|сидел · сел
+sent|send|отправил · прислал
+slept|sleep|спал
+spoke|speak|говорил · поговорил
+spent|spend|потратил · провёл
+understood|understand|понял · понимал
+won|win|выиграл · победил
+wrote|write|написал · писал
+broke|break|сломал · разбил
+began|begin|начал · начался
+wanted|want|хотел
+tried|try|пытался · попробовал
+asked|ask|спросил · попросил
+called|call|позвонил · назвал
+started|start|начал · начался
+happened|happen|случилось · произошло
+says|say|говорит
+knows|know|знает
+thinks|think|думает · считает
+wants|want|хочет
+needs|need|нужно · нуждается
+makes|make|делает · заставляет
+seems|seem|кажется
+things|thing|вещи · дела
+actually|actually|на самом деле · вообще-то
+ever|ever|когда-нибудь · когда-либо
+weird|weird|странный
+excited|excited|в восторге · взволнован
+for sure||точно · наверняка
+after all||всё-таки · в конце концов
+at first||сначала · поначалу
+at the same time||одновременно · в то же время
+right away||сразу же · прямо сейчас
+so that||чтобы · так что
+no problem||без проблем · не за что
+no worries||не переживай · ничего страшного
+no matter what||что бы ни случилось · несмотря ни на что
+no big deal||ничего страшного · пустяк
+not at all||совсем нет · не за что
+not really||не особо · не совсем
+how about||как насчёт · а как же
+what about||а как же · как насчёт
+how come||почему · как так вышло
+how many||сколько
+how long||как долго · сколько времени
+what if||а что, если · а вдруг
+what time is it||который час
+oh my god||боже мой
+oh well||ну ладно · ну что ж
+my bad||моя вина (разг.)
+fair enough||ладно · справедливо
+all right||ладно · в порядке
+all of a sudden||вдруг · внезапно
+a lot of||много
+lots of||много
+a little bit||немного · чуть-чуть
+a few||несколько
+a couple of||пара · несколько
+once in a while||время от времени · изредка
+as soon as||как только
+as if||как будто · словно
+just in case||на всякий случай
+instead of||вместо
+in front of||перед · на глазах у
+on time||вовремя · в срок
+first of all||прежде всего · во-первых
+most of the time||обычно · чаще всего
+from now on||с этого момента · теперь
+the other day||на днях · недавно
+these days||в последнее время · сейчас
+up to you||тебе решать · зависит от тебя
+here you go||вот, держи · вот, пожалуйста
+i see|see|я вижу · понятно
+i guess|guess|наверное · думаю
+i bet|bet|наверняка · держу пари
+i wonder|wonder|интересно · мне интересно
+i feel like|feel like|мне кажется · мне хочется
+to be honest||честно говоря
+or something||или что-то в этом роде · что ли
+and so on||и так далее
+more or less||более-менее · примерно
+pretty much||практически · в общем-то
+the thing is||дело в том, что
+the point is||суть в том, что
+you guys||вы · ребята
+are you kidding||ты шутишь · вы шутите
+there is|there be|есть · имеется
+there are|there be|есть · имеются
+there was|there be|было · был
+there were|there be|были
+there will be|there be|будет · будут
+i'm used to|be used to|я привык к
 """,
 'it':"""
 grazie mille||большое спасибо
@@ -253,12 +453,12 @@ siete|essere|вы есть
 era|essere|был
 erano|essere|были
 stato|essere|был · государство
-ho|avere|у меня есть
-hai|avere|у тебя есть
-ha|avere|у него есть
-abbiamo|avere|у нас есть
-avete|avere|у вас есть
-hanno|avere|у них есть
+ho|avere|у меня есть · в прошедшем времени: я
+hai|avere|у тебя есть · в прошедшем времени: ты
+ha|avere|у него есть · в прошедшем времени: он, она
+abbiamo|avere|у нас есть · в прошедшем времени: мы
+avete|avere|у вас есть · в прошедшем времени: вы
+hanno|avere|у них есть · в прошедшем времени: они
 voglio|volere|хочу
 vuoi|volere|хочешь
 vuole|volere|хочет
@@ -307,6 +507,206 @@ venuto|venire|пришёл
 messo|mettere|положил · поставленный
 preso|prendere|взял
 sentire||слышать · чувствовать
+ho fame|avere fame|я хочу есть
+hai fame|avere fame|ты хочешь есть
+ho sete|avere sete|я хочу пить
+hai sete|avere sete|ты хочешь пить
+ho sonno|avere sonno|я хочу спать
+hai sonno|avere sonno|ты хочешь спать
+ho freddo|avere freddo|мне холодно
+hai freddo|avere freddo|тебе холодно
+ho caldo|avere caldo|мне жарко
+hai caldo|avere caldo|тебе жарко
+ho paura|avere paura|я боюсь
+hai paura|avere paura|ты боишься
+ho fretta|avere fretta|я спешу
+ho ragione|avere ragione|я прав
+hai ragione|avere ragione|ты прав
+ha ragione|avere ragione|он прав · она права
+ho bisogno di|avere bisogno di|мне нужно
+hai bisogno di|avere bisogno di|тебе нужно
+ha bisogno di|avere bisogno di|ему нужно · ей нужно
+abbiamo bisogno di|avere bisogno di|нам нужно
+ho voglia di|avere voglia di|мне хочется
+hai voglia di|avere voglia di|тебе хочется
+non ne ho voglia|avere voglia|мне не хочется
+non ne ho idea|non avere idea|понятия не имею
+non ho idea|non avere idea|понятия не имею
+ha senso|avere senso|в этом есть смысл
+non ha senso|avere senso|это бессмысленно
+ho mal di testa|avere mal di testa|у меня болит голова
+sono d'accordo|essere d'accordo|я согласен · они согласны
+sei d'accordo|essere d'accordo|ты согласен
+siamo d'accordo|essere d'accordo|мы согласны
+sono in ritardo|essere in ritardo|я опаздываю · они опаздывают
+siamo in ritardo|essere in ritardo|мы опаздываем
+c'è bisogno di|esserci bisogno di|нужно
+non c'è bisogno|esserci bisogno|не нужно
+non c'è problema||без проблем
+non c'è di che||не за что
+che c'è||что такое
+come mai||почему · как так
+come va||как дела
+ce l'ho|avere|у меня есть
+ce l'hai|avere|у тебя есть
+ce l'ha|avere|у него есть · у неё есть
+ce l'abbiamo|avere|у нас есть
+ce l'avete|avere|у вас есть
+ce l'hanno|avere|у них есть
+ce l'avevo|avere|у меня было
+ce l'ho con te|avercela con|я на тебя злюсь
+ce l'hai con me|avercela con|ты на меня злишься · ты мне это говоришь
+ce la faccio|farcela|я справлюсь · я успею
+ce la fai|farcela|ты справишься · ты успеешь
+ce la facciamo|farcela|мы справимся · мы успеем
+non ce la faccio|farcela|я не справлюсь · я больше не могу
+ce l'ho fatta|farcela|у меня получилось
+ce l'hai fatta|farcela|у тебя получилось
+ce l'abbiamo fatta|farcela|у нас получилось
+ci vuole|volerci|нужно · потребуется
+ci vogliono|volerci|нужны · потребуются
+non c'entra|entrarci|это ни при чём
+non c'entro|entrarci|я ни при чём
+che c'entra|entrarci|при чём тут это
+me ne vado|andarsene|я ухожу
+andiamocene|andarsene|пойдём отсюда
+mi va|andare|мне хочется · мне подходит
+ti va|andare|хочешь · тебе подходит
+non mi va|andare|мне не хочется
+mi dispiace|dispiacere|мне жаль · извини
+ho fatto|fare|я сделал
+hai fatto|fare|ты сделал
+ha fatto|fare|сделал · сделала
+abbiamo fatto|fare|мы сделали
+avete fatto|fare|вы сделали
+hanno fatto|fare|они сделали
+ho detto|dire|я сказал
+hai detto|dire|ты сказал
+ha detto|dire|сказал · сказала
+abbiamo detto|dire|мы сказали
+ho visto|vedere|я видел · я увидел
+hai visto|vedere|ты видел · ты увидел
+ha visto|vedere|видел · видела
+abbiamo visto|vedere|мы видели
+ho capito|capire|я понял
+hai capito|capire|ты понял
+ha capito|capire|понял · поняла
+ho sentito|sentire|я слышал · я почувствовал
+hai sentito|sentire|ты слышал · ты почувствовал
+ho preso|prendere|я взял
+hai preso|prendere|ты взял
+ho trovato|trovare|я нашёл
+ho pensato|pensare|я подумал
+ho chiesto|chiedere|я спросил · я попросил
+ho finito|finire|я закончил
+ho perso|perdere|я потерял · я проиграл
+ho mangiato|mangiare|я поел
+hai mangiato|mangiare|ты поел
+ho provato|provare|я попробовал
+ho dimenticato|dimenticare|я забыл
+ho sbagliato|sbagliare|я ошибся
+sono andato|andare|я пошёл · я поехал
+sono andata|andare|я пошла · я поехала
+sei andato|andare|ты пошёл · ты поехал
+sei andata|andare|ты пошла · ты поехала
+siamo andati|andare|мы пошли · мы поехали
+sono andati|andare|они пошли · они поехали
+sono stato|essere|я был
+sono stata|essere|я была
+sei stato|essere|ты был
+sei stata|essere|ты была
+è stato|essere|был · это было
+è stata|essere|была · это было
+siamo stati|essere|мы были
+sono stati|essere|они были
+sono arrivato|arrivare|я пришёл · я приехал
+sono arrivata|arrivare|я пришла · я приехала
+è arrivato|arrivare|он пришёл · он приехал
+siamo arrivati|arrivare|мы пришли · мы приехали
+sono tornato|tornare|я вернулся
+sono tornata|tornare|я вернулась
+sono venuto|venire|я пришёл · я приехал
+cos'è successo|succedere|что случилось
+com'è andata|andare|как всё прошло
+devo andare|dovere andare|мне пора · мне надо идти
+dobbiamo andare|dovere andare|нам пора · нам надо идти
+dovete|dovere|вам нужно · вы должны
+devono|dovere|им нужно · они должны
+dovrei|dovere|мне стоит · мне следовало бы
+dovresti|dovere|тебе стоит · тебе следовало бы
+dovrebbe|dovere|ему стоит · ей стоит
+dovremmo|dovere|нам стоит · нам следовало бы
+dovreste|dovere|вам стоит · вам следовало бы
+dovrebbero|dovere|им стоит · они должны
+dovevo|dovere|мне надо было
+dovevi|dovere|тебе надо было
+doveva|dovere|ему надо было · ей надо было
+dovevamo|dovere|нам надо было
+dovevate|dovere|вам надо было
+dovevano|dovere|им надо было
+dovrò|dovere|мне придётся
+dovrai|dovere|тебе придётся
+dovrà|dovere|ему придётся · ей придётся
+dovremo|dovere|нам придётся
+ho dovuto|dovere|мне пришлось
+abbiamo dovuto|dovere|нам пришлось
+comunque|comunque|в любом случае · всё равно
+anzi|anzi|даже наоборот · вернее
+eppure|eppure|и всё же
+siccome|siccome|так как
+altrimenti|altrimenti|иначе
+sennò|sennò|а то · иначе
+casomai|casomai|если что · в крайнем случае
+intanto|intanto|тем временем · пока что
+pure|pure|тоже · даже
+appunto|appunto|вот именно · как раз
+mica|mica|вовсе не · разве
+nemmeno|nemmeno|даже не · тоже не
+neppure|neppure|даже не · тоже не
+addirittura|addirittura|даже · аж
+persino|persino|даже
+ovviamente|ovviamente|конечно · само собой
+sicuramente|sicuramente|точно · наверняка
+finalmente|finalmente|наконец-то
+veramente|veramente|правда · на самом деле
+finora|finora|до сих пор
+dopodiché|dopodiché|после этого
+chissà|chissà|кто знает
+diciamo|dire|скажем · мы говорим
+esatto|esatto|именно · верно
+vabbè|vabbè|ну ладно (разг.)
+in realtà||на самом деле
+in effetti||действительно · и правда
+alla fine||в итоге · в конце
+tra l'altro||кстати · помимо прочего
+a proposito||кстати
+per esempio||например
+o meglio||точнее
+vale a dire||то есть
+in poche parole||короче говоря
+può darsi|darsi|может быть
+meno male||как хорошо · слава богу
+per caso||случайно
+di solito||обычно
+ogni tanto||иногда · время от времени
+più o meno||более или менее · примерно
+a volte||иногда
+basta|bastare|хватит · достаточно
+aspetta|aspettare|подожди · ждёт
+senti|sentire|послушай · слышишь
+guarda|guardare|смотри · смотрит
+dimmi|dire|скажи мне
+scusami|scusare|извини меня
+figurati|figurarsi|да что ты · не за что
+eccomi||вот и я
+capisco|capire|понимаю
+capisci|capire|понимаешь
+vediamo|vedere|посмотрим · мы видим
+spesso|spesso|часто
+potrei|potere|я мог бы
+potresti|potere|ты мог бы
+potrebbe|potere|мог бы · могла бы
+potremmo|potere|мы могли бы
 """,
 'pt':"""
 obrigado|obrigado|спасибо
@@ -330,7 +730,7 @@ você|você|ты · вы (вежливое обращение к одному ч
 vocês|você|вы (обращение к нескольким людям)
 a gente|a gente|мы (разговорное) · люди
 né||не так ли?
-tá|estar|ладно · есть
+tá|estar|находится · ладно
 tô|estar|я есть · я нахожусь (разговорное estou)
 pra|para|для · в · к (разговорное para)
 cadê||где? (разговорное)
@@ -393,7 +793,8 @@ vamos|ir|идём · пойдём
 vão|ir|идут · едут
 ido|ir|ушёл
 faço|fazer|делаю
-faz|fazer|делает
+faz|fazer|делает · прошло
+faz tempo||давно
 fazemos|fazer|делаем
 fez|fazer|сделал
 fiz|fazer|я сделал
@@ -426,6 +827,204 @@ procurar|procurar|искать
 comprar||купить · покупать
 ficar||оставаться · становиться
 mudar||менять · переезжать
+a gente se vê||увидимся
+a gente se fala||ещё поговорим · созвонимся
+a gente tem que|ter que|нам надо
+tá bom|estar bom|ладно · пойдёт
+tá certo|estar certo|всё верно · договорились
+tá de brincadeira|estar de brincadeira|ты шутишь?
+tá na hora|estar na hora|уже пора
+tava|estar|был (разг.) · была
+tavam|estar|были (разг.)
+cê|você|ты (разг.)
+cês|vocês|вы (разг.)
+ter que||быть вынужденным
+tenho que|ter que|мне надо
+tem que|ter que|надо · приходится
+temos que|ter que|нам надо
+têm que|ter que|им надо · вам надо
+tinha que|ter que|надо было
+tive que|ter que|мне пришлось
+teve que|ter que|пришлось
+tivemos que|ter que|нам пришлось
+tiveram que|ter que|им пришлось · вам пришлось
+vou ter que|ter que|мне придётся
+vai ter que|ter que|придётся
+vamos ter que|ter que|нам придётся
+tô com fome|estar com fome|хочу есть
+tô com sede|estar com sede|хочу пить
+tô com sono|estar com sono|хочу спать
+tô com frio|estar com frio|мне холодно
+tô com calor|estar com calor|мне жарко
+tô com medo|estar com medo|мне страшно
+tô com pressa|estar com pressa|я спешу
+tô com saudade|estar com saudade|скучаю
+tô com saudades|estar com saudade|скучаю
+tô com vontade de|estar com vontade de|мне хочется
+fica à vontade|ficar à vontade|чувствуй себя как дома · не стесняйся
+fique à vontade|ficar à vontade|не стесняйтесь · будьте как дома
+fica tranquilo|ficar tranquilo|не переживай · успокойся
+fica tranquila|ficar tranquilo|не переживай · успокойся
+fica de olho|ficar de olho|присмотри · следи
+ficar de olho||присматривать · следить
+fiquei sabendo|ficar sabendo|я узнал
+ficou sabendo|ficar sabendo|узнал · узнала
+fica pra próxima|ficar para a próxima|в другой раз
+porque|porque|потому что · так как
+por que||почему · зачем
+pra quê|para quê|зачем
+por quê||почему
+o que||что · то, что
+o quê||что
+será que||неужели · интересно
+só que||вот только · но
+já que||раз уж · поскольку
+assim que||как только
+mesmo que||даже если
+por isso||поэтому
+por causa de||из-за
+em vez de||вместо · вместо того чтобы
+além disso||кроме того · к тому же
+ou seja||то есть
+quer dizer|querer dizer|то есть · значит
+na verdade||на самом деле · вообще-то
+pois é||вот именно · да уж
+daí|daí|а потом · оттуда
+enfim|enfim|в общем · наконец
+apenas|apenas|только · всего лишь
+mesmo assim||всё равно · тем не менее
+ainda bem||хорошо, что · к счастью
+pelo menos||хотя бы · по крайней мере
+mais ou menos||примерно · так себе
+com certeza||конечно · точно
+às vezes||иногда
+de vez em quando||время от времени
+de repente||вдруг · может быть
+por enquanto||пока что
+daqui a pouco||скоро · через минутку
+à tarde||днём · после обеда
+à noite||вечером · ночью
+todo mundo||все
+toda hora||то и дело · постоянно
+de jeito nenhum||ни за что · ни в коем случае
+nada a ver||ни при чём · ничего общего
+não tem jeito|não ter jeito|ничего не поделаешь
+dá pra|dar para|можно · получится
+não dá pra|não dar para|не получится · нельзя
+deu certo|dar certo|получилось
+deu errado|dar errado|не получилось
+vale a pena|valer a pena|стоит того
+tanto faz||без разницы · всё равно
+sei lá||я без понятия · откуда я знаю
+deixa pra lá|deixar para lá|забудь · неважно
+vamos embora|ir embora|пойдём · поехали
+vou embora|ir embora|я ухожу · я уезжаю
+até mais||до встречи · пока
+pera aí|espera aí|погоди (разг.)
+fim de semana||выходные
+café da manhã||завтрак
+tomar banho||принять душ · искупаться
+tomar cuidado||быть осторожным
+fomos|ir|мы были · мы пошли
+foram|ir|были · пошли
+eram|ser|были
+estavam|estar|были · находились
+estive|estar|я был · я побывал
+tive|ter|у меня было
+teve|ter|было · у него было
+tivemos|ter|у нас было
+queria|querer|хотел · хотелось бы
+quis|querer|захотел · захотела
+podia|poder|мог · можно было
+pude|poder|я смог
+consegui|conseguir|у меня получилось · я смог
+precisava|precisar|нужно было
+fizeram|fazer|сделали
+fazia|fazer|делал · делала
+falei|falar|я сказал · я говорил
+falou|falar|сказал · говорил
+falaram|falar|сказали · говорили
+disseram|dizer|сказали
+sabia|saber|знал · знала
+soube|saber|узнал · узнала
+achei|achar|я подумал · я нашёл
+achou|achar|подумал · нашёл
+achava|achar|думал · считал
+vi|ver|я видел · я увидел
+viu|ver|видел · увидел
+vimos|ver|мы видели · мы увидели
+ouvi|ouvir|я слышал · я услышал
+entendi|entender|я понял
+entendeu|entender|понял · поняла
+gostei|gostar|мне понравилось
+gostou|gostar|понравилось
+dei|dar|я дал
+deu|dar|дал · получилось
+fiquei|ficar|я остался · я стал
+ficou|ficar|остался · стал
+aconteceu|acontecer|случилось · произошло
+cheguei|chegar|я пришёл · я приехал
+chegou|chegar|пришёл · приехал
+saiu|sair|вышел · ушёл
+vim|vir|я пришёл · я приехал
+veio|vir|пришёл · приехал
+ia|ir|собирался · шёл
+pensei|pensar|я подумал
+peguei|pegar|я взял · я поймал
+pegou|pegar|взял · поймал
+começou|começar|начал · началось
+acabou|acabar|закончилось · закончил
+esqueci|esquecer|я забыл
+pro|para o|для (разг.) · в
+ué|ué|как так? (разг.) · ну и ну
+eita|eita|ого (разг.) · ух ты
+opa|opa|опа (разг.) · привет
+bora|bora|пошли (разг.) · давай
+valeu|valer|спасибо (разг.) · стоило
+legal|legal|классно (разг.) · законный
+bacana|bacana|классный (разг.) · здорово
+demais|demais|слишком · очень
+galera|galera|ребята (разг.) · компания
+mano|mano|братан (разг.) · брат
+pessoal|pessoal|ребята · личный
+grana|grana|деньги (разг.)
+garota|garota|девушка · девочка
+namorado|namorado|парень · возлюбленный
+namorada|namorada|девушка · возлюбленная
+olha|olhar|смотри · смотрит
+falo|falar|я говорю
+fala|falar|говорит · говори
+preciso|precisar|мне нужно · точный
+precisa|precisar|нужно · нуждается
+dá|dar|даёт · можно
+vem|vir|приходит · иди сюда
+fica|ficar|остаётся · находится
+alô|alô|алло
+parabéns|parabéns|поздравляю · молодец
+prazer|prazer|очень приятно · удовольствие
+exatamente|exatamente|именно · точно
+ruim|ruim|плохой · плохо
+coisas|coisa|вещи · дела
+pessoas|pessoa|люди
+anos|ano|годы · лет
+dias|dia|дни · дней
+horas|hora|часы · часов
+amigos|amigo|друзья
+crianças|criança|дети
+mensagem|mensagem|сообщение
+cartão|cartão|карта · карточка
+conta|conta|счёт · учётная запись
+reais|real|реалов · настоящие
+bairro|bairro|район
+aula|aula|урок · занятие
+faculdade|faculdade|вуз · факультет
+lanche|lanche|перекус · бутерброд
+feijão|feijão|фасоль
+vontade|vontade|желание · воля
+calor|calor|жара · тепло
+negócio|negócio|дело · штука
+cuidado|cuidado|осторожно · забота
+combinado|combinado|договорились · согласовано
 """,
 }
 

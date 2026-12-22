@@ -71,7 +71,7 @@
      <input type="file" hidden accept=".epub,.txt,application/epub+zip,text/plain">`
    const $=s=>root.querySelector(s), view=$('#view'), notice=$('[role=status]'), picker=$('[type=file]')
    const lang=api.lang
-   let mine=[],book,pages,tab='mine',query='',busy=false,selected,words=[],timer
+   let mine=[],book,pages,tab='mine',query='',busy=false,selected,words=[],places=[],timer
    const find=id=>mine.find(b=>b.id===id)
    const available=()=>mine.filter(b=>b.lang===lang).sort((a,b)=>b.time-a.time)
    function say(message) {
@@ -125,23 +125,26 @@
      list()
      view.scrollTop=0
    }
-   async function add(file,item) {
+   async function add(file,item,era=api.era?.()) {
      const data=await window.readBook(file,item?.encoding)
      if(data.language && data.language!==lang) throw Error('Язык EPUB — '+data.language+'. Выбери его в Habla перед импортом.')
      const id=item?.id||crypto.randomUUID()
      const next={id,lang,title:item?.title||data.title,author:item?.author||data.author,
        art:item?.art??mine.length%5,page:0,count:data.pages.length,marks:[],time:Date.now()}
+     if(era!==api.era?.())throw Error('Библиотека очищена, книга не добавлена.')
      if(api.insert){
        await api.insert(next,data.pages)
        mine.push(next)
      }else{
        await api.put('text-'+id,data.pages)
-       await save(next)
+       try{await save(next)}
+       catch(e){await api.remove('text-'+id).catch(()=>{});throw e}
      }
      tab='mine';query=''
      open(next,data.pages)
    }
    async function download(item) {
+     const era=api.era?.()
      view.inert=true
      say('Загрузка…')
      let file
@@ -156,7 +159,7 @@
        }
      } catch { throw Error('Не удалось скачать книгу. Проверь сеть или попробуй позже.') }
      notice.hidden=true
-     await add(file,item)
+     await add(file,item,era)
    }
    function open(b,data) {
      if(!data?.length) throw Error('Текст недоступен. Добавь книгу заново.')
@@ -252,11 +255,12 @@
      }
    }
    function draw() {
-     selected=null; words=[]
+     selected=null; words=[]; places=[]
      const i=book.page, marked=book.marks.includes(i)
-     const body=pages[i].trim().split('\n').map((line,n)=>'<p'+(!n&&(!i||/^(cap[ií]tulo|chapter|capitolo|parte|libro)\s/i.test(line))?' class="chapter"':'')+'>'+line.split(/([\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*)/gu).map((w,j)=>{
+     const body=pages[i].trim().split('\n').map((line,n)=>'<p'+(!n&&(!i||/^(cap[ií]tulo|chapter|capitolo|parte|libro)\s/i.test(line))?' class="chapter"':'')+'>'+line.split(/([\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*)/gu).map((w,j,all)=>{
         if(j%2===0)return h(w)
         const n=words.push(w)-1
+        places.push([all,j])
         return `<span role="button" tabindex="0" data-do="word" data-index="${n}" class="word">${w}</span>`
      }).join('')+'</p>').join('')
      view.className='reading'
@@ -284,7 +288,10 @@
    async function lookup(el,end=el) {
      const start=Math.min(+el.dataset.index,+end.dataset.index)
      const stop=Math.max(+el.dataset.index,+end.dataset.index)
-     const key=words.slice(start,stop+1).join(' ').replaceAll('’',"'").toLowerCase().normalize('NFC')
+     // Numbers between the words belong to the phrase: «tiene 15 años».
+     const [line,from]=places[start],[same,to]=places[stop]
+     const parts=line===same?line.slice(from,to+1).flatMap((x,i)=>i%2?x.match(/\p{N}+(?:[.,:]\p{N}+)*/gu)||[]:[x]):words.slice(start,stop+1)
+     const key=parts.join(' ').replaceAll('’',"'").toLowerCase().normalize('NFC')
      if(key.length>120)return say('Выбери фразу до 120 символов.')
      const {meaning,scheduled,lemma}=await api.lookup(key)
      close();selected={key,meaning,el,end}
@@ -344,6 +351,7 @@
          mine=mine.filter(b=>b.id!==v);list();break
        case 'open': {
          const b=find(v), data=await api.get('text-'+v)
+         if(!data)throw Error('Книга удалена. Обнови библиотеку.')
          await save({...b,time:Date.now()});open(b,data);break
        }
        case 'type':showPanel($('#appearance').hidden);break

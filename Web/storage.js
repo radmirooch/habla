@@ -222,7 +222,14 @@ export function save(data){
 }
 let books
 export function library(){
- return books??=indexed('habla-books')
+ return books??=indexed('habla-books').then(store=>{
+   // era: an import that began before «erase everything» must not bring a book back.
+   let era=0
+   const writable=fn=>async(...a)=>{if(readOnly)throw Error('Только чтение. Изменения недоступны.');return fn(...a)}
+   return {...store,era:()=>era,clear:()=>{era++;return store.clear()},insert:writable(store.insert),remove:writable(store.remove),
+     // A second tab may read, but its place in the book is not saved.
+     put:async(...a)=>readOnly?undefined:store.put(...a)}
+ }).catch(e=>{books=null;throw e})
 }
 export async function wipe(){
  if(readOnly||!backend)throw Error(status.message||'Только чтение')

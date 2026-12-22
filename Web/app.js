@@ -334,7 +334,7 @@ function languageButton(){
 function missingFor(code){
  const list=[]
  const models=packs.modelsFor(code,catalog,db.packs)
- const has=m=>m.cache===packs.USER_MODELS||packState.get('m:'+m.item.id)
+ const has=m=>packState.get((m.cache===packs.USER_MODELS?'u:':'m:')+m.item.id)
  if(models.length){
    if(!packState.get('base'))list.push(packs.engineSpec(build),packs.vadSpec(catalog))
    if(!models.some(has))list.push(models[0])
@@ -487,21 +487,30 @@ function updateFeed(force=false){
    if(voiceRun)for(let i=0;i<count;i++){
      const near=i>0&&(i<lines.length?joined.has(lines[i]):i>lines.length||draftJoins)
      const voice=lines[i]?.voice
-     who[i]=voice>=0?voice:near?who[i-1]:-1
+     // A separate short «no» may be another person: ask instead of guessing.
+     who[i]=voice>=0?voice:near&&(!lines[i]||pendingRows.has(lines[i])||close.has(lines[i]))?who[i-1]:-1
    }
    const joins=i=>i>0&&who[i]===who[i-1]&&(i<lines.length?joined.has(lines[i]):i>lines.length||draftJoins)
-   const several=new Set(who.filter(x=>x>0)).size>1
-   for(let i=count-1,now=true;i>=0;i--){
+   const several=new Set(who.filter(x=>x>0&&x!==OTHER)).size>1
+   for(let i=count-1,now=true,named=[];i>=0;i--){
      const node=f.children[i],c=node.classList
      if(voiceRun){
        if(node.dataset.voice!==String(who[i]))node.dataset.voice=who[i]
        let label=node.querySelector('.author')
+       if(lines[i])named.push(lines[i])
        if(joins(i))label?.remove()
        else{
          if(!label){label=document.createElement('button');label.className='author';label.dataset.a='author';node.prepend(label)}
          label.dataset.v=lines[i]?.id||'';label.disabled=!lines[i]
-         const name=who[i]===0?'Я':who[i]>0?(several?'Собеседник '+who[i]:'Собеседник'):lines[i]?'Кто это?':'Слушаю…'
+         const name=who[i]===0?'Я':who[i]>0?(several&&who[i]!==OTHER?'Собеседник '+who[i]:'Собеседник'):lines[i]?'Кто это?':'Слушаю…'
          if(label.textContent!==name)label.textContent=name
+         // A tick means that the person named the voice, no tick is a guess.
+         // One name covers the whole bubble, so a guess inside it takes the tick away.
+         const sure=!!lines[i]&&who[i]>=0&&named.every(x=>x.pinned)
+         if(lines[i])bubbleRows.set(lines[i],named)
+         named=[]
+         label.classList.toggle('sure',sure)
+         label.ariaLabel=name+(who[i]<0?'':sure?', подтверждено':', предположение')
        }
      }
      c.toggle('current',now);c.toggle('joined',joins(i));c.toggle('open',i+1<count&&joins(i+1))
@@ -515,6 +524,8 @@ function updateFeed(force=false){
  $('[data-a=return]').hidden=follow
 }
 const pendingRows=new WeakSet()
+// «Someone else» chosen by hand for a reply whose voice was unclear: no cluster.
+const OTHER=6
 let voiceReady=false,voiceRun=null,voiceSetup=null,enroller=null,vectors=[]
 let lengthChoice=6,replacing=false,training=false,passed=false
 function trainingForm(saved){
@@ -527,7 +538,7 @@ function trainingForm(saved){
  btn('trainVoice',checking?'Проверить голос':'Произнести · 10 с','primary','mic')+
  (step||saved?btn('cancelTraining',saved?'Оставить прежний профиль':'Начать заново'):'')
 }
-const voiceName=v=>v===0?'Я · предположение':v>0?'Собеседник '+v:v===-2?'Определяю голос…':'Голос не определён'
+const voiceName=v=>v===0?'Я · предположение':v===OTHER?'Собеседник':v>0?'Собеседник '+v:v===-2?'Определяю голос…':'Голос не определён'
 function closeSetup(){
  voiceSetup?.abort();voiceSetup=null;enroller?.close();enroller=null;vectors=[];replacing=training=passed=false;lengthChoice=6
 }
@@ -569,7 +580,7 @@ async function voiceAction(train){
        ctl.signal.throwIfAborted()
      }
      if(vectors.length/2===lengthChoice-1){
-       saveOwner(vectors,pair);passed=true;replacing=training=false;db.experiments={...db.experiments,voice:true};save()
+       saveOwner(vectors,pair);ownerEpoch++;passed=true;replacing=training=false;db.experiments={...db.experiments,voice:true};save()
        if(page==="dialog")render()
        vectors=[];enroller.close();enroller=null
      }else{center([...vectors,...pair]);vectors.push(...pair)}
@@ -588,24 +599,30 @@ function assignVoice(c,row,words){
  worker.encode(samples).then(v=>{
    pendingRows.delete(row)
    if(worker.closed||!db.chats.includes(c)||row.role!=='unknown'||row.pinned)return
-   row.voice=worker.label(v);save()
+   row.voice=worker.label(v,row);save()
    if(active===c)updateFeed()
  }).catch(()=>{pendingRows.delete(row);if(active===c&&follow)updateFeed();if(!worker.closed)notify('Модель голоса недоступна. Субтитры продолжаются.')})
 }
+let ownerEpoch=0
+const bubbleRows=new WeakMap() // first reply → every reply under its name
 function endVoices(cancel=false){
  const worker=voiceRun;voiceRun=null
  if(!worker)return
- if(worker.remember&&worker.mine&&!cancel){
-   if(worker.said>=3)rememberOwner(worker.mine)
-   else notify('Твоих реплик пока мало, голос не запомнен. Отметь его в следующем разговоре.')
- }
  worker.reset()
- if(cancel)worker.close()
- else worker.tail.then(()=>worker.close())
+ if(cancel){worker.close();return}
+ // The last replies are still being compared. Deleting the voice meanwhile wins.
+ const epoch=ownerEpoch
+ worker.tail.then(()=>{
+   if(worker.remember&&worker.mine&&epoch===ownerEpoch){
+     if(worker.said<3)notify('Твоих реплик пока мало, голос не запомнен. Отметь его в следующем разговоре.')
+     else try{rememberOwner(worker.mine)}catch{notify('Голос не запомнен: на устройстве нет места.')}
+   }
+   worker.close()
+ })
 }
 
 // Which rows continue the bubble above. Needed on the live screen only.
-const joined=new WeakSet(),steady=new Steady()
+const joined=new WeakSet(),close=new WeakSet(),steady=new Steady()
 let turnEnd=NaN,turnSize=0,draftJoins=false,draftOpen=false,settleTimer
 function newTurn(){turnEnd=NaN;turnSize=0;draftJoins=draftOpen=false;steady.reset();clearTimeout(settleTimer)}
 // Decide once, when the first words appear. The bubble never splits later.
@@ -620,6 +637,7 @@ function commit(c,lines,spans=[]){
      const row={id:id(),text,role:'unknown'},n=text.split(/\s+/u).length
      const span=spans[i]?.slice(cursor,cursor+n),joins=draftOpen?draftJoins:sameTurn(turnEnd,span?.[0]?.start,turnSize)
      if(joins)joined.add(row)
+     if(joins&&span?.[0]?.start-turnEnd<1)close.add(row)
      turnSize=(joins?turnSize:0)+text.length;draftOpen=false
      turnEnd=span?.at(-1)?.end??NaN
      c.rows.push(row)
@@ -636,7 +654,7 @@ function start(){
  nextLanguage=null
  if(!active){
    active=newChat(movie);timing=new WorkerTiming()
-   if(!movie&&db.experiments.voice&&voiceReady){voiceRun=new VoiceEngine();voiceRun.mine=owner();voiceRun.fixed=!!voiceRun.mine}
+   if(!movie&&db.experiments.voice&&voiceReady){voiceRun=new VoiceEngine();voiceRun.known(owner())}
  }
  voiceRun?.reset()
  follow=true;state='loading';newTurn();render()
@@ -867,13 +885,15 @@ function myRows(){
  btn('confirmMine',has('grammar')?'Подтвердить и проверить':'Подтвердить','primary','check'))
 }
 function confirmMine(){
- const c=current(),mine=new Set([...panel.querySelectorAll('#mine input:checked')].map(x=>x.value)),found=[]
- for(const r of guessed(c)){
+ const c=current(),shown=[...panel.querySelectorAll('#mine input')],mine=new Set(shown.filter(x=>x.checked).map(x=>x.value)),found=[]
+ // A late result that was not on the list waits for the next time.
+ for(const r of guessed(c).filter(r=>shown.some(x=>x.value===r.id))){
    const yes=mine.has(r.id)
    mark(db,c,c.rows.indexOf(r),yes?'me':'unknown',yes?r.text:'')
    const fix=yes&&has('grammar')&&suggestion(r.text)
    if(fix)found.push(item('myFix',fix.correction,r.text+' · '+fix.topic,'study',r.id))
  }
+ if(mine.size<shown.length)ownerEpoch++
  save();render()
  modal(found.length?'Возможные ошибки · '+found.length:'Готово',(found.length?'<p class="muted">Открой правку, прочитай объяснение и добавь её в практику.</p><div>'+found.join('')+'</div>':
   '<p>'+(mine.size?'Реплики подтверждены · '+mine.size+'.':'Подписи сняты.')+(mine.size&&has('grammar')?' Встроенные правила явных ошибок не нашли. Они знают только частые ошибки, подробнее разберёт ИИ.':'')+'</p>')+
@@ -1119,7 +1139,7 @@ function packsPanel(){
  const own=packs.modelsFor(lang,catalog,db.packs)
  const usedKey=recogniser?modelKey(recogniser.model):''
  const option=m=>{
-   const key=modelKey(m),ready=m.cache===packs.USER_MODELS||packState.get('m:'+m.item.id)
+   const key=modelKey(m),ready=packState.get((m.cache===packs.USER_MODELS?'u:':'m:')+m.item.id)
    return '<label class="item choice"><input type="radio" name="speechModel" value="'+h(key)+'" '+(key===usedKey?'checked':'')+' '+(active||!ready?'disabled':'')+'><span class="grow"><strong>'+h(m.name)+'</strong><small>'+h((m.cache===packs.USER_MODELS?'Своя модель · ':'')+packs.size(m.bytes)+(ready?' · на этом устройстве, без сети':' · не скачана'))+'</small></span></label>'
  }
  const total=m=>packs.size(m.bytes+(packState.get('base')?0:base))
@@ -1283,7 +1303,7 @@ async function act(action,v,el){
      if(!line)break
      const same=tag>0?active.rows.filter(x=>x.voice===tag&&!x.pinned).length:1
      modal('Кто это сказал?','<p class="big" lang="'+h(lang)+'">'+h(line.text)+'</p>'+
-     btn('pinVoice','Это я','primary','mic',v+'|0')+btn('pinVoice','Это собеседник','secondary','dialog',v+'|'+(tag>0?tag:1))+
+     btn('pinVoice','Это я','primary','mic',v+'|0')+btn('pinVoice','Это собеседник','secondary','dialog',v+'|'+(tag>0?tag:OTHER))+
      (same>1?'<p class="help">Этим голосом сказано несколько реплик. «Это я» подпишет их все.</p>':''))
    }
    break
@@ -1292,7 +1312,12 @@ async function act(action,v,el){
    let ask=false
    if(line){
      const old=line.voice
-     pendingRows.delete(line);line.voice=Number(tag);line.pinned=true
+     for(const x of bubbleRows.get(line)||[line]){
+       pendingRows.delete(x);x.voice=Number(tag);x.pinned=true
+       if(tag!=='0')voiceRun?.deny(x)
+     }
+     // The conversation is over, its voice may still be waiting to be saved.
+     if(tag!=='0'&&!voiceRun)ownerEpoch++
      if(tag==='0'&&old>0&&voiceRun?.claim(old)){
        for(const x of active.rows)if(x.voice===old&&!x.pinned)x.voice=0
        ask=!voiceRun.remember
@@ -1304,14 +1329,14 @@ async function act(action,v,el){
    break
  }
  case 'keepVoice':if(voiceRun)voiceRun.remember=true;sheet.close();break
- case 'forgetVoice':localStorage.removeItem('habla-owner-1');await voicePanel();break
+ case 'forgetVoice':ownerEpoch++;localStorage.removeItem('habla-owner-1');await voicePanel();break
  case 'voicePanel':await voicePanel();break
  case 'getVoice':await voiceAction(false);break
  case 'retrain':case 'cancelTraining':closeSetup();replacing=training=action==='retrain';await voicePanel();break
  case 'trainVoice':await voiceAction(true);break
  case 'eraseVoice':
    if(confirm('Удалить голосовой профиль и модель? История останется.')){
-     closeSetup();voiceReady=false;db.experiments={...db.experiments,voice:false};save();await removeVoice();if(page==='dialog')render();sheet.close();notify('Профиль и пакет удалены.')
+     ownerEpoch++;closeSetup();voiceReady=false;db.experiments={...db.experiments,voice:false};save();await removeVoice();if(page==='dialog')render();sheet.close();notify('Профиль и пакет удалены.')
    }break
  case 'close':closeSetup();downloading?.abort();discardVoice();sheet.close();break
  case 'packs':packsPanel();break
@@ -1424,12 +1449,14 @@ async function act(action,v,el){
  case 'transfer':transfer();break
  case 'exportStudy':exportStudy($('#withWords').checked,$('#withLessons').checked);break
  case 'confirmImport':{
+   if(active||dictation)throw Error('Сначала заверши разговор.')
    if(blocked||!pendingImport)throw Error('Не удалось добавить данные')
    const added=previewStudy(db,pendingImport)
    const candidate=withStudy(db,added)
    try{await storage.save(candidate)}
    catch{throw Error('Недостаточно места. Данные не изменены.')}
-   db=candidate;index();pendingImport=null;sheet.close();refresh()
+   // A late answer about a voice may have saved the old data meanwhile.
+   db=candidate;save();index();pendingImport=null;sheet.close();refresh()
    notify('Добавлено слов · '+added.words.length+', заданий · '+added.lessons.length)
    break
  }
@@ -1473,6 +1500,7 @@ async function act(action,v,el){
    role=v;showRole();break
  case 'mark':
    if(db.lessons.some(l=>l.row===row()?.id)&&(role!=='me'||field('spoken')!==row()?.spoken)&&!confirm('Изменение удалит связанное задание и его прогресс. Продолжить?'))break
+   if(role!=='me')ownerEpoch++ // «Not me» also stops a voice that is about to be remembered.
    mark(db,current(),current().rows.indexOf(row()),role,field('spoken'));save();sheet.close();matchIndex=0;render();break
  case 'myRows':myRows();break
  case 'confirmMine':confirmMine();break
@@ -1587,11 +1615,10 @@ async function act(action,v,el){
  case 'cancel':cancel();sheet.close();refresh();break
  case 'wipe':
    if(!active&&confirm('Удалить все записи, книги, слова, задания и настройки Habla?')){
-     closeSetup();endVoices(true);voiceReady=false;await removeVoice();cancel()
-     const previous=db.packs;mt?.close();mt=null;mtReady=false
+     ownerEpoch++;closeSetup();endVoices(true);voiceReady=false;await removeVoice();cancel()
+     mt?.close();mt=null;mtReady=false
      await storage.wipe();db=empty();applyTheme();lang=db.language;timing=null;movie=false;blocked=false;banner();chat=[];key='';aiDraft='';favorites=false;subset='Все слова';order='Недавние';historyScope='Все';aiSource=lessonSelected=null;save()
-     for(const m of previous.models)await packs.removeUser('model',m)
-     for(const d of previous.dictionaries)await packs.removeUser('dictionary',d)
+     await packs.removeUserFiles()
      await refreshPacks();navigate('dialog')
    }break
  }
@@ -1748,6 +1775,7 @@ async function resolveSpeech(){
  for(const m of models)if(await ok(m)){model=m;break}
  const vadOk=await ok(vad),engineOk=await ok(engine)
  for(const m of (catalog?.models||[]).filter(x=>x.engine==='tinyasr'))packState.set('m:'+m.id,await packs.installed(packs.catalogModel(catalog,m.id)))
+ for(const m of models)if(m.cache===packs.USER_MODELS)packState.set('u:'+m.item.id,await packs.installed(m))
  for(const d of catalog?.dictionaries||[]){
    const spec=packs.dictionaryFor(d.from,catalog)
    const current=await packs.installed(spec)

@@ -140,6 +140,8 @@ const old={version:1,sourceLanguage:'es',translationLanguage:'ru',entries:[{word
 assert.equal(previewStudy(blank(),old).words[0].lang,'es')
 assert.throws(()=>previewStudy(blank(),{...file,entries:[{word:'x',translation:'y',language:'??'}]}))
 const {checkDictionary}=await import('../../Web/packs.js')
+assert.deepEqual(checkDictionary({habla_dictionary:1,from:'es',to:'ru',entries:{Lima:['Lima','Лима'],lima:['lima','лайм']}}).entries.lima,['Lima','Лима · лайм'])
+assert.throws(()=>checkDictionary({habla_dictionary:1,from:'es',to:'ru',entries:{Lima:['Lima','Л'.repeat(600)],lima:['lima','лайм']}}))
 assert.equal(checkDictionary({habla_dictionary:1,from:'fr',to:'ru',entries:{'Bonjour':['bonjour','привет']}}).entries.bonjour[1],'привет')
 for(const bad of [{},{habla_dictionary:1,from:'fr',to:'en',entries:{a:['a','b']}},{habla_dictionary:1,from:'fr',to:'ru',entries:{a:'b'}},{habla_dictionary:1,from:'FR!',to:'ru',entries:{a:['a','b']}}])assert.throws(()=>checkDictionary(bad))
 console.log('PASS · schema 1 → 2 migration, study file v2 with languages, v1 as es, custom dictionary format')

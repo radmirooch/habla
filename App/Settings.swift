@@ -47,6 +47,8 @@ struct Options: View {
     @Environment(\.dismiss) var dismiss
     @AppStorage("theme") private var theme = Theme.auto
     @State private var importing: ImportKind?
+    // Separate: the system closes the panel before it reports the file.
+    @State private var choosing = false
     @State private var busy = false
     @State private var note = ""
     @State private var pendingRetention: Retention?
@@ -179,7 +181,7 @@ struct Options: View {
                     } label: { Text("Удалить") }.buttonStyle(.borderless).disabled(busy || s.phase != .idle)
                 }
             }
-            Button("Добавить модель .tzf") { importing = .model }.disabled(busy || s.phase != .idle)
+            Button("Добавить модель .tzf") { importing = .model; choosing = true }.disabled(busy || s.phase != .idle)
             Text("Переводит слова").font(.headline)
             ForEach(s.catalog.manifest.dictionaries,id:\.id) { d in
                 Text(LanguagePack.displayName(d.from) + " → русский · уже в приложении")
@@ -198,7 +200,7 @@ struct Options: View {
                 }
             }
             HStack {
-                Button("Добавить словарь JSON") { importing = .dictionary }
+                Button("Добавить словарь JSON") { importing = .dictionary; choosing = true }
                 if busy { ProgressView().controlSize(.small) }
             }.disabled(busy || s.phase != .idle)
             if !note.isEmpty { Text(note).font(.callout) }
@@ -285,7 +287,7 @@ struct Options: View {
         #if os(macOS)
         .frame(width:500,height:600)
         #endif
-        .fileImporter(isPresented:Binding(get:{ importing != nil },set:{ if !$0 { importing = nil } }),
+        .fileImporter(isPresented:$choosing,
                       allowedContentTypes:importing == .dictionary ? [.json] : [UTType(filenameExtension:"tzf") ?? .data, .data],
                       onCompletion:received)
         .confirmationDialog("Удалить старые разговоры?",isPresented:Binding(get:{ pendingRetention != nil },set:{ if !$0 { pendingRetention = nil } }),

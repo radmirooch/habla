@@ -157,6 +157,10 @@ struct SpeechEditor: View {
         guard let i = session.archive.chats.firstIndex(where: { $0.id == chatID }),
               session.archive.chats[i].captions.indices.contains(index),
               session.archive.chats[i].captions[index] == original else { return }
+        #if VOICE_ENGINE
+        // «Not me» also stops a voice that is about to be remembered.
+        if speaker != .me { session.voiceEpoch += 1 }
+        #endif
         session.archive.chats[i].mark(index,speaker:speaker,spoken:spoken,lesson:lesson)
         session.save()
         dismiss()

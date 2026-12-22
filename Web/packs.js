@@ -197,6 +197,13 @@ export function checkDictionary(file){
    if(typeof value?.[1]==='string'&&value[1].length>600)throw bad('перевод «'+form.slice(0,40)+'» длиннее 600 символов')
    if(!key||key.length>120||!Array.isArray(value)||value.length<2||typeof value[0]!=='string'||typeof value[1]!=='string'||value[0].length>200||!value[1].trim())
      throw bad('запись «'+form.slice(0,40)+'» должна иметь вид ["лемма", "значение"]')
+   // «Lima» and «lima» are one form here: keep both meanings.
+   if(Object.hasOwn(entries,key)){
+     const old=entries[key]
+     if(!old[1].split(' · ').includes(value[1]))old[1]=[old[1],value[1]].sort().join(' · ')
+     if(old[1].length>600)throw bad('у «'+form.slice(0,40)+'» несколько переводов, вместе длиннее 600 символов')
+     continue
+   }
    entries[key]=[value[0],value[1]]
    if(++n>3000000)throw bad('слишком много записей')
  }
@@ -212,6 +219,10 @@ export async function importDictionary(blob,id){
  if(!globalThis.caches)throw fail('Хранилище браузера недоступно.')
  await (await caches.open(USER_DICTS)).put(new URL(url,location.href),new Response(body,{headers:{'Content-Type':'application/json'}}))
  return {id,from:d.from,to:d.to,name:d.name,license:d.license,entries:d.count,bytes:body.length,url,added:Date.now()}
+}
+// Also files of an import that was interrupted before it was registered.
+export async function removeUserFiles(){
+ if(globalThis.caches)for(const name of [USER_MODELS,USER_DICTS])await caches.delete(name)
 }
 export async function removeUser(kind,item){
  if(globalThis.caches)await (await caches.open(kind==='model'?USER_MODELS:USER_DICTS)).delete(new URL(item.url,location.href))

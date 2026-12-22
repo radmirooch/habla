@@ -27,7 +27,7 @@ const result=await p.evaluate(async ({arrays,trainingIDs,controlIDs,rejectionIDs
  const vv=[]
  for(const base of arrays){
    const pcm=new Float32Array(Uint8Array.from(atob(base),c=>c.charCodeAt(0)).buffer)
-   const v=await e.encode(pcm)
+   const {v}=await e.encode(pcm)
    vv.push(v)
  }
  const sample=(_,i)=>vv[trainingIDs[i%trainingIDs.length]]

@@ -57,3 +57,9 @@ assert.equal(retained.lessons[0].chat,undefined)
 assert.equal(retained.lessons[0].row,undefined)
 assert.equal(studyFile(retained,true,true),json)
 console.log('PASS · session snapshot and manual deletion retain only the approved exercise')
+{
+ const one=JSON.parse(json).lessons[0],file={version:2,translationLanguage:'ru',entries:[],lessons:[{...one,attempts:3,streak:0},{...one,note:'Своя заметка'}]}
+ const db=withStudy(empty(),previewStudy(empty(),file))
+ assert.deepEqual(db.lessons.map(l=>l.attempts),[3,one.attempts||0]);assert.equal(previewStudy(db,file).lessons.length,0)
+ console.log('PASS · two exercises of one phrase, attempts travel')
+}

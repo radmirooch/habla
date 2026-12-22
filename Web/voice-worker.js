@@ -62,12 +62,15 @@ async function embed(pcm){
 }
 onmessage=async({data:{pcm:data,training}})=>{
  try{
-   const v=await embed(data)
    if(!training&&data.length>=40000){
      const n=Math.min(30000,Math.floor(data.length/2))
      const a=await embed(data.subarray(0,n)),b=await embed(data.subarray(-n))
-     if(a.reduce((n,x,i)=>n+x*b[i],0)<.35){postMessage(null);return}
+     const alike=a.reduce((n,x,i)=>n+x*b[i],0),ends=[a,b]
+     // Both ends cover the whole reply: their mean describes it as well.
+     if(data.length<=60000){const size=Math.sqrt(2+2*alike);postMessage({v:a.map((x,i)=>(x+b[i])/size),ends});return}
+     postMessage({v:await embed(data),ends});return
    }
-   postMessage(v)
+   const v=await embed(data)
+   postMessage(training?v:{v})
  }catch{postMessage('failed')}
 }

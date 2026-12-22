@@ -7,6 +7,8 @@ struct VoiceRow:View {
     let role:Int
     let draft:Bool
     let verified:Bool
+    // Named by the person. Without the tick it is a guess.
+    var sure = false
     var several = true
     var joined = false
     let bubble:Bubble
@@ -22,15 +24,17 @@ struct VoiceRow:View {
         default:return "Кто это?"
         }
     }
+    private var title:String { sure && role>=0 ? name+" ✓" : name }
+    private var spoken:String { role<0 ? name : name+(sure ? ", подтверждено" : ", предположение") }
     var body:some View {
         VStack(alignment:.leading,spacing:3) {
             if joined {EmptyView()}
-            else if draft || verified || readOnly {Text(name).font(.caption.bold())}
+            else if draft || verified || readOnly {Text(title).font(.caption.bold()).accessibilityLabel(spoken)}
             else {
-                Menu(name) {
+                Menu(title) {
                     Button("Это я",systemImage:"person.fill"){change(true)}
                     Button("Это собеседник",systemImage:"person.wave.2"){change(false)}
-                }.menuStyle(.borderlessButton).fixedSize()
+                }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel(spoken)
             }
             bubble
         }

@@ -113,6 +113,33 @@ enum GrammarChecks {
             precondition(importedLesson.completed == 3 && importedLesson.due == w.last)
             print("PASS · web → native due dates, word level and grammar streak")
         }
+        // Own meaning from the phone survives a tap, a built-in one follows the dictionary.
+        var tapped = Archive(words:[Entry(word:"razón",lemma:"razón",meaning:"довод в споре",example:"",source:nil)])
+        tapped.recordLookup([Entry(word:"razón",lemma:"razón",meaning:"причина",example:"Tenías razón.",source:chat.id)])
+        precondition(tapped.words.count == 1 && tapped.words[0].definition == "довод в споре")
+        tapped = Archive(words:[Entry(word:"razón",lemma:"razón",meaning:"старое",example:"Tenías razón.",source:chat.id)])
+        tapped.recordLookup([Entry(word:"razón",lemma:"razón",meaning:"причина",example:"Tenías razón.",source:chat.id)])
+        precondition(tapped.words[0].definition == "причина")
+        // One long record does not block the rest, two exercises stay two.
+        var long = StudyTransfer.export(Archive(words:[Entry(word:"a",lemma:"a",meaning:String(repeating:"я",count:601),example:"",source:nil),Entry(word:"b",lemma:"b",meaning:"б",example:"",source:nil)]),words:true,grammar:false)
+        precondition(long.dropInvalid() == 1 && long.entries.map(\.word) == ["b"] && (try? long.data()) != nil)
+        var twin = pack
+        let first = twin.lessons![0]
+        twin.lessons!.append(StudyTransfer.Lesson(language:first.language,role:"me",source:first.source,topic:"Другое",correction:first.correction,note:"своё",questions:first.questions,due:nil,streak:0,attempts:3))
+        let both = twin.additions(to:Archive())
+        precondition(both.lessons.count == 2 && both.lessons[1].review(0)?.attempts == 3)
+        precondition(twin.additions(to:Archive(chats:both.lessons)).lessons.isEmpty && Lexicon.validCode("zh-Hant-TW"))
+        let affix = StudyTransfer.export(Archive(words:[Entry(word:"mente",lemma:"mente",meaning:"ум",example:"",source:nil),Entry(word:"-mente",lemma:"-mente",meaning:"суффикс",example:"",source:nil)]),words:true,grammar:false)
+        precondition(affix.additions(to:Archive()).words.map(\.word) == ["mente","-mente"] && StudyTransfer.wordKey("¿Qué tal?") == "qué tal")
+        var plainChat = chat
+        plainChat.mark(0,speaker:.me,spoken:"Yo no sabe.",lesson:lesson)
+        plainChat.reviews?[0]?.attempts = 3
+        var aged = Archive(chats:[plainChat])
+        aged.purge(before:Date.distantFuture,examples:false,keep:nil)
+        precondition(aged.chats.last?.review(0)?.attempts == 3)
+        let forms = try Lexicon.parse(Data(#"{"habla_dictionary":1,"from":"es","to":"ru","entries":{"Lima":["Lima","Лима"],"lima":["lima","лайм"]}}"#.utf8))
+        precondition(forms.wordPair("lima")?.last == "Лима · лайм")
+        print("PASS · own meanings, long records, twin exercises, attempts, language codes")
         archive.words = []
         let key = PersonalTask(chat:chat.id,line:0)
         precondition(archive.personalTasks == [key] && archive.chats[0].captions[0] == "Yo no sé.")

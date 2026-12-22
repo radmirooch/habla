@@ -363,12 +363,14 @@ private struct StudyTransferView:View {
     private func write() {
         message = ""
         do {
-            let file = StudyTransfer.export(session.archive,words:words,grammar:grammar)
+            var file = StudyTransfer.export(session.archive,words:words,grammar:grammar)
+            let skipped = file.dropInvalid()
             guard !file.entries.isEmpty || !(file.lessons ?? []).isEmpty else {
                 message = "В выбранных разделах пока нет материала."
                 return
             }
             document = VocabularyFile(bytes:try file.data())
+            if skipped > 0 { message = "Пропущено слишком длинных записей: \(skipped)." }
             saving = true
         } catch { message = "Не удалось собрать файл. Проверь длину фраз и размер словаря." }
     }
@@ -391,9 +393,11 @@ private struct StudyTransferView:View {
                         Button(additions.lessons.isEmpty ? "Добавить слова" : "Это мои фразы · Добавить") {
                             guard !session.readOnly else { return }
                             let pending = file.additions(to:session.archive)
-                            session.archive.words.insert(contentsOf:pending.words,at:0)
-                            session.archive.chats.insert(contentsOf:pending.lessons,at:0)
-                            session.save()
+                            var next = session.archive
+                            next.words.insert(contentsOf:pending.words,at:0)
+                            next.chats.insert(contentsOf:pending.lessons,at:0)
+                            do { try session.commitBookWord(next) }
+                            catch { message = "Не удалось сохранить. Освободи место и повтори. Данные не изменены."; return }
                             preview = nil
                             message = "Добавлено слов · \(pending.words.count), заданий · \(pending.lessons.count)"
                         }.buttonStyle(.borderedProminent).disabled(session.readOnly || session.phase != .idle)

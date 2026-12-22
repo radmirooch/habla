@@ -269,7 +269,7 @@ struct Lexicon {
         try self.init(url: url, from: language)
     }
     static func validCode(_ code: String) -> Bool {
-        code.range(of: "^[a-z]{2,3}([_-][A-Za-z0-9]{2,8})?\\z", options: .regularExpression) != nil
+        code.range(of: "^[a-z]{2,3}([_-][A-Za-z0-9]{2,8})*\\z", options: .regularExpression) != nil
     }
     static func parse(_ data: Data, from: String? = nil, to: String = "ru") throws -> Lexicon {
         guard data.count <= limit else { throw Invalid.tooLarge }
@@ -304,6 +304,13 @@ struct Lexicon {
             guard !key.isEmpty, key.utf16.count <= 120, value[0].utf16.count <= 200,
                   value[1].utf16.count <= 600, !value[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { throw Invalid.format }
+            // «Lima» and «lima» are one form here: keep both meanings.
+            if let old = items[key] {
+                let all = old[1].components(separatedBy:" · ").contains(value[1]) ? old[1] : ([old[1],value[1]].sorted().joined(separator:" · "))
+                guard all.utf16.count <= 600 else { throw Invalid.format }
+                items[key] = [old[0],all]
+                continue
+            }
             items[key] = value
         }
         guard !items.isEmpty else { throw Invalid.empty }

@@ -412,7 +412,7 @@ pasa|pasar|происходит · проходит
 pasó|pasar|случилось · прошло
 tuve|tener|у меня был · мне пришлось
 tuvo|tener|у него был · пришлось
-tenía|tener|имел · у него было
+tenía|tener|у меня было · у него было
 vine|venir|я пришёл
 vino|venir|вино · пришёл
 viene|venir|приходит · следующий
@@ -423,7 +423,8 @@ debería|deber|следовало бы
 llegué|llegar|я пришёл · я приехал
 llegó|llegar|пришёл · приехал
 llegamos|llegar|мы пришли · мы приехали
-salí|salir|я вышел
+salí|salir|я вышел · выйди
+salí de acá||уйди отсюда
 salió|salir|вышел
 tomé|tomar|я взял · я выпил
 quedamos|quedar|мы договорились · мы остались
@@ -459,3 +460,357 @@ problema||проблема
 cerrado|cerrar|закрытый
 cerrada|cerrar|закрытая
 mañana||завтра · утро
+lo siento||мне жаль · извините
+# Everyday expressions and verb forms
+tienes que|tener que|тебе нужно
+tenés que|tener que|тебе нужно
+tiene que|tener que|нужно · должен
+tenemos que|tener que|нам нужно
+tienen que|tener que|нужно · должны
+tenía que|tener que|нужно было
+tenías que|tener que|тебе нужно было
+teníamos que|tener que|нам нужно было
+tenían que|tener que|им нужно было · вам нужно было
+tuve que|tener que|мне пришлось
+tuviste que|tener que|тебе пришлось
+tuvo que|tener que|пришлось
+tuvimos que|tener que|нам пришлось
+tuvieron que|tener que|пришлось
+tendré que|tener que|мне придётся
+tendrás que|tener que|тебе придётся
+tendrá que|tener que|придётся
+tendremos que|tener que|нам придётся
+tendrán que|tener que|придётся
+tendría que|tener que|надо бы · следовало бы
+tendrías que|tener que|тебе бы стоило
+tendríamos que|tener que|нам бы стоило
+tendrían que|tener que|стоило бы
+no hay que|haber que|не надо
+había que|haber que|надо было
+habrá que|haber que|придётся
+habría que|haber que|надо бы
+acaba de|acabar de|только что
+acabamos de|acabar de|мы только что
+acaban de|acabar de|они только что · вы только что
+acababa de|acabar de|только что
+o sea||то есть
+es decir||то есть
+de repente||вдруг
+a lo mejor||может быть
+así que||так что
+en cuanto||как только
+en cuanto a||что касается
+a partir de||начиная с
+cada vez||каждый раз
+cada vez que||каждый раз, когда
+cada vez más||всё больше
+cada vez menos||всё меньше
+en realidad||на самом деле
+más o menos||более или менее · примерно
+de hecho||на самом деле · и правда
+por cierto||кстати
+de todos modos||в любом случае
+de todas formas||в любом случае
+por lo general||обычно
+a la vez||одновременно
+en lugar de||вместо
+sobre todo||особенно · прежде всего
+en fin||в общем
+muy tarde||очень поздно
+te gustaría|gustar|тебе бы хотелось
+nos gustaría|gustar|нам бы хотелось
+tener ganas||хотеть · быть в настроении
+tener ganas de||хотеть
+tengo ganas|tener ganas|мне хочется
+tenés ganas|tener ganas|тебе хочется
+tenés ganas de|tener ganas de|тебе хочется
+tienes ganas de|tener ganas de|тебе хочется
+tiene ganas de|tener ganas de|хочет
+tenemos ganas de|tener ganas de|нам хочется
+tenía ganas de|tener ganas de|хотелось
+no tengo ganas|tener ganas|мне не хочется
+me dan ganas de|dar ganas de|мне хочется
+me dieron ganas de|dar ganas de|мне захотелось
+valer la pena||стоить того
+vale la pena|valer la pena|стоит того
+no vale la pena|valer la pena|не стоит
+valió la pena|valer la pena|оно того стоило
+valía la pena|valer la pena|стоило того
+echar de menos||скучать по
+echo de menos|echar de menos|скучаю по · мне не хватает
+te echo de menos|echar de menos|скучаю по тебе
+darse cuenta||понять · заметить
+me doy cuenta|darse cuenta|я понимаю · я замечаю
+te das cuenta|darse cuenta|ты понимаешь · ты замечаешь
+se da cuenta|darse cuenta|понимает · замечает
+nos damos cuenta|darse cuenta|мы понимаем · мы замечаем
+se dan cuenta|darse cuenta|понимают · замечают
+te diste cuenta|darse cuenta|ты понял · ты заметил
+se dio cuenta|darse cuenta|понял · заметил
+nos dimos cuenta|darse cuenta|мы поняли · мы заметили
+se dieron cuenta|darse cuenta|поняли · заметили
+no me di cuenta|darse cuenta|я не заметил · я не понял
+pibe|pibe|парень (разг.) · пацан (разг.)
+piba|piba|девчонка (разг.)
+pibes|pibe|ребята (разг.)
+quilombo|quilombo|бардак (разг.) · заваруха (разг.)
+posta|posta|правда (разг.) · серьёзно (разг.)
+bárbaro|bárbaro|здорово (разг.) · отличный (разг.)
+vereda|vereda|тротуар · тропинка
+laburar|laburar|работать (разг.)
+recién|recién|только что · только
+capaz|capaz|может быть · способный
+capaz que||может быть
+guita|guita|бабки (разг.)
+celu|celular|телефон (разг.)
+compu|computadora|компьютер (разг.)
+boludez|boludez|фигня (разг.) · глупость (разг.)
+qué onda||как дела (разг.) · что за дела (разг.)
+ni idea||без понятия (разг.)
+al toque||сразу (разг.)
+por las dudas||на всякий случай
+dámelo|dar|дай мне это
+dame|dar|дай мне
+decime|decir|скажи мне
+decile|decir|скажи ему · скажи ей
+deciles|decir|скажи им
+decinos|decir|скажи нам
+contame|contar|расскажи мне
+cuéntame|contar|расскажи мне
+contale|contar|расскажи ему · расскажи ей
+contanos|contar|расскажи нам
+avisame|avisar|дай мне знать
+avísame|avisar|дай мне знать
+llamame|llamar|позвони мне
+llámame|llamar|позвони мне
+mandame|mandar|пришли мне
+pasame|pasar|передай мне · пришли мне
+dejame|dejar|позволь мне · оставь меня
+déjame|dejar|позволь мне · оставь меня
+esperame|esperar|подожди меня
+espérame|esperar|подожди меня
+escuchame|escuchar|послушай меня
+mirame|mirar|посмотри на меня
+mostrame|mostrar|покажи мне
+ayudame|ayudar|помоги мне
+traeme|traer|принеси мне
+haceme|hacer|сделай мне
+quedate|quedarse|останься
+andate|irse|уходи
+venite|venirse|приходи
+fijate|fijarse|обрати внимание · проверь
+sentate|sentarse|садись
+tranqui|tranquilo|спокойно (разг.)
+perdoname|perdonar|прости меня
+disculpá|disculpar|извини
+andá|ir|иди · поезжай
+íbamos|ir|мы шли · мы ехали
+iban|ir|они шли · они ехали
+estabas|estar|ты был · ты была
+estábamos|estar|мы были
+estuvimos|estar|мы были
+estuvieron|estar|они были · вы были
+tenías|tener|у тебя было
+teníamos|tener|у нас было
+tenían|tener|у них было · у вас было
+tuviste|tener|у тебя было
+tuvimos|tener|у нас было
+tuvieron|tener|у них было · у вас было
+hacé|hacer|сделай
+hacía|hacer|делал · делала
+hacías|hacer|ты делал · ты делала
+hacíamos|hacer|мы делали
+hacían|hacer|они делали · вы делали
+podía|poder|мог · могла
+podías|poder|ты мог · ты могла
+podíamos|poder|мы могли
+podían|poder|они могли · вы могли
+pude|poder|я смог · мне удалось
+pudiste|poder|ты смог · тебе удалось
+pudo|poder|смог · смогла
+pudimos|poder|мы смогли · нам удалось
+pudieron|poder|они смогли · вы смогли
+decí|decir|скажи
+decía|decir|говорил · говорила
+decías|decir|ты говорил · ты говорила
+decíamos|decir|мы говорили
+decían|decir|они говорили · вы говорили
+dijimos|decir|мы сказали
+querías|querer|ты хотел · ты хотела
+querían|querer|они хотели · вы хотели
+quise|querer|я захотел · я хотел
+quiso|querer|захотел · захотела
+sabía|saber|знал · знала
+sabías|saber|ты знал · ты знала
+sabíamos|saber|мы знали
+sabían|saber|они знали · вы знали
+supe|saber|я узнал · я сумел
+veía|ver|видел · видела
+vi|ver|я видел · я увидел
+viste|ver|ты видел · ты заметил
+vio|ver|увидел · увидела
+vimos|ver|мы видели · мы увидели
+vieron|ver|они видели · вы видели
+das|dar|даёшь
+da|dar|даёт · дай
+daba|dar|давал · давала
+diste|dar|ты дал · ты дала
+dio|dar|дал · дала
+dimos|dar|мы дали
+dieron|dar|они дали · вы дали
+vení|venir|иди сюда · приходи
+viniste|venir|ты пришёл · ты приехал
+vinimos|venir|мы пришли · мы приехали
+vinieron|venir|они пришли · они приехали
+ponés|poner|ставишь · кладёшь
+poné|poner|поставь · положи
+puse|poner|я поставил · я положил
+pusiste|poner|ты поставил · ты положил
+puso|poner|поставил · положил
+pusieron|poner|поставили · положили
+salís|salir|выходишь · уходишь
+saliste|salir|ты вышел · ты ушёл
+salimos|salir|мы выходим · мы вышли
+salieron|salir|вышли · ушли
+pasás|pasar|проходишь · заходишь
+pasá|pasar|проходи · заходи
+pasaba|pasar|происходило · проходил
+pasé|pasar|я прошёл · я зашёл
+pasaron|pasar|прошли · произошли
+llegás|llegar|приходишь · приезжаешь
+llegá|llegar|приди · приезжай
+llegaste|llegar|ты пришёл · ты приехал
+llegaron|llegar|пришли · приехали
+quedás|quedar|остаёшься
+quedaba|quedar|оставалось · оставался
+quedó|quedar|остался · осталось
+quedaron|quedar|остались · договорились
+creía|creer|думал · полагал
+creías|creer|ты думал · ты верил
+creí|creer|я подумал · я поверил
+pensás|pensar|думаешь
+pensá|pensar|подумай
+pensaba|pensar|думал · думала
+pensé|pensar|я подумал · я думал
+pensaste|pensar|ты подумал · ты думал
+pensó|pensar|подумал · подумала
+hablá|hablar|говори · поговори
+hablaba|hablar|говорил · говорила
+hablé|hablar|я говорил · я поговорил
+hablaste|hablar|ты говорил · ты поговорил
+habló|hablar|говорил · говорила
+llevás|llevar|несёшь · везёшь
+llevá|llevar|отнеси · отвези
+llevé|llevar|я отнёс · я отвёз
+llevó|llevar|отнёс · отвёз
+dejás|dejar|оставляешь · разрешаешь
+dejá|dejar|оставь · перестань
+dejé|dejar|я оставил · я перестал
+dejaste|dejar|ты оставил · ты перестал
+dejó|dejar|оставил · перестал
+seguís|seguir|продолжаешь · идёшь дальше
+seguí|seguir|продолжай · я продолжил
+seguía|seguir|продолжал · продолжала
+siguió|seguir|продолжил · продолжила
+seguimos|seguir|мы продолжаем · мы продолжили
+encontrás|encontrar|находишь
+encontrá|encontrar|найди
+encontré|encontrar|я нашёл
+encontraste|encontrar|ты нашёл
+encontró|encontrar|нашёл · нашла
+llamás|llamar|звонишь · зовёшь
+llamá|llamar|позвони · позови
+llamé|llamar|я позвонил · я позвал
+llamaste|llamar|ты позвонил · ты позвал
+llamó|llamar|позвонил · позвал
+volvés|volver|возвращаешься
+volvé|volver|вернись
+volví|volver|я вернулся
+volviste|volver|ты вернулся
+volvió|volver|вернулся · вернулась
+volvimos|volver|мы вернулись
+volvieron|volver|вернулись
+tomás|tomar|пьёшь · берёшь
+tomá|tomar|держи · выпей
+tomaste|tomar|ты взял · ты выпил
+tomó|tomar|взял · выпил
+conocés|conocer|знаешь · знаком
+conocé|conocer|познакомься · узнай
+conocía|conocer|знал · был знаком
+conocí|conocer|я познакомился · я узнал
+vivís|vivir|живёшь
+viví|vivir|я жил · живи
+vivía|vivir|жил · жила
+vivió|vivir|жил · жила
+sentís|sentir|чувствуешь
+sentí|sentir|я почувствовал · почувствуй
+sentía|sentir|чувствовал · чувствовала
+sintió|sentir|почувствовал · почувствовала
+mirás|mirar|смотришь
+miré|mirar|я посмотрел
+miró|mirar|посмотрел · посмотрела
+contás|contar|рассказываешь · считаешь
+contá|contar|расскажи · посчитай
+conté|contar|я рассказал · я посчитал
+contó|contar|рассказал · посчитал
+empezás|empezar|начинаешь
+empezá|empezar|начинай
+empecé|empezar|я начал
+empezó|empezar|начал · началось
+empezamos|empezar|мы начинаем · мы начали
+empezaron|empezar|начали · начались
+esperás|esperar|ждёшь · надеешься
+esperá|esperar|подожди
+esperaba|esperar|ждал · надеялся
+buscás|buscar|ищешь
+buscá|buscar|ищи · поищи
+busqué|buscar|я искал · я поискал
+trabajás|trabajar|работаешь
+trabajá|trabajar|работай
+trabajaba|trabajar|работал · работала
+trabajé|trabajar|я работал
+comés|comer|ешь
+comé|comer|ешь · поешь
+comí|comer|я поел · я съел
+comiste|comer|ты поел · ты съел
+pedís|pedir|просишь · заказываешь
+pedí|pedir|попроси · я попросил
+pedía|pedir|просил · заказывал
+pediste|pedir|ты попросил · ты заказал
+pidió|pedir|попросил · заказал
+traés|traer|приносишь · привозишь
+traé|traer|принеси · привези
+trajiste|traer|ты принёс · ты привёз
+trajo|traer|принёс · привёз
+entendé|entender|пойми
+entendía|entender|понимал · понимала
+entendí|entender|я понял
+entendiste|entender|ты понял
+necesitás|necesitar|тебе нужно
+necesitaba|necesitar|нужно было
+necesitamos|necesitar|нам нужно · нам было нужно
+parecés|parecer|кажешься · похож
+parecía|parecer|казалось · был похож
+pareció|parecer|показалось · показался
+gustaba|gustar|нравилось · нравился
+gustaron|gustar|понравились
+abrís|abrir|открываешь
+abrí|abrir|открой · я открыл
+abrió|abrir|открыл · открыла
+escuchás|escuchar|слушаешь · слышишь
+escuchá|escuchar|послушай
+escuché|escuchar|я слышал · я услышал
+escuchaste|escuchar|ты слышал · ты услышал
+preguntás|preguntar|спрашиваешь
+preguntá|preguntar|спроси
+preguntó|preguntar|спросил · спросила
+entrás|entrar|входишь · заходишь
+entrá|entrar|заходи
+entró|entrar|вошёл · зашёл
+comprás|comprar|покупаешь
+comprá|comprar|купи
+compré|comprar|я купил
+andás|andar|ходишь · поживаешь
+capaz de||способный на
+cada vez mejor||всё лучше
+cada vez peor||всё хуже

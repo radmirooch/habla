@@ -26,6 +26,10 @@ struct Conversation: Identifiable, Codable {
     private(set) var sentences: [CaptionSplitter.Sentence] = []
     // Captions that start a new bubble on the live screen. Not saved.
     var turns: Set<Int> = []
+    // Captions said right after the previous one, and those whose speaker the
+    // person chose by hand. Live screen only, not saved.
+    var near: Set<Int> = []
+    var named: Set<Int> = []
     enum CodingKeys: String, CodingKey { case id, date, backend, locale, lang, lines, media, reviews, studyPhrase, attribution }
     var language: String { lang ?? "es" }
 
@@ -60,7 +64,7 @@ struct Conversation: Identifiable, Codable {
     }
     func voiceHint(_ i:Int)->String {
         guard let n=attribution?[i],n>=0 else{return "Указать автора"}
-        return n==0 ? "Возможно, я · проверить" : "Собеседник \(n) · проверить"
+        return n==0 ? "Возможно, я · проверить" : n==6 ? "Собеседник · проверить" : "Собеседник \(n) · проверить"
     }
     mutating func append(_ line:String, joins:Bool = false) {
         if !joins { turns.insert(captions.count) }
@@ -162,6 +166,7 @@ struct Archive: Codable {
                 phrase.mark(0,speaker:.me,spoken:text,lesson:lesson)
                 phrase.reviews?[0]?.completed = item.completed
                 phrase.reviews?[0]?.due = item.due
+                phrase.reviews?[0]?.attempts = item.attempts
                 exercises.append(phrase)
             }
         }
@@ -180,7 +185,10 @@ struct Archive: Codable {
         if let idx = words.firstIndex(where: { $0.same(entry) }) {
             let old = words.remove(at: idx)
             entry.study = old.study
-            entry.customMeaning = old.customMeaning
+            // A meaning typed by the person or brought from the phone has no source:
+            // a tap must not replace it with the built-in one.
+            let own = old.source == nil && old.example.isEmpty && !old.meaning.isEmpty && old.meaning != entry.meaning
+            entry.customMeaning = old.customMeaning ?? (own ? old.meaning : nil)
             entry.favorite = old.favorite
             entry.hits = old.hits
         }
@@ -450,6 +458,7 @@ final class Capture: SoundInput {
         didSet { if persist { UserDefaults.standard.set(voiceMatching,forKey:"voiceMatching") } }
     }
     var voiceQueue:VoiceQueue?
+    var voiceEpoch=0
     #endif
 
     static func localeKey(_ language:String) -> String { language == "es" ? "locale" : "locale." + language }
@@ -697,6 +706,7 @@ final class Capture: SoundInput {
         }
         save()
     }
+    // Written first, shown after: a full disk must not look like success.
     func commitBookWord(_ next:Archive) throws {
         guard !readOnly else { throw CocoaError(.fileWriteNoPermission) }
         if writable { try HistoryStore.write(next,to:file) }

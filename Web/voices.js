@@ -29,6 +29,16 @@ export function identify(owner,others,v){
  if(mine<.36&&top<.35&&others.length<5)return others.push(v)
  return -1
 }
+// Two people inside one reply? The beginning and the end are compared with each
+// other and with the voices already known: in noise one person's ends may differ
+// and still both be closest to the same voice.
+export function oneVoice(known,ends){
+ if(!ends)return true
+ const near=e=>known.reduce((best,g,i)=>{const s=g?dot(g,e):-1;return s>best[1]?[i,s]:best},[-1,-1])
+ const [a,s]=near(ends[0]),[b,t]=near(ends[1]),both=Math.min(s,t)
+ if(a>=0&&a!==b&&both>=.4)return false
+ return dot(...ends)>=.35||a>=0&&a===b&&both>=.3
+}
 export function owner(){
  try{
    const v=JSON.parse(localStorage.getItem(key))
@@ -92,20 +102,43 @@ const blend=(old,n,v)=>{const sum=old.map((x,i)=>x*Math.max(1,n)+v[i]),size=Math
 // Numbers only, and only after the person agreed to keep them.
 export function rememberOwner(v){localStorage.setItem(key,JSON.stringify(v))}
 export class VoiceEngine{
- constructor(){this.worker=new Worker('./voice-worker.js');this.tail=Promise.resolve();this.others=[];this.counts=[];this.mine=null;this.said=0;this.busy=0;this.reset()}
+ constructor(){this.worker=new Worker('./voice-worker.js');this.tail=Promise.resolve();this.others=[];this.votes=new Map();this.mine=this.base=null;this.remember=false;this.busy=0;this.reset()}
  // Every confident match makes the picture of that voice more accurate.
- label(v){
-   const tag=identify(this.mine,this.others,v)
-   if(tag===0){this.mine=blend(this.mine,this.fixed?30:this.said,v);this.said++}
-   else if(tag>0){const n=this.counts[tag-1]||0;if(n)this.others[tag-1]=blend(this.others[tag-1],n,v);this.counts[tag-1]=n+1}
+ // votes keeps which reply added what, so that a correction can take it back.
+ label(sample,row={}){
+   const {v,ends}=sample||{}
+   if(!v||!oneVoice([this.mine,...this.others],ends))return -1
+   const tag=identify(this.mine,this.others,v),n=this.count(tag)
+   if(tag===0)this.mine=blend(this.mine,this.base?30:n,v)
+   else if(tag>0&&n)this.others[tag-1]=blend(this.others[tag-1],n,v)
+   if(tag>=0)this.votes.set(row,{tag,v})
    return tag
  }
+ count(tag){let n=0;for(const x of this.votes.values())if(x.tag===tag)n++;return n}
+ get said(){return this.count(0)}
+ known(v){this.mine=this.base=v}
  // The person pointed at a voice: this is me. Later replies follow it.
  claim(tag){
-   const v=this.others[tag-1]
-   if(!v)return false
-   this.mine=v;this.said=this.counts[tag-1];this.fixed=false;this.others[tag-1]=null
+   if(!this.others[tag-1])return false
+   // The consent was given for the voice that was mine before.
+   this.base=null;this.remember=false;this.others[tag-1]=null
+   for(const [row,x] of this.votes)if(x.tag===0)this.votes.delete(row);else if(x.tag===tag)x.tag=0
+   this.rebuild()
    return true
+ }
+ // «Not me»: the reply no longer shapes my voice, now or after a later claim.
+ // With none left my voice is forgotten.
+ deny(row){
+   const vote=this.votes.get(row)
+   this.votes.delete(row)
+   if(vote?.tag===0)this.rebuild()
+ }
+ rebuild(){
+   const mine=[...this.votes.values()].filter(x=>x.tag===0)
+   const first=this.base?.map(x=>x*30)||Array(256).fill(0)
+   if(!mine.length){this.mine=this.base;if(!this.base)this.remember=false;return}
+   const sum=mine.reduce((a,{v})=>a.map((x,i)=>x+v[i]),first),size=Math.hypot(...sum)
+   this.mine=sum.map(x=>x/size)
  }
  reset(){this.total=0;this.blocks=[]}
  append(a){
@@ -136,7 +169,7 @@ export class VoiceEngine{
    this.tail=run.catch(()=>{}).finally(()=>this.busy--)
    return run
  }
- close(){this.closed=true;this.stopPending?.();this.worker.terminate();this.others=[];this.mine=null;this.reset()}
+ close(){this.closed=true;this.stopPending?.();this.worker.terminate();this.others=[];this.votes.clear();this.mine=this.base=null;this.reset()}
 }
 export async function collect(signal,status){
  const context=new AudioContext({latencyHint:'interactive'})

@@ -238,6 +238,7 @@ input[type=checkbox]:focus-visible{outline:3px solid #fa916b}
 #feed .speech[data-voice="1"]{background:var(--v1)}#feed .speech[data-voice="2"]{background:var(--v2)}
 #feed .speech[data-voice="3"]{background:var(--v3)}#feed .speech[data-voice="4"]{background:var(--v4)}#feed .speech[data-voice="5"]{background:var(--v5)}
 #feed .author{align-self:flex-start;font-size:13px;color:var(--hint);font-weight:650;padding:0 0 4px;min-height:24px;position:relative}
+#feed .author.sure:after{content:' ✓' / ''}
 #feed .author:before{content:'';position:absolute;inset:-10px -12px -4px}
 @media(prefers-reduced-motion:reduce){#feed .speech[data-voice]{transition:none}}
 .steps{margin:0;padding-left:22px;display:grid;gap:8px}
